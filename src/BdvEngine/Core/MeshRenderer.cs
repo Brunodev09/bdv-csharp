@@ -1054,7 +1054,7 @@ internal sealed partial class MeshRenderer : IDisposable
         _ => BlendEquationModeEXT.FuncAdd,
     };
 
-    private static BlendingFactor FactorGl(BlendFactor f) => f switch
+    internal static BlendingFactor FactorGl(BlendFactor f) => f switch
     {
         BlendFactor.Zero => BlendingFactor.Zero,
         BlendFactor.One => BlendingFactor.One,

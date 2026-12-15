@@ -748,6 +748,10 @@ public sealed partial class Texture : IMessageHandler, IDisposable
         Bind();
     }
 
+    /// <summary>Make <paramref name="unit"/> the active texture unit without binding anything (a custom shader that
+    /// bound its maps on several units hands unit 0 back to the renderer).</summary>
+    public static void SetActiveUnit(int unit) => Gfx.Ctx.ActiveTexture(TextureUnit.Texture0 + unit);
+
     public void Bind()
     {
         _gl.BindTexture(_target, _handle);

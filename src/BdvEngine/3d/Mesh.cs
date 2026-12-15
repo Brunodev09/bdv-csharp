@@ -145,6 +145,9 @@ public sealed class Mesh : IDisposable
     /// <summary>Draw primitive — Triangles by default; Lines for helpers like a ground grid.</summary>
     public PrimitiveType Primitive { get; set; } = PrimitiveType.Triangles;
 
+    /// <summary>The mesh is a triangle list (<see cref="Primitive"/> = triangles: not lines, points or strips).</summary>
+    public bool IsTriangles => Primitive == PrimitiveType.Triangles;
+
     /// <summary>How this mesh was built, as a serialisable spec — e.g. <c>"cube"</c>,
     /// <c>"sphere:24,16"</c>, <c>"plane:20"</c>. Set by the primitive factories below (so a game
     /// calling <c>Mesh.Cube()</c> directly is serialisable too); null for meshes assembled by hand

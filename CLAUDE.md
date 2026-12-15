@@ -30,9 +30,10 @@ The engine is four projects: `BdvEngine.Core` (no graphics: world, components, p
    `DarkerBelowScene`, `MalleusScene`, `WyrdmarkScene`).
 2. **Core `BdvEngine` gets no second scene graph, UI framework, audio stack or runtime.** Web-platform features go in
    `BdvEngine.WebCompat`; editor tooling in `BdvEngine.Editor`. A game references a plugin only if it uses it.
-3. **No `Silk.NET.*` in new code under `src/Examples/`.** Use the engine's types (`Key`, `MouseButton`, `Draw`,
-   `SpriteBatcher`, materials). The raw-GL VFX/terrain files of Netherreign, NovaRoma and DarkerBelow and the OpenAL
-   calls in their audio are known exceptions, waiting for an engine raw-draw / audio API.
+3. **No `Silk.NET.*` under `src/Examples/`.** Use the engine's types (`Key`, `MouseButton`, `Draw`, `SpriteBatcher`,
+   materials). A game's own GPU batches (VFX, ribbons, weather) draw from a `MeshShader` with `VertexBuffer`,
+   `IndexBuffer`, `VertexLayout` and `RenderState` (`src/BdvEngine/Graphics/RawDraw.cs`); data textures are
+   `Texture.CreateData` + `Texture.Update`; the master volume is `AudioManager.ListenerGain`. Never `Gfx.Ctx` or OpenAL.
 4. **Large games keep their rules in a `*.Sim` library** that references at most `BdvEngine.Core` (pure, testable,
    server-safe); the game project draws it through `GameScene` + `SimObject`.
 5. **Retire old APIs cleanly.** Mark a superseded API `[Obsolete]` with a pointer to its replacement and move callers

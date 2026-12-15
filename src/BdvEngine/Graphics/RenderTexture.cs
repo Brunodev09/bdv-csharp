@@ -189,6 +189,22 @@ public sealed class RenderTexture : IDisposable
         ContentVersion++;   // [dom-gpu]
     }
 
+    /// <summary>Copy the rectangle (<paramref name="x0"/>, <paramref name="y0"/>)–(<paramref name="x1"/>, <paramref name="y1"/>)
+    /// of the framebuffer being drawn right now (its pixels, y up) into this whole target, scaled to fit (linear filtering
+    /// when <paramref name="smooth"/>): a thumbnail of the frame so far, recorded at this point of the frame. Read it with
+    /// <see cref="ReadPixelsAsync"/>. Both framebuffer bindings are left on the one being drawn.</summary>
+    public void CopyFromCurrent(int x0, int y0, int x1, int y1, bool smooth = true)
+    {
+        var gl = Gfx.Ctx;
+        gl.GetInteger(GetPName.DrawFramebufferBinding, out int src);
+        gl.BindFramebuffer(FramebufferTarget.ReadFramebuffer, (uint)src);
+        gl.BindFramebuffer(FramebufferTarget.DrawFramebuffer, _fbo);
+        gl.BlitFramebuffer(x0, y0, x1, y1, 0, 0, Width, Height, ClearBufferMask.ColorBufferBit,
+                           smooth ? BlitFramebufferFilter.Linear : BlitFramebufferFilter.Nearest);
+        gl.BindFramebuffer(FramebufferTarget.Framebuffer, (uint)src);
+        ContentVersion++;
+    }
+
     /// <summary>Read the texels back (blocking; for tests and debugging): RGBA floats, row 0 = v 0.</summary>
     public unsafe float[] ReadPixels()
     {

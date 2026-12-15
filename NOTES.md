@@ -81,9 +81,10 @@ public sealed class TitleScene : GameScene
   namespace. The engine wraps what it surfaces — `BdvEngine.Key` mirrors Silk's
   `Key` (same numeric values for identity-cast at the boundary), `MouseContext`
   wraps mouse state, `InputManager` wraps the input loop. All GPU plumbing lives
-  behind engine APIs (Sprite, TileMap, SpriteBatcher, Draw, TextRenderer, Gui).
-  Known exceptions: the raw-GL VFX/terrain files and OpenAL audio calls of the
-  Netherreign, NovaRoma and DarkerBelow ports (see CLAUDE.md §5).
+  behind engine APIs (Sprite, TileMap, SpriteBatcher, Draw, TextRenderer, Gui,
+  and for a game's own batches the raw-draw API: see "Raw draws from a game").
+  No exceptions: the Netherreign, NovaRoma and DarkerBelow VFX/terrain files and
+  Netherreign's audio moved off `Gfx.Ctx` / OpenAL on 2026-12-14.
 - **ImGui is engine-internal, kept as fallback.** The stats overlay and 3D-only
   examples still use it. Examples on the 2D engine use `BdvEngine.Gui`.
 - **Don't pause to ask permission once direction is clear.** Plow through the
@@ -273,6 +274,33 @@ accordingly (e.g. MyGame Speed `1–20 (px/frame)` → `60–1200 (px/sec)`).
 flicker because Update fires multiple times per frame in some scenarios.
 Behaviors now have an `IBehavior.Render(shader)` hook called from
 `SimObject.Render`. Visual side-effects belong there.
+
+### Raw draws from a game — `RawDraw.cs`
+
+A game that batches its own geometry (VFX particles, ribbons, rain, decals) draws
+it from its `MeshShader.SetObject`, where the shader is bound and the pass's
+state is set. `src/BdvEngine/Graphics/RawDraw.cs` gives it backend-neutral
+handles (the same code runs on WebGPU and `--gl`; no Silk types):
+
+- `VertexBuffer.Static(span)` / `.Dynamic(floats)`; `Upload(data, start, count)`
+  writes `count` floats at offset `start` (both sides), `Upload(span, offset)`.
+- `IndexBuffer.Static(ushort[])`, `.Dynamic(ushort[])`, `.Dynamic32(count)`;
+  `Upload(span)` rewrites from 0. One index buffer can serve many layouts.
+- `VertexLayout`: `.Attribute(vb, location, size, strideFloats, offsetFloats)`,
+  `.PerInstance(...)` (divisor 1), `.Indices(ib)`; then `Draw(n)` /
+  `DrawInstanced(n, instances)`, or `using var g = layout.Bind();` and many
+  `g.Draw(n)` with uniforms set between them.
+- `RenderState.BlendFunc(src, dst)` / `(srcRgb, dstRgb, srcA, dstA)`,
+  `RenderState.PolygonOffset(f, u)` / `NoPolygonOffset()`.
+
+Index uploads go through a scratch vertex array, never the game's. Disposing
+from a worker thread is safe (the delete waits for the main thread). Related:
+`Texture.CreateData` + `Texture.Update(x, y, w, h, span, regenerateMipmaps:
+false)` for float data textures, `TextureOptions.MaxLevel`,
+`RenderTexture.CopyFromCurrent(x0, y0, x1, y1)` (copy the frame being drawn,
+e.g. a save thumbnail), `Mesh.UpdateVertexData` + `Mesh.SetBounds` for a
+mesh whose vertices move, `AudioManager.ListenerGain`. Gate:
+`dotnet run tools/check_rawdraw.cs` (both backends).
 
 ### Per-entity AABB culling in TerrainGame
 
