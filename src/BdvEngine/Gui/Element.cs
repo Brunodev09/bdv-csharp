@@ -49,22 +49,42 @@ public abstract class Element
     /// <summary>Shorthand for the same value on both axes — set by
     /// the loader for the <c>"size"</c> keyword. Individual axes
     /// (WidthSpec / HeightSpec) take precedence when present.</summary>
-    public Sizing? SizeSpec { set { WidthSpec = value; HeightSpec = value; } }
+    public Sizing? SizeSpec
+    {
+        set
+        {
+            WidthSpec = value;
+            HeightSpec = value;
+        }
+    }
 
     /// <summary>Top-left of the element's anchor rect inside the parent (normalized 0..1).</summary>
     public Vector2 AnchorMin = Vector2.Zero;
     /// <summary>Bottom-right of the element's anchor rect inside the parent (normalized 0..1).</summary>
     public Vector2 AnchorMax = Vector2.Zero;
     /// <summary>Reference point on the element itself (0,0 = top-left, 1,1 = bottom-right).</summary>
-    public Vector2 Pivot     = Vector2.Zero;
+    public Vector2 Pivot = Vector2.Zero;
 
     /// <summary>Visual scale applied around the rect's center at render time. Hit
     /// testing always uses the unscaled rect so a pulsing button stays clickable.</summary>
     public float RenderScale = 1f;
     public bool Visible = true;
     public bool Enabled = true;
-    /// <summary>If false, hit-tests skip this element (text labels, decorative panels).</summary>
-    public bool Pickable = true;
+    /// <summary>If false, hit-tests skip this element (text labels, decorative panels). Whether the element takes the pointer. Set from code it stays so, as an inline style would (2026-11-13: a Box's
+    /// style pass recomputed it from the stylesheet — pointer-events, or "it paints / has hover styles" — and silently undid a
+    /// code-set <c>Pickable = false</c>: MALLEUS's full-screen rite flash, a gradient, took every click). Left unset, the
+    /// style pass decides (<see cref="StylePickable"/>); a hidden box never takes it.</summary>
+    public bool Pickable
+    {
+        get => _pickable; set
+        {
+            _pickable = value;
+            _pickCode = value;
+        }
+    }
+    private bool _pickable = true; private bool? _pickCode;
+    /// <summary>The style pass's verdict: the code's own setting first, then the stylesheet's pointer-events, then the default.</summary>
+    internal void StylePickable(bool hidden, bool? css, bool fallback) => _pickable = !hidden && (_pickCode ?? css ?? fallback);
     /// <summary>Self alpha 0..1 — multiplies all rendered colors. Inherited
     /// down the subtree via <see cref="EffectiveAlpha"/> (CanvasGroup-style).</summary>
     public float Alpha = 1f;
@@ -78,8 +98,83 @@ public abstract class Element
     /// Combined with low Alpha gives the standard "greyed out" look.</summary>
     public bool Interactable = true;
 
-    /// <summary>Self * parent chain. 0 = fully transparent.</summary>
-    public float EffectiveAlpha => Alpha * (Parent?.EffectiveAlpha ?? 1f);
+    /// <summary>Self * parent chain. 0 = fully transparent. Includes a styled box's CSS
+    /// <c>opacity</c>, which cascades exactly like <see cref="Alpha"/>.</summary>
+    public float EffectiveAlpha => Alpha * StyleOpacity * (Parent?.EffectiveAlpha ?? 1f);
+
+    /// <summary>CSS-style render offset (<c>transform: translate()</c>): moves the element AND its
+    /// subtree, including hit-testing, without disturbing layout. What slide-in tweens animate.</summary>
+    public float TranslateX, TranslateY;
+    /// <summary>Offset from CSS <c>position: relative</c> + insets (set by the style system).</summary>
+    internal float CssOffX, CssOffY;
+
+    /// <summary>Opacity contributed by a style (<see cref="Box"/>); multiplies into
+    /// <see cref="EffectiveAlpha"/>. 1 for classic widgets.</summary>
+    internal float StyleOpacity = 1f;
+    /// <summary>Root frame on which this element (or a descendant) was under the pointer.</summary>
+    internal int HoverStamp = -1;
+
+    /// <summary>Mark this element (and its ancestors, as CSS <c>:hover</c> does) as hovered on the root's
+    /// current frame. Call it between <c>Root.Update</c>'s hit test and style resolution — i.e. from a
+    /// widget's update or a behaviour — or use <see cref="Root.HoverOverride"/> to replace the hit test.</summary>
+    public void MarkHovered()
+    {
+        var r = FindRoot();
+        if (r == null)
+            return;
+        for (var e = this; e != null; e = e.Parent)
+            e.HoverStamp = r.Frame;
+    }
+
+    /// <summary>Is this element (or a descendant) under the pointer on its root's current frame?</summary>
+    public bool IsUnderPointer => FindRoot() is { } r && HoverStamp == r.Frame;
+    /// <summary>Root frame on which this element (or a descendant) was held down.</summary>
+    internal int PressStamp = -1;
+    /// <summary>Root frame on which a parent layout assigned this element's rect.</summary>
+    internal int LayoutStamp = -1;
+    /// <summary>Root frame on which a drag hovered this drop target, and with what verdict.</summary>
+    internal int DropStamp = -1;
+    internal bool DropAccepted;
+
+
+    /// <summary>True for widgets that draw through <see cref="UiDraw"/> (styled boxes and the game
+    /// widgets) rather than the SpriteBatcher. The renderer uses it to keep both kinds in strict
+    /// painter's order when they are mixed in one tree.</summary>
+    public virtual bool IsNativeUi => false;
+
+    /// <summary>Tooltip hook. Return a non-null key while this element wants a tooltip (the key
+    /// identifies the content: when it changes, the tooltip is rebuilt). Default: none.</summary>
+    public virtual object? GetTooltipKey(Context ctx) => null;
+    /// <summary>Build the tooltip content for a key returned by <see cref="GetTooltipKey"/>.</summary>
+    public virtual Element? BuildTooltip(object key) => null;
+
+    /// <summary>When true, hit-testing doesn't descend into children outside this element's
+    /// rect (overflow-clipped containers).</summary>
+    internal virtual bool ClipsHitTest => false;
+
+    /// <summary>The <see cref="Root"/> this element is attached to, or null.</summary>
+    public Root? FindRoot()
+    {
+        Element? e = this;
+        while (e != null)
+        {
+            if (e is Root r)
+                return r;
+            e = e.Parent;
+        }
+        return null;
+    }
+
+    /// <summary>True if <paramref name="ancestor"/> is this element or one of its parents.</summary>
+    public bool IsInside(Element? ancestor)
+    {
+        if (ancestor == null)
+            return false;
+        for (var e = this; e != null; e = e.Parent)
+        if (e == ancestor)
+            return true;
+        return false;
+    }
     /// <summary>Self * parent chain — channel-wise color multiply. White at
     /// the root means leaves render their natural color; any ancestor with a
     /// non-white modulate paints the whole subtree.</summary>
@@ -87,9 +182,17 @@ public abstract class Element
         => Parent == null ? Modulate : GuiHelpers.MulColor(Modulate, Parent.EffectiveModulate);
 
     /// <summary>Fluent setter for <see cref="Alpha"/>. Returns the element for chaining.</summary>
-    public Element WithAlpha(float alpha) { Alpha = Math.Clamp(alpha, 0f, 1f); return this; }
+    public Element WithAlpha(float alpha)
+    {
+        Alpha = Math.Clamp(alpha, 0f, 1f);
+        return this;
+    }
     /// <summary>Fluent setter for <see cref="Modulate"/>. Returns the element for chaining.</summary>
-    public Element WithModulate(Color color) { Modulate = color; return this; }
+    public Element WithModulate(Color color)
+    {
+        Modulate = color;
+        return this;
+    }
     /// <summary>True only if self & every ancestor are Interactable + Visible + Enabled.</summary>
     public bool EffectiveInteractable
         => Interactable && Visible && Enabled && (Parent?.EffectiveInteractable ?? true);
@@ -100,7 +203,11 @@ public abstract class Element
     /// <summary>Attach a behavior; returns the owning element so it chains with WithX
     /// methods. Capture the behavior reference before adding if you need to mutate it
     /// later: `var pulse = new PulseOnHover(); button.AddBehavior(pulse);`.</summary>
-    public Element AddBehavior(IElementBehavior b) { Behaviors.Add(b); return this; }
+    public Element AddBehavior(IElementBehavior b)
+    {
+        Behaviors.Add(b);
+        return this;
+    }
 
     /// <summary>Add a child and return it, so the caller can keep configuring the child.</summary>
     public T Add<T>(T child) where T : Element
@@ -115,7 +222,8 @@ public abstract class Element
     /// next frame; re-attach via <see cref="Add{T}"/>.</summary>
     public void RemoveFromParent()
     {
-        if (Parent == null) return;
+        if (Parent == null)
+            return;
         Parent.Children.Remove(this);
         Parent = null;
     }
@@ -132,7 +240,8 @@ public abstract class Element
     /// of all siblings. Equivalent to Unity's <c>Transform.SetAsLastSibling</c>.</summary>
     public Element BringToFront()
     {
-        if (Parent == null) return this;
+        if (Parent == null)
+            return this;
         Parent.Children.Remove(this);
         Parent.Children.Add(this);
         return this;
@@ -142,7 +251,8 @@ public abstract class Element
     /// all siblings. Equivalent to Unity's <c>Transform.SetAsFirstSibling</c>.</summary>
     public Element SendToBack()
     {
-        if (Parent == null) return this;
+        if (Parent == null)
+            return this;
         Parent.Children.Remove(this);
         Parent.Children.Insert(0, this);
         return this;
@@ -153,7 +263,8 @@ public abstract class Element
     /// <c>Transform.SetSiblingIndex(int)</c>.</summary>
     public Element SetSiblingIndex(int index)
     {
-        if (Parent == null) return this;
+        if (Parent == null)
+            return this;
         Parent.Children.Remove(this);
         index = Math.Clamp(index, 0, Parent.Children.Count);
         Parent.Children.Insert(index, this);
@@ -163,7 +274,8 @@ public abstract class Element
     /// <summary>Add many children at once and return *this* for parent-side chaining.</summary>
     public Element WithChildren(params Element[] children)
     {
-        foreach (var c in children) Add(c);
+        foreach (var c in children)
+            Add(c);
         return this;
     }
 
@@ -171,7 +283,9 @@ public abstract class Element
     public Element AnchorTo(Anchor preset)
     {
         var (min, max, pivot) = AnchorPresets.Of(preset);
-        AnchorMin = min; AnchorMax = max; Pivot = pivot;
+        AnchorMin = min;
+        AnchorMax = max;
+        Pivot = pivot;
         return this;
     }
 
@@ -179,7 +293,9 @@ public abstract class Element
     /// (0,0)..(1,1) = stretch to fill parent. Returns the element for chaining.</summary>
     public Element WithAnchors(Vector2 min, Vector2 max, Vector2 pivot)
     {
-        AnchorMin = min; AnchorMax = max; Pivot = pivot;
+        AnchorMin = min;
+        AnchorMax = max;
+        Pivot = pivot;
         return this;
     }
 
@@ -192,10 +308,12 @@ public abstract class Element
         if (Parent == null)
         {
             // Root or detached element: X/Y/Width/Height are taken at face value.
-            return (X, Y, Width, Height);
+            return (X + TranslateX + CssOffX, Y + TranslateY + CssOffY, Width, Height);
         }
         var (px, py, pw, ph) = Parent.AbsoluteRect();
 
+        px += TranslateX + CssOffX;
+        py += TranslateY + CssOffY;
         float aMinX = px + AnchorMin.X * pw;
         float aMaxX = px + AnchorMax.X * pw;
         float aMinY = py + AnchorMin.Y * ph;
@@ -245,7 +363,8 @@ public abstract class Element
     public (float X, float Y, float W, float H) RenderRect()
     {
         var (rx, ry, rw, rh) = AbsoluteRect();
-        if (RenderScale == 1f) return (rx, ry, rw, rh);
+        if (RenderScale == 1f)
+            return (rx, ry, rw, rh);
         float w = rw * RenderScale;
         float h = rh * RenderScale;
         return (rx + (rw - w) * 0.5f, ry + (rh - h) * 0.5f, w, h);
@@ -253,31 +372,93 @@ public abstract class Element
 
     public virtual void Update(Context ctx)
     {
-        if (!Visible || !Enabled) return;
-        for (int i = 0; i < Behaviors.Count; i++) Behaviors[i].Update(ctx, this);
-        for (int i = 0; i < Children.Count;  i++) Children[i].Update(ctx);
+        if (!Visible || !Enabled)
+            return;
+        for (int i = 0; i < Behaviors.Count; i++)
+            Behaviors[i].Update(ctx, this);
+        for (int i = 0; i < Children.Count; i++)
+            Children[i].Update(ctx);
     }
 
     public virtual void Render(Context ctx)
     {
-        if (!Visible) return;
-        for (int i = 0; i < Behaviors.Count; i++) Behaviors[i].Render(ctx, this);
-        for (int i = 0; i < Children.Count;  i++) Children[i].Render(ctx);
+        if (!Visible)
+            return;
+        for (int i = 0; i < Behaviors.Count; i++)
+            Behaviors[i].Render(ctx, this);
+        for (int i = 0; i < Children.Count; i++)
+            RenderChild(ctx, Children[i]);
+    }
+
+    /// <summary>Render one child, keeping classic (SpriteBatcher) and styled (UiDraw) widgets in
+    /// painter's order: anything the styled renderer has queued is flushed before a classic
+    /// widget draws. Containers should render children through this.</summary>
+    protected static void RenderChild(Context ctx, Element child)
+    {
+        if (!child.Visible)
+            return;
+        if (child is Box zb && zb.ZMark == ZOrder.RenderPass && zb.Computed.ZIndex.HasValue)
+            return;   // hoisted by its stacking context
+        if (!child.IsNativeUi)
+            UiDraw.BeforeLegacy();
+        child.Render(ctx);
     }
 
     // -------- Pointer event hooks. Override in widgets; behaviors get the same events
     // -------- forwarded by the Dispatch* helpers below (called by Root).
-    public virtual void OnPointerEnter(PointerEvent e) { }
-    public virtual void OnPointerExit (PointerEvent e) { }
-    public virtual void OnPointerDown (PointerEvent e) { }
-    public virtual void OnPointerUp   (PointerEvent e) { }
-    public virtual void OnPointerClick(PointerEvent e) { }
-    public virtual void OnPointerDrag (PointerEvent e) { }
+    public virtual void OnPointerEnter(PointerEvent e)
+    {
+    }
+    public virtual void OnPointerExit(PointerEvent e)
+    {
+    }
+    public virtual void OnPointerDown(PointerEvent e)
+    {
+    }
+    public virtual void OnPointerUp(PointerEvent e)
+    {
+    }
+    public virtual void OnPointerClick(PointerEvent e)
+    {
+    }
+    public virtual void OnPointerDrag(PointerEvent e)
+    {
+    }
 
-    internal void DispatchPointerEnter(PointerEvent e) { OnPointerEnter(e); for (int i = 0; i < Behaviors.Count; i++) Behaviors[i].OnPointerEnter(this, e); }
-    internal void DispatchPointerExit (PointerEvent e) { OnPointerExit (e); for (int i = 0; i < Behaviors.Count; i++) Behaviors[i].OnPointerExit (this, e); }
-    internal void DispatchPointerDown (PointerEvent e) { OnPointerDown (e); for (int i = 0; i < Behaviors.Count; i++) Behaviors[i].OnPointerDown (this, e); }
-    internal void DispatchPointerUp   (PointerEvent e) { OnPointerUp   (e); for (int i = 0; i < Behaviors.Count; i++) Behaviors[i].OnPointerUp   (this, e); }
-    internal void DispatchPointerClick(PointerEvent e) { OnPointerClick(e); for (int i = 0; i < Behaviors.Count; i++) Behaviors[i].OnPointerClick(this, e); }
-    internal void DispatchPointerDrag (PointerEvent e) { OnPointerDrag (e); for (int i = 0; i < Behaviors.Count; i++) Behaviors[i].OnPointerDrag (this, e); }
+    internal void DispatchPointerEnter(PointerEvent e)
+    {
+        OnPointerEnter(e);
+        for (int i = 0; i < Behaviors.Count; i++)
+            Behaviors[i].OnPointerEnter(this, e);
+    }
+    internal void DispatchPointerExit(PointerEvent e)
+    {
+        OnPointerExit(e);
+        for (int i = 0; i < Behaviors.Count; i++)
+            Behaviors[i].OnPointerExit(this, e);
+    }
+    internal void DispatchPointerDown(PointerEvent e)
+    {
+        OnPointerDown(e);
+        for (int i = 0; i < Behaviors.Count; i++)
+            Behaviors[i].OnPointerDown(this, e);
+    }
+    internal void DispatchPointerUp(PointerEvent e)
+    {
+        OnPointerUp(e);
+        for (int i = 0; i < Behaviors.Count; i++)
+            Behaviors[i].OnPointerUp(this, e);
+    }
+    internal void DispatchPointerClick(PointerEvent e)
+    {
+        OnPointerClick(e);
+        for (int i = 0; i < Behaviors.Count; i++)
+            Behaviors[i].OnPointerClick(this, e);
+    }
+    internal void DispatchPointerDrag(PointerEvent e)
+    {
+        OnPointerDrag(e);
+        for (int i = 0; i < Behaviors.Count; i++)
+            Behaviors[i].OnPointerDrag(this, e);
+    }
 }

@@ -25,8 +25,10 @@ public sealed class UiEventRegistry
     /// the game doesn't spam.</summary>
     public Action Get(string? name)
     {
-        if (string.IsNullOrEmpty(name)) return () => { };
-        if (_handlers.TryGetValue(name, out var h)) return h;
+        if (string.IsNullOrEmpty(name))
+            return () => { };
+        if (_handlers.TryGetValue(name, out var h))
+            return h;
         if (_missingWarned.Add(name))
             System.Console.WriteLine($"[ui] no handler registered for event '{name}'");
         return () => { };

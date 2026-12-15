@@ -1,0 +1,20 @@
+// misc string methods and string building patterns
+const s = 'The Quick Brown Fox';
+console.log(s.length, s.toLowerCase(), s.toUpperCase(), s.split(' ').map(w => w[0]).join(''), s.split(' ').reverse().join(' '));
+console.log([...s].filter(c => 'aeiouAEIOU'.includes(c)).length, s.replace(/\s+/g, '').length);
+const words = s.toLowerCase().split(' ');
+console.log(words.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '), words.map(w => w.length).join(','), words.sort().join());
+const counts = new Map<string, number>();
+for (const ch of 'mississippi') counts.set(ch, (counts.get(ch) ?? 0) + 1);
+console.log([...counts].map(([k, v]) => k + v).join(' '));
+const rev = (x: string) => x.split('').reverse().join('');
+const isPal = (x: string) => { const c = x.toLowerCase().replace(/[^a-z0-9]/g, ''); return c === rev(c); };
+console.log(rev('hello'), isPal('A man, a plan, a canal: Panama'), isPal('hello'), isPal(''));
+console.log('abc'.localeCompare('abd'), 'b'.localeCompare('a'), 'a'.localeCompare('a'), 'a,b'.split(',').includes('b'));
+console.log('  x  '.length, 'tab\there'.indexOf('\t'), 'line\nbreak'.split('\n')[1], 'quote"s'.length, "it's".length, 'back\\slash'.length);
+console.log('x'.normalize() === 'x', 'é'.normalize('NFD').length, 'e\u0301'.normalize('NFC').length, 'abc'.at(-1), 'abc'.codePointAt(2));
+const enc = (str: string) => [...str].map(c => c.charCodeAt(0) ^ 42).map(n => String.fromCharCode(n)).join('');
+console.log(JSON.stringify(enc('secret')), enc(enc('secret')));
+console.log('a-b_c d'.split(/[-_ ]/).join('|'), 'one  two'.split(' ').length, 'trailing,'.split(',').length);
+console.log('%', 'a%b', '%s', '%d', 'x%sy');
+console.log('%s is %d years', 'Ann', 30);

@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // A whole 3D prototype in ONE file. Run it:
 //   dotnet run sketches/hello3d.cs                       (opens a window; drag to orbit, wheel to zoom)
 //   dotnet run sketches/hello3d.cs -- --shot out.png     (renders a frame to out.png, then exits)

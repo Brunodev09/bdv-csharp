@@ -53,6 +53,7 @@ public sealed class TerrainGame : Game, IMessageHandler
 
     public override void Init()
     {
+        Camera.Orthographic();
         Camera.X = MAP_SIZE * TILE_RENDER_SIZE / 2f;
         Camera.Y = MAP_SIZE * TILE_RENDER_SIZE / 2f;
         Camera.Zoom = 0.05f;

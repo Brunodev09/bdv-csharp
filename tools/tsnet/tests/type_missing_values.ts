@@ -1,0 +1,21 @@
+// undefined vs missing elements of number arrays / records (tsnet keeps them apart where code tests for undefined;
+// typeof / String() of a missing number element are documented deviations and not tested here)
+const t: Record<string, number> | undefined = { a: 1 };
+const since = (k: string) => t?.[k] !== undefined ? 100 - t[k] : Infinity;
+console.log(since('a'), since('b'), since('b') > 50);
+const arr = [5, 6];
+const x = arr[7];
+console.log(x === undefined, arr[7] ?? 'none', x + 1, arr[9] ?? 'dflt');
+const r: Record<string, number> = {};
+const v = r['missing'];
+if (v === undefined) console.log('missing is undefined'); else console.log('defined', v);
+console.log(r.q ?? -1, (r.q ?? 0) + 2, 'q' in r, Object.keys(r).length);
+const counts: Record<string, number> = {};
+for (const w of ['a', 'b', 'a']) counts[w] = (counts[w] ?? 0) + 1;
+console.log(JSON.stringify(counts));
+const m: { [k: string]: number | undefined } = { z: undefined };
+console.log('z' in m, m.z === undefined, m.y === undefined);
+const mm: { t?: Record<string, number> } = { t: {} };
+const tick = (mm.t?.hungerTick as number | undefined) ?? 42;
+const tick2 = mm.t?.other ?? 7;
+console.log(tick, tick2, (mm.t!.zz ?? 3) + 1);

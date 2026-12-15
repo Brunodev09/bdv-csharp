@@ -37,12 +37,13 @@ public sealed class GridContainer : Panel
 
     private void Layout()
     {
-        if (Children.Count == 0) return;
+        if (Children.Count == 0)
+            return;
         int cols = ColumnTemplates.Count > 0 ? ColumnTemplates.Count : System.Math.Max(1, Columns);
 
         var (rx, ry, rw, rh) = AbsoluteRect();
         float availW = rw - Padding.Left - Padding.Right;
-        float availH = rh - Padding.Top  - Padding.Bottom;
+        float availH = rh - Padding.Top - Padding.Bottom;
 
         // Resolve column widths.
         var colWidths = new float[cols];
@@ -53,17 +54,29 @@ public sealed class GridContainer : Panel
             var s = i < ColumnTemplates.Count ? ColumnTemplates[i] : Sizing.Flex(1);
             switch (s.Mode)
             {
-                case SizeMode.Fixed:   colWidths[i] = s.Value;              fixedW += s.Value; break;
-                case SizeMode.Percent: colWidths[i] = availW * s.Value * 0.01f; fixedW += colWidths[i]; break;
-                case SizeMode.Auto:    colWidths[i] = 0; break;   // filled in after content measure below
-                case SizeMode.Flex:    totalFlex += s.Value;               colWidths[i] = -1; break;
+                case SizeMode.Fixed:
+                    colWidths[i] = s.Value;
+                    fixedW += s.Value;
+                    break;
+                case SizeMode.Percent:
+                    colWidths[i] = availW * s.Value * 0.01f;
+                    fixedW += colWidths[i];
+                    break;
+                case SizeMode.Auto:
+                    colWidths[i] = 0;
+                    break;   // filled in after content measure below
+                case SizeMode.Flex:
+                    totalFlex += s.Value;
+                    colWidths[i] = -1;
+                    break;
             }
         }
         float gapTotal = GapCol * (cols - 1);
         float flexAvail = System.Math.Max(0, availW - fixedW - gapTotal);
         for (int i = 0; i < cols; i++)
         {
-            if (colWidths[i] >= 0 && (i >= ColumnTemplates.Count || ColumnTemplates[i].Mode != SizeMode.Flex)) continue;
+            if (colWidths[i] >= 0 && (i >= ColumnTemplates.Count || ColumnTemplates[i].Mode != SizeMode.Flex))
+                continue;
             var s = i < ColumnTemplates.Count ? ColumnTemplates[i] : Sizing.Flex(1);
             colWidths[i] = totalFlex > 0 ? flexAvail * s.Value / totalFlex : 0;
         }
@@ -78,15 +91,19 @@ public sealed class GridContainer : Panel
             for (int c = 0; c < cols && idx < Children.Count; c++, idx++)
             {
                 var child = Children[idx];
-                if (!child.Visible) { colX += colWidths[c] + GapCol; continue; }
+                if (!child.Visible)
+                {
+                    colX += colWidths[c] + GapCol;
+                    continue;
+                }
                 // Force default anchor for grid children.
                 child.AnchorMin = System.Numerics.Vector2.Zero;
                 child.AnchorMax = System.Numerics.Vector2.Zero;
-                child.Pivot     = System.Numerics.Vector2.Zero;
+                child.Pivot = System.Numerics.Vector2.Zero;
 
                 child.X = colX - parentAbs.x;
                 child.Y = rowY - parentAbs.y;
-                child.Width  = colWidths[c];
+                child.Width = colWidths[c];
                 child.Height = RowHeight;
                 colX += colWidths[c] + GapCol;
             }

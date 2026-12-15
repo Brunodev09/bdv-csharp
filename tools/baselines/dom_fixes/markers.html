@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- size 600x300 -->
+<html><head><style>
+body { margin: 0; font: 14px Arial; }
+.w { display: inline-block; vertical-align: top; width: 130px; margin: 6px; border: 1px solid #999; }
+.sc { transform: scale(0.9); transform-origin: 0 0; }
+.rot { transform: rotate(3deg); }
+.op { opacity: .8; }
+.wc { will-change: transform; }
+.g { display: grid; grid-template-columns: 1fr; }
+ol, ul { margin: 4px 0; padding-left: 26px; }
+.q li::marker { color: #c00; }
+</style></head><body>
+<div class="w"><ol id="m_plain"><li>plain</li><li>two</li></ol></div>
+<div class="w sc"><ol id="m_scale"><li>scaled</li><li>two</li></ol></div>
+<div class="w rot"><ul id="m_rot"><li>rotated</li><li>two</li></ul></div>
+<div class="w op"><ol class="q" id="m_op"><li>opacity</li><li>two</li></ol></div>
+<div class="w wc"><ol id="m_wc"><li>will-change</li><li>two</li></ol></div>
+<div class="w"><ol class="g" id="m_grid"><li>grid items</li><li>two</li></ol></div>
+</body></html>

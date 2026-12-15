@@ -46,12 +46,12 @@ public static class Lighting
 
     private static float _ambient = 1f;
     private static int _count;
-    private static readonly float[] _posXY  = new float[MaxLights * 2];
+    private static readonly float[] _posXY = new float[MaxLights * 2];
     private static readonly float[] _radius = new float[MaxLights];
     private static readonly float[] _colRGB = new float[MaxLights * 3];
-    private static readonly float[] _dirXY   = new float[MaxLights * 2];   // spot facing (unit)
+    private static readonly float[] _dirXY = new float[MaxLights * 2];   // spot facing (unit)
     private static readonly float[] _coneCos = new float[MaxLights];       // cos(half-angle); -1 = omni
-    private static readonly float[] _quad   = new float[8];
+    private static readonly float[] _quad = new float[8];
 
     private static uint _occTex;
     private static bool _hasOccluder;
@@ -90,35 +90,46 @@ public static class Lighting
     /// </summary>
     public static unsafe void UploadForward(Shader shader)
     {
-        var gl = Gfx.Gl;
         TrySet(shader, "u_ambient", _ambient);
         TrySet(shader, "u_lightHeight", LightHeight);
         TrySet(shader, "u_formAmount", FormAmount);
         TrySet(shader, "u_pointAmount", PointAmount);
         var sun = Vector3.Normalize(SunDir);
-        try { shader.SetUniform("u_sunDir", sun); } catch { /* not declared */ }
-        try { shader.SetUniform("u_lightCount", _count); } catch { /* not declared */ }
+        try
+        {
+            shader.SetUniform("u_sunDir", sun);
+        }
+        catch { /* not declared */ }
+        try
+        {
+            shader.SetUniform("u_lightCount", _count);
+        }
+        catch { /* not declared */ }
         if (_count > 0)
         {
-            // GetUniformLocation throws when a uniform is absent, so guard
-            // the whole array upload — a shader without these declared
-            // simply skips them.
-            try
+            // A shader without these declared simply skips them (glUniform*v; std140-aware on WebGPU).
+            var locPos = shader.UniformIfPresent("u_lightPos[0]");
+            var locRadius = shader.UniformIfPresent("u_lightRadius[0]");
+            var locColor = shader.UniformIfPresent("u_lightColor[0]");
+            if (Shader.IsPresent(locPos) && Shader.IsPresent(locRadius) && Shader.IsPresent(locColor))
             {
-                int locPos    = shader.GetUniformLocation("u_lightPos[0]");
-                int locRadius = shader.GetUniformLocation("u_lightRadius[0]");
-                int locColor  = shader.GetUniformLocation("u_lightColor[0]");
-                fixed (float* p = _posXY)  gl.Uniform2(locPos,    (uint)_count, p);
-                fixed (float* p = _radius) gl.Uniform1(locRadius, (uint)_count, p);
-                fixed (float* p = _colRGB) gl.Uniform3(locColor,  (uint)_count, p);
+                fixed (float* p = _posXY)
+                    shader.SetUniformFloats(locPos, p, 2, _count);
+                fixed (float* p = _radius)
+                    shader.SetUniformFloats(locRadius, p, 1, _count);
+                fixed (float* p = _colRGB)
+                    shader.SetUniformFloats(locColor, p, 3, _count);
             }
-            catch { /* shader has no light arrays; nothing to upload */ }
         }
     }
 
     private static void TrySet(Shader shader, string name, float value)
     {
-        try { shader.SetUniform(name, value); } catch { /* uniform not active */ }
+        try
+        {
+            shader.SetUniform(name, value);
+        }
+        catch { /* uniform not active */ }
     }
 
     public static void Begin(float ambient)
@@ -138,17 +149,18 @@ public static class Lighting
         float dirX, float dirY, float coneCos)
     {
         int i = _count;
-        if (i >= MaxLights) return;
+        if (i >= MaxLights)
+            return;
         _count = i + 1;
-        _posXY[i * 2]     = x;
+        _posXY[i * 2] = x;
         _posXY[i * 2 + 1] = y;
-        _radius[i]        = radius;
-        _colRGB[i * 3]     = r;
+        _radius[i] = radius;
+        _colRGB[i * 3] = r;
         _colRGB[i * 3 + 1] = g;
         _colRGB[i * 3 + 2] = b;
-        _dirXY[i * 2]     = dirX;
+        _dirXY[i * 2] = dirX;
         _dirXY[i * 2 + 1] = dirY;
-        _coneCos[i]       = coneCos;
+        _coneCos[i] = coneCos;
     }
 
     /// <summary>
@@ -162,8 +174,9 @@ public static class Lighting
     public static unsafe void SetOccluder(ReadOnlySpan<byte> pixels, int texW, int texH,
         int worldW, int worldH)
     {
-        var gl = Gfx.Gl;
-        if (_occTex == 0) _occTex = gl.GenTexture();
+        var gl = Gfx.Ctx;
+        if (_occTex == 0)
+            _occTex = gl.GenTexture();
         gl.BindTexture(TextureTarget.Texture2D, _occTex);
         gl.PixelStore(PixelStoreParameter.UnpackAlignment, 1);
         fixed (byte* p = pixels)
@@ -187,9 +200,10 @@ public static class Lighting
     {
         // Skip only when there's truly nothing to do: full day, no
         // lights, and no occluder (so no caves to darken).
-        if (_ambient >= 0.999f && _count == 0 && !_hasOccluder) return;
+        if (_ambient >= 0.999f && _count == 0 && !_hasOccluder)
+            return;
 
-        var gl = Gfx.Gl;
+        var gl = Gfx.Ctx;
         if (_shader == null)
         {
             _shader = new LightingShader();
@@ -202,16 +216,21 @@ public static class Lighting
         _shader.SetUniform("u_lightCount", _count);
         if (_count > 0)
         {
-            int locPos    = _shader.GetUniformLocation("u_lightPos[0]");
-            int locRadius = _shader.GetUniformLocation("u_lightRadius[0]");
-            int locColor  = _shader.GetUniformLocation("u_lightColor[0]");
-            int locDir    = _shader.GetUniformLocation("u_lightDir[0]");
-            int locCone   = _shader.GetUniformLocation("u_lightCone[0]");
-            fixed (float* p = _posXY)   gl.Uniform2(locPos,    (uint)_count, p);
-            fixed (float* p = _radius)  gl.Uniform1(locRadius, (uint)_count, p);
-            fixed (float* p = _colRGB)  gl.Uniform3(locColor,  (uint)_count, p);
-            fixed (float* p = _dirXY)   gl.Uniform2(locDir,    (uint)_count, p);
-            fixed (float* p = _coneCos) gl.Uniform1(locCone,   (uint)_count, p);
+            var locPos = _shader.Uniform("u_lightPos[0]");
+            var locRadius = _shader.Uniform("u_lightRadius[0]");
+            var locColor = _shader.Uniform("u_lightColor[0]");
+            var locDir = _shader.Uniform("u_lightDir[0]");
+            var locCone = _shader.Uniform("u_lightCone[0]");
+            fixed (float* p = _posXY)
+                _shader.SetUniformFloats(locPos, p, 2, _count);
+            fixed (float* p = _radius)
+                _shader.SetUniformFloats(locRadius, p, 1, _count);
+            fixed (float* p = _colRGB)
+                _shader.SetUniformFloats(locColor, p, 3, _count);
+            fixed (float* p = _dirXY)
+                _shader.SetUniformFloats(locDir, p, 2, _count);
+            fixed (float* p = _coneCos)
+                _shader.SetUniformFloats(locCone, p, 1, _count);
         }
 
         // Occluder binding + world→UV transform.
@@ -224,11 +243,16 @@ public static class Lighting
             _shader.SetUniform("u_occluder", 0);
         }
 
-        // Fullscreen-ish quad covering the visible world rectangle.
-        _quad[0] = minX; _quad[1] = minY;
-        _quad[2] = minX; _quad[3] = maxY;
-        _quad[4] = maxX; _quad[5] = maxY;
-        _quad[6] = maxX; _quad[7] = minY;
+        // Fullscreen-ish quad covering the visible world rectangle, as a strip (WebGPU has no triangle fans). The order
+        // B, C, A, D gives the fan A-B-C-D's two triangles (A,B,C) and (A,C,D) with the same diagonal and winding.
+        _quad[0] = minX;
+        _quad[1] = maxY;
+        _quad[2] = maxX;
+        _quad[3] = maxY;
+        _quad[4] = minX;
+        _quad[5] = minY;
+        _quad[6] = maxX;
+        _quad[7] = minY;
         gl.BindVertexArray(_vao);
         gl.BindBuffer(BufferTargetARB.ArrayBuffer, _vbo);
         fixed (float* p = _quad)
@@ -244,7 +268,7 @@ public static class Lighting
         // otherwise reject the multiply quad over sorted sprites and leave them undimmed).
         gl.Disable(EnableCap.DepthTest);
         gl.BlendFunc(BlendingFactor.DstColor, BlendingFactor.Zero);
-        gl.DrawArrays(PrimitiveType.TriangleFan, 0, 4);
+        gl.DrawArrays(PrimitiveType.TriangleStrip, 0, 4);
         // Restore standard alpha blend so downstream UI / text renders normally.
         gl.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
 

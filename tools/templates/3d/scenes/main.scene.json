@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "name": "Main",
+  "nodes": [
+    {
+      "name": "Ground",
+      "mesh": { "primitive": "plane", "size": 60 },
+      "material": "res://resources/materials/ground.material.json",
+      "collider": { "shape": "box", "size": { "x": 60, "y": 1, "z": 60 }, "center": { "x": 0, "y": -0.5, "z": 0 } }
+    },
+    {
+      "name": "Platforms",
+      "children": [
+        { "name": "Step1", "position": { "x": 3, "y": 0.5, "z": -2 }, "mesh": { "primitive": "roundedBox", "width": 3, "height": 1, "depth": 3 }, "material": "res://resources/materials/stone.material.json", "collider": { "shape": "box", "size": { "x": 3, "y": 1, "z": 3 } } },
+        { "name": "Step2", "position": { "x": 6, "y": 1.2, "z": -5 }, "mesh": { "primitive": "roundedBox", "width": 3, "height": 1, "depth": 3 }, "material": "res://resources/materials/stone.material.json", "collider": { "shape": "box", "size": { "x": 3, "y": 1, "z": 3 } } },
+        { "name": "Step3", "position": { "x": 3, "y": 2, "z": -9 }, "mesh": { "primitive": "roundedBox", "width": 3, "height": 1, "depth": 3 }, "material": "res://resources/materials/stone.material.json", "collider": { "shape": "box", "size": { "x": 3, "y": 1, "z": 3 } } }
+      ]
+    },
+    {
+      "name": "Coins",
+      "children": [
+        { "name": "Coin1", "scene": "res://scenes/coin.scene.json", "position": { "x": -3, "y": 0, "z": 2 } },
+        { "name": "Coin2", "scene": "res://scenes/coin.scene.json", "position": { "x": 3, "y": 1, "z": -2 } },
+        { "name": "Coin3", "scene": "res://scenes/coin.scene.json", "position": { "x": 6, "y": 1.7, "z": -5 } },
+        { "name": "TopCoin", "scene": "res://scenes/coin.scene.json", "position": { "x": 3, "y": 2.5, "z": -9 }, "scale": { "x": 1.6, "y": 1.6, "z": 1.6 }, "script": { "value": 5 } }
+      ]
+    },
+    { "name": "Spinner", "position": { "x": -5, "y": 1.5, "z": -4 }, "mesh": { "primitive": "torus", "radius": 0.8, "tube": 0.2 }, "material": "res://resources/materials/gold.material.json", "script": { "type": "Spinner", "speed": { "x": 0.6, "y": 1.4, "z": 0 } } },
+    { "name": "Player", "scene": "res://scenes/player.scene.json", "position": { "x": 0, "y": 0, "z": 4 } },
+    { "name": "Camera", "script": { "type": "Camera3D", "fov": 55, "follow": "../Player", "offset": { "x": 0, "y": 5, "z": 9 }, "lookOffset": { "x": 0, "y": 1, "z": 0 }, "smoothing": 4 } },
+    { "name": "Hud", "processMode": "Always", "script": { "type": "Hud" } }
+  ]
+}

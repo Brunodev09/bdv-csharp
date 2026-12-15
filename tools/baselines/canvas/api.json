@@ -1,0 +1,383 @@
+{
+ "measure": [
+  {
+   "font": "20px Helvetica",
+   "text": "Hello, Canvas!",
+   "width": 130.05859375,
+   "abl": -1.572265625,
+   "abr": 128.798828125,
+   "aba": 14.736328125,
+   "abd": 2.96875,
+   "fba": 18,
+   "fbd": 5
+  },
+  {
+   "font": "20px Helvetica",
+   "text": "AVAWA",
+   "width": 67.822265625,
+   "abl": -0.29296875,
+   "abr": 67.578125,
+   "aba": 14.345703125,
+   "abd": 0,
+   "fba": 18,
+   "fbd": 5
+  },
+  {
+   "font": "20px Helvetica",
+   "text": "The quick brown fox",
+   "width": 178.974609375,
+   "abl": -0.322265625,
+   "abr": 178.671875,
+   "aba": 14.55078125,
+   "abd": 4.169921875,
+   "fba": 18,
+   "fbd": 5
+  },
+  {
+   "font": "20px Helvetica",
+   "text": "mono() => 42;",
+   "width": 125.625,
+   "abl": -1.2890625,
+   "abr": 124.365234375,
+   "aba": 14.580078125,
+   "abd": 4.08203125,
+   "fba": 18,
+   "fbd": 5
+  },
+  {
+   "font": "bold 16px Georgia",
+   "text": "Hello, Canvas!",
+   "width": 119.1015625,
+   "abl": -0.5390625,
+   "abr": 117.609375,
+   "aba": 12.09375,
+   "abd": 3.0390625,
+   "fba": 15,
+   "fbd": 4
+  },
+  {
+   "font": "bold 16px Georgia",
+   "text": "AVAWA",
+   "width": 66.6171875,
+   "abl": 0.4375,
+   "abr": 67.0546875,
+   "aba": 11.2421875,
+   "abd": 0.125,
+   "fba": 15,
+   "fbd": 4
+  },
+  {
+   "font": "bold 16px Georgia",
+   "text": "The quick brown fox",
+   "width": 168.1640625,
+   "abl": -0.1015625,
+   "abr": 168.1171875,
+   "aba": 12.1015625,
+   "abd": 3.46875,
+   "fba": 15,
+   "fbd": 4
+  },
+  {
+   "font": "bold 16px Georgia",
+   "text": "mono() => 42;",
+   "width": 118.84375,
+   "abl": -0.34375,
+   "abr": 117.4921875,
+   "aba": 11.96875,
+   "abd": 3.0390625,
+   "fba": 15,
+   "fbd": 4
+  },
+  {
+   "font": "italic 14px Times New Roman",
+   "text": "Hello, Canvas!",
+   "width": 84.765625,
+   "abl": 0.369140625,
+   "abr": 84.546875,
+   "aba": 9.720703125,
+   "abd": 1.7568359375,
+   "fba": 12,
+   "fbd": 3
+  },
+  {
+   "font": "italic 14px Times New Roman",
+   "text": "AVAWA",
+   "width": 42.6357421875,
+   "abl": 0.68359375,
+   "abr": 41.740234375,
+   "aba": 9.4814453125,
+   "abd": 0.2119140625,
+   "fba": 12,
+   "fbd": 3
+  },
+  {
+   "font": "italic 14px Times New Roman",
+   "text": "The quick brown fox",
+   "width": 114.1875,
+   "abl": -0.9775390625,
+   "abr": 114.0986328125,
+   "aba": 9.720703125,
+   "abd": 3.021484375,
+   "fba": 12,
+   "fbd": 3
+  },
+  {
+   "font": "italic 14px Times New Roman",
+   "text": "mono() => 42;",
+   "width": 84.9912109375,
+   "abl": -0.2392578125,
+   "abr": 84.0205078125,
+   "aba": 9.720703125,
+   "abd": 2.994140625,
+   "fba": 12,
+   "fbd": 3
+  },
+  {
+   "font": "12px monospace",
+   "text": "Hello, Canvas!",
+   "width": 100.81640625,
+   "abl": -0.57421875,
+   "abr": 98.30859375,
+   "aba": 7.669921875,
+   "abd": 1.88671875,
+   "fba": 11,
+   "fbd": 3
+  },
+  {
+   "font": "12px monospace",
+   "text": "AVAWA",
+   "width": 36.005859375,
+   "abl": 0.01171875,
+   "abr": 36.064453125,
+   "aba": 6.94921875,
+   "abd": 0.0703125,
+   "fba": 11,
+   "fbd": 3
+  },
+  {
+   "font": "12px monospace",
+   "text": "The quick brown fox",
+   "width": 136.822265625,
+   "abl": -0.5390625,
+   "abr": 136.423828125,
+   "aba": 8.0625,
+   "abd": 2.337890625,
+   "fba": 11,
+   "fbd": 3
+  },
+  {
+   "font": "12px monospace",
+   "text": "mono() => 42;",
+   "width": 93.615234375,
+   "abl": 0.01171875,
+   "abr": 91.142578125,
+   "aba": 7.58203125,
+   "abd": 2.349609375,
+   "fba": 11,
+   "fbd": 3
+  },
+  {
+   "font": "10px sans-serif",
+   "text": "Hello, Canvas!",
+   "width": 65.029296875,
+   "abl": -0.7861328125,
+   "abr": 64.3994140625,
+   "aba": 7.3681640625,
+   "abd": 1.484375,
+   "fba": 10,
+   "fbd": 2
+  },
+  {
+   "font": "10px sans-serif",
+   "text": "AVAWA",
+   "width": 33.9111328125,
+   "abl": -0.146484375,
+   "abr": 33.7890625,
+   "aba": 7.1728515625,
+   "abd": 0,
+   "fba": 10,
+   "fbd": 2
+  },
+  {
+   "font": "10px sans-serif",
+   "text": "The quick brown fox",
+   "width": 89.4873046875,
+   "abl": -0.1611328125,
+   "abr": 89.3359375,
+   "aba": 7.275390625,
+   "abd": 2.0849609375,
+   "fba": 10,
+   "fbd": 2
+  },
+  {
+   "font": "10px sans-serif",
+   "text": "mono() => 42;",
+   "width": 62.8125,
+   "abl": -0.64453125,
+   "abr": 62.1826171875,
+   "aba": 7.2900390625,
+   "abd": 2.041015625,
+   "fba": 10,
+   "fbd": 2
+  },
+  {
+   "font": "36px Helvetica",
+   "text": "Hello, Canvas!",
+   "width": 234.10546875,
+   "abl": -2.830078125,
+   "abr": 231.837890625,
+   "aba": 26.525390625,
+   "abd": 5.34375,
+   "fba": 33,
+   "fbd": 8
+  },
+  {
+   "font": "36px Helvetica",
+   "text": "AVAWA",
+   "width": 122.080078125,
+   "abl": -0.52734375,
+   "abr": 121.640625,
+   "aba": 25.822265625,
+   "abd": 0,
+   "fba": 33,
+   "fbd": 8
+  },
+  {
+   "font": "36px Helvetica",
+   "text": "The quick brown fox",
+   "width": 322.154296875,
+   "abl": -0.580078125,
+   "abr": 321.609375,
+   "aba": 26.19140625,
+   "abd": 7.505859375,
+   "fba": 33,
+   "fbd": 8
+  },
+  {
+   "font": "36px Helvetica",
+   "text": "mono() => 42;",
+   "width": 226.125,
+   "abl": -2.3203125,
+   "abr": 223.857421875,
+   "aba": 26.244140625,
+   "abd": 7.34765625,
+   "fba": 33,
+   "fbd": 8
+  }
+ ],
+ "styles": [
+  {
+   "in": "#f00",
+   "out": "#ff0000"
+  },
+  {
+   "in": "#FF8800",
+   "out": "#ff8800"
+  },
+  {
+   "in": "#12345680",
+   "out": "rgba(18, 52, 86, 0.5)"
+  },
+  {
+   "in": "rgb(10, 20, 30)",
+   "out": "#0a141e"
+  },
+  {
+   "in": "rgba(10,20,30,0.5)",
+   "out": "rgba(10, 20, 30, 0.5)"
+  },
+  {
+   "in": "hsl(120, 50%, 50%)",
+   "out": "#40bf40"
+  },
+  {
+   "in": "red",
+   "out": "#ff0000"
+  },
+  {
+   "in": "transparent",
+   "out": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "in": "rgb(255 0 0 / 25%)",
+   "out": "rgba(255, 0, 0, 0.25)"
+  },
+  {
+   "in": "hwb(200 10% 20%)",
+   "out": "#1a91cc"
+  },
+  {
+   "in": "not-a-color",
+   "out": "#000000"
+  }
+ ],
+ "transform": [
+  1.8811209571447185,
+  0.686574063658802,
+  0.04330719734157604,
+  0.5367722867757897,
+  15.140978521430958,
+  23.683794218219248
+ ],
+ "hits": [
+  {
+   "x": 32,
+   "y": 32,
+   "nz": true,
+   "eo": false,
+   "st": false
+  },
+  {
+   "x": 32,
+   "y": 14,
+   "nz": true,
+   "eo": true,
+   "st": true
+  },
+  {
+   "x": 32,
+   "y": 11,
+   "nz": false,
+   "eo": false,
+   "st": true
+  },
+  {
+   "x": 32,
+   "y": 52.5,
+   "nz": false,
+   "eo": false,
+   "st": true
+  },
+  {
+   "x": 10,
+   "y": 10,
+   "nz": false,
+   "eo": false,
+   "st": false
+  },
+  {
+   "x": 27,
+   "y": 27,
+   "nz": true,
+   "eo": false,
+   "st": true
+  },
+  {
+   "x": 50,
+   "y": 32,
+   "nz": true,
+   "eo": true,
+   "st": false
+  }
+ ],
+ "clamped": [
+  255,
+  0,
+  2,
+  2,
+  0,
+  254,
+  127,
+  0
+ ]
+}

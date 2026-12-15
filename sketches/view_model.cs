@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // Load and frame any .glb, with a ground plane so it casts a shadow.
 //
 //   dotnet run sketches/view_model.cs -- --model "/path/to/thing.glb" --shot /tmp/model.png

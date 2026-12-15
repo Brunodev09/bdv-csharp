@@ -22,9 +22,9 @@ public static class MaterialLibrary
     /// <summary>Read a palette file and register (or retune) every material in it.</summary>
     public static void Load(string path)
     {
-        if (Gfx.Gl == null)
+        if (!Gfx.HasGpu)   // [wave 4] (was Gfx.Gl == null: no GL context exists on WebGPU)
             throw new InvalidOperationException(
-                $"MaterialLibrary.Load('{path}') needs a GL context — call it from Game.Init() or later.");
+                $"MaterialLibrary.Load('{path}') needs a GPU context — call it from Game.Init() or later.");
 
         using var doc = JsonDocument.Parse(File.ReadAllText(path), new JsonDocumentOptions
         {
@@ -38,10 +38,15 @@ public static class MaterialLibrary
         var arr = root.ValueKind == JsonValueKind.Array ? root
                 : root.TryGetProperty("materials", out var m) ? m
                 : default;
-        if (arr.ValueKind != JsonValueKind.Array) return;
+        if (arr.ValueKind != JsonValueKind.Array)
+            return;
 
         int n = 0;
-        foreach (var el in arr.EnumerateArray()) { SceneSerializer.ReadMaterialJson(el); n++; }
+        foreach (var el in arr.EnumerateArray())
+        {
+            SceneSerializer.ReadMaterialJson(el);
+            n++;
+        }
         Console.WriteLine($"[materials] loaded {n} from {path}");
     }
 
@@ -70,7 +75,8 @@ public static class MaterialLibrary
         }
 
         var dir = Path.GetDirectoryName(Path.GetFullPath(path));
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+        if (!string.IsNullOrEmpty(dir))
+            Directory.CreateDirectory(dir);
         var tmp = path + ".tmp";
         File.WriteAllBytes(tmp, buffer.ToArray());
         File.Move(tmp, path, overwrite: true);
@@ -85,8 +91,14 @@ public static class MaterialLibrary
 /// </summary>
 public sealed class HotReloadableMaterials
 {
-    public string Path { get; }
-    public bool ReloadedThisFrame { get; private set; }
+    public string Path
+    {
+        get;
+    }
+    public bool ReloadedThisFrame
+    {
+        get; private set;
+    }
 
     private FileSystemWatcher? _watcher;
     private DateTime _lastReload = DateTime.MinValue;
@@ -104,8 +116,10 @@ public sealed class HotReloadableMaterials
     public void Tick()
     {
         ReloadedThisFrame = false;
-        if (!_dirty) return;
-        if ((DateTime.UtcNow - _lastReload).TotalMilliseconds < 200) return;
+        if (!_dirty)
+            return;
+        if ((DateTime.UtcNow - _lastReload).TotalMilliseconds < 200)
+            return;
         _dirty = false;
         Reload();
         ReloadedThisFrame = true;
@@ -114,7 +128,10 @@ public sealed class HotReloadableMaterials
     private void Reload()
     {
         _lastReload = DateTime.UtcNow;
-        try { MaterialLibrary.Load(Path); }
+        try
+        {
+            MaterialLibrary.Load(Path);
+        }
         catch (Exception e)
         {
             // Keep the last-good palette: a half-written file mid-edit must not blank the scene.
@@ -128,11 +145,13 @@ public sealed class HotReloadableMaterials
         {
             var dir = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(Path));
             var file = System.IO.Path.GetFileName(Path);
-            if (string.IsNullOrEmpty(dir) || string.IsNullOrEmpty(file)) return;
+            if (string.IsNullOrEmpty(dir) || string.IsNullOrEmpty(file))
+                return;
             // No directory means the file is missing, which Reload() has already reported. A
             // watcher on a path that doesn't exist can never fire, so throwing here would only
             // add a second line about the same single cause.
-            if (!Directory.Exists(dir)) return;
+            if (!Directory.Exists(dir))
+                return;
             _watcher = new FileSystemWatcher(dir, file)
             {
                 NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.CreationTime | NotifyFilters.Size,

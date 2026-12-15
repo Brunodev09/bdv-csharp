@@ -19,8 +19,8 @@ public static class PrefabLoader
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
         PropertyNameCaseInsensitive = true,
-        ReadCommentHandling         = JsonCommentHandling.Skip,
-        AllowTrailingCommas         = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
     };
 
     /// <param name="jsonPath">Absolute or CWD-relative path to the
@@ -42,17 +42,17 @@ public static class PrefabLoader
 
         var p = new Prefab
         {
-            Id       = id,
-            Name     = meta.Name     ?? id,
+            Id = id,
+            Name = meta.Name ?? id,
             Category = meta.Category ?? "",
-            Width    = w,
-            Height   = h,
-            Grid     = grid,
-            Anchor   = anchor,
-            Cost     = meta.Cost      ?? new Dictionary<string, int>(),
-            WorkTicks= meta.WorkTicks ?? 0,
-            Tags     = meta.Tags      ?? new List<string>(),
-            Extras   = meta.Extras    ?? new Dictionary<string, string>(),
+            Width = w,
+            Height = h,
+            Grid = grid,
+            Anchor = anchor,
+            Cost = meta.Cost ?? new Dictionary<string, int>(),
+            WorkTicks = meta.WorkTicks ?? 0,
+            Tags = meta.Tags ?? new List<string>(),
+            Extras = meta.Extras ?? new Dictionary<string, string>(),
         };
         return p;
     }
@@ -69,34 +69,43 @@ public static class PrefabLoader
         var grid = new PrefabCell[w, h];
         var unknown = new Dictionary<uint, int>();
         for (int y = 0; y < h; y++)
-        for (int x = 0; x < w; x++)
-        {
-            int i = (y * w + x) * 4;
-            byte r = img.Data[i + 0];
-            byte g = img.Data[i + 1];
-            byte b = img.Data[i + 2];
-            byte a = img.Data[i + 3];
-            if (a == 0) { grid[x, y] = PrefabCell.Empty; continue; }
-            if (palette.TryGet(r, g, b, a, out var entry))
+            for (int x = 0; x < w; x++)
             {
-                grid[x, y] = new PrefabCell(entry.Kind, entry.Id);
+                int i = (y * w + x) * 4;
+                byte r = img.Data[i + 0];
+                byte g = img.Data[i + 1];
+                byte b = img.Data[i + 2];
+                byte a = img.Data[i + 3];
+                if (a == 0)
+                {
+                    grid[x, y] = PrefabCell.Empty;
+                    continue;
+                }
+                if (palette.TryGet(r, g, b, a, out var entry))
+                {
+                    grid[x, y] = new PrefabCell(entry.Kind, entry.Id);
+                }
+                else
+                {
+                    grid[x, y] = PrefabCell.Empty;
+                    var k = PrefabPalette.Pack(r, g, b, a);
+                    unknown[k] = unknown.GetValueOrDefault(k) + 1;
+                }
             }
-            else
-            {
-                grid[x, y] = PrefabCell.Empty;
-                var k = PrefabPalette.Pack(r, g, b, a);
-                unknown[k] = unknown.GetValueOrDefault(k) + 1;
-            }
-        }
         if (unknown.Count > 0)
         {
             Console.Error.Write($"[prefab] {Path.GetFileName(pngPath)}: unknown palette colours (");
             int shown = 0;
             foreach (var kv in unknown)
             {
-                if (shown++ > 0) Console.Error.Write(", ");
+                if (shown++ > 0)
+                    Console.Error.Write(", ");
                 Console.Error.Write($"#{kv.Key & 0xFF:X2}{(kv.Key >> 8) & 0xFF:X2}{(kv.Key >> 16) & 0xFF:X2}{(kv.Key >> 24) & 0xFF:X2}×{kv.Value}");
-                if (shown >= 6) { Console.Error.Write(", ..."); break; }
+                if (shown >= 6)
+                {
+                    Console.Error.Write(", ...");
+                    break;
+                }
             }
             Console.Error.WriteLine(") — those pixels rendered as empty");
         }
@@ -105,13 +114,37 @@ public static class PrefabLoader
 
     private sealed class PrefabDto
     {
-        public string?                       Name      { get; set; }
-        public string?                       Category  { get; set; }
-        public string?                       Pattern   { get; set; }
-        public int[]?                        Anchor    { get; set; }
-        public Dictionary<string, int>?      Cost      { get; set; }
-        public int?                          WorkTicks { get; set; }
-        public List<string>?                 Tags      { get; set; }
-        public Dictionary<string, string>?   Extras    { get; set; }
+        public string? Name
+        {
+            get; set;
+        }
+        public string? Category
+        {
+            get; set;
+        }
+        public string? Pattern
+        {
+            get; set;
+        }
+        public int[]? Anchor
+        {
+            get; set;
+        }
+        public Dictionary<string, int>? Cost
+        {
+            get; set;
+        }
+        public int? WorkTicks
+        {
+            get; set;
+        }
+        public List<string>? Tags
+        {
+            get; set;
+        }
+        public Dictionary<string, string>? Extras
+        {
+            get; set;
+        }
     }
 }

@@ -65,7 +65,7 @@ namespace BdvEngine;
 /// (<see cref="SceneJson.IsSupported"/>). Unsupported components are skipped with a warning rather
 /// than silently dropped.</para>
 /// </summary>
-public static class SceneSerializer
+public static partial class SceneSerializer
 {
     public const int Version = 1;
 
@@ -82,34 +82,49 @@ public static class SceneSerializer
     /// children become the file's top-level nodes); null saves every node in the world.</summary>
     public static void Save(World world, string path, SimObject? root = null)
     {
-        var nodes = (root ?? world.Scene.Root).Children;
+        var scope = root ?? world.Scene.Root;
+        var nodes = scope.Children;
 
         // Collect the materials actually referenced, so the file is self-contained.
         var materials = new SortedDictionary<string, Material>(StringComparer.Ordinal);
-        foreach (var n in nodes) CollectMaterials(n, materials);
+        foreach (var n in nodes)
+            CollectMaterials(n, materials);
 
         using var buffer = new MemoryStream();
         using (var w = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = true }))
         {
             w.WriteStartObject();
             w.WriteNumber("version", Version);
+            // Standard keys of the scene root (name, script, groups…) — written only when the root has them, so a
+            // plain level file round-trips byte for byte.
+            if (root != null)
+                WriteSceneRootKeys(w, root, legacy: true);
 
-            WriteEnvironment(w, world.Environment);
+            if (root?.SceneInfo?.EnvironmentPath is { } envPath)
+                w.WriteString("environment", envPath);
+            else
+                WriteEnvironment(w, world.Environment);
 
             w.WriteStartArray("materials");
-            foreach (var m in materials.Values) WriteMaterial(w, m);
+            foreach (var m in materials.Values)
+                WriteMaterial(w, m);
             w.WriteEndArray();
 
             w.WriteStartArray("nodes");
-            foreach (var n in nodes) WriteNode(w, n);
+            foreach (var n in nodes)
+                WriteNode(w, n);
             w.WriteEndArray();
+
+            if (root != null)
+                WriteConnections(w, root);
 
             w.WriteEndObject();
         }
 
         // Write via a temp file + move so a crash mid-write can't destroy the level.
         var dir = Path.GetDirectoryName(Path.GetFullPath(path));
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+        if (!string.IsNullOrEmpty(dir))
+            Directory.CreateDirectory(dir);
         var tmp = path + ".tmp";
         File.WriteAllBytes(tmp, buffer.ToArray());
         File.Move(tmp, path, overwrite: true);
@@ -118,17 +133,38 @@ public static class SceneSerializer
 
     private static void CollectMaterials(SimObject o, IDictionary<string, Material> into)
     {
+        if (!IsWritten(o))
+            return;
         foreach (var c in o.Components)
         {
-            if (c is MeshComponent mc) into[mc.Material.Name] = mc.Material;
-            else if (c is BillboardComponent bc) into[bc.Material.Name] = bc.Material;
+            if (c is MeshComponent mc)
+                AddMaterial(into, mc.Material);
+            else if (c is BillboardComponent bc)
+                AddMaterial(into, bc.Material);
             else if (c is LodComponent lod)
-                foreach (var lv in lod.Levels) into[lv.Material.Name] = lv.Material;
+                foreach (var lv in lod.Levels)
+                    AddMaterial(into, lv.Material);
         }
         // A model node's children are regenerated from the .glb on load, so their materials
-        // come back with them and don't belong in the scene file.
-        if (o.Source != null) return;
-        foreach (var ch in o.Children) CollectMaterials(ch, into);
+        // come back with them and don't belong in the scene file. A scene instance's come from its scene file
+        // (plus whatever its overrides name).
+        if (o.Source != null)
+            return;
+        if (IsInstanceNode(o))
+        {
+            CollectOverrideMaterials(o, into);
+            return;
+        }
+        foreach (var ch in o.Children)
+            CollectMaterials(ch, into);
+    }
+
+    /// <summary>Materials that are resources (<c>res://….material.json</c>) are referenced by path, never inlined.</summary>
+    private static void AddMaterial(IDictionary<string, Material> into, Material m)
+    {
+        if (m.Name.StartsWith("res://", StringComparison.Ordinal))
+            return;
+        into[m.Name] = m;
     }
 
     private static void WriteEnvironment(Utf8JsonWriter w, WorldEnvironment env)
@@ -154,30 +190,51 @@ public static class SceneSerializer
         w.WriteString("color", SceneJson.ToHex(m.Color));
         // The shared 1x1 white texture is an implementation detail of flat colours, not an asset.
         if (!string.IsNullOrEmpty(m.DiffuseTextureName) && m.DiffuseTextureName != Materials3D.WhiteTexture)
-            w.WriteString("texture", m.DiffuseTextureName);
+            w.WriteString("texture", _textureSpelling.TryGetValue(m.DiffuseTextureName, out var spelled) ? spelled : m.DiffuseTextureName);
         if (m.Shading == MaterialShading.Pbr)
         {
             w.WriteNumber("metallic", m.Metallic);
             w.WriteNumber("roughness", m.Roughness);
         }
-        if (m.DoubleSided) w.WriteBoolean("doubleSided", true);
+        if (m.DoubleSided)
+            w.WriteBoolean("doubleSided", true);
+        // Optional surface keys — each written only when it differs from a fresh material's value.
+        if (m.Emissive != Vector3.Zero)
+        {
+            var e = m.Emissive;
+            if (MathF.Max(e.X, MathF.Max(e.Y, e.Z)) > 1f)
+                SceneJson.WriteVec3(w, "emissive", e);   // HDR keeps its floats
+            else
+                w.WriteString("emissive", SceneJson.ToHex(e));
+        }
+        if (m.Emissive != Vector3.Zero && m.EmissiveIntensity != 1f)
+            w.WriteNumber("emissiveIntensity", m.EmissiveIntensity);
+        if (m.Blend != (m.Color.A < 255 ? BlendMode.Alpha : BlendMode.Opaque))
+            w.WriteString("blend", m.Blend.ToString());
+        if (m.CastShadows != !m.IsTransparent)
+            w.WriteBoolean("castShadows", m.CastShadows);
+        if (!m.ReceiveShadows)
+            w.WriteBoolean("receiveShadows", false);
+        if (m.FlatShading)
+            w.WriteBoolean("flatShading", true);
+        if (m.UvScale != Vector2.One)
+            SceneJson.WriteVec2(w, "uvScale", m.UvScale);
         w.WriteEndObject();
     }
 
     private static void WriteNode(Utf8JsonWriter w, SimObject o)
     {
+        if (IsInstanceNode(o))
+        {
+            WriteInstanceNode(w, o);
+            return;
+        }
+
         w.WriteStartObject();
         w.WriteString("name", o.Name);
 
-        var t = o.Transform;
-        if (t.Position != Vector3.Zero) SceneJson.WriteVec3(w, "position", t.Position);
-        if (t.UseOrientation)
-        {
-            var q = t.Orientation;
-            SceneJson.WriteVec4(w, "quaternion", new Vector4(q.X, q.Y, q.Z, q.W));
-        }
-        else if (t.Rotation != Vector3.Zero) SceneJson.WriteVec3(w, "rotation", t.Rotation);
-        if (t.Scale != Vector3.One) SceneJson.WriteVec3(w, "scale", t.Scale);
+        WriteTransform(w, o.Transform);
+        WriteStandardNodeKeys(w, o);
 
         if (o.Source != null)
         {
@@ -193,15 +250,20 @@ public static class SceneSerializer
             switch (c)
             {
                 case MeshComponent mc:
-                    if (WriteMeshSpec(w, mc.Mesh, o.Name)) w.WriteString("material", mc.Material.Name);
+                    if (WriteMeshSpec(w, mc.Mesh, o.Name))
+                        w.WriteString("material", mc.Material.Name);
                     break;
                 case LightComponent lc:
                     w.WriteStartObject("light");
                     w.WriteString("type", lc.Type.ToString());
                     w.WriteString("color", SceneJson.ToHex(lc.Color));
                     w.WriteNumber("intensity", lc.Intensity);
-                    if (lc.Type == LightType.Point) w.WriteNumber("range", lc.Range);
-                    else SceneJson.WriteVec3(w, "direction", lc.Direction);
+                    if (lc.Type == LightType.Point)
+                        w.WriteNumber("range", lc.Range);
+                    else
+                        SceneJson.WriteVec3(w, "direction", lc.Direction);
+                    if (lc.CastShadows)
+                        w.WriteBoolean("castShadows", true);
                     w.WriteEndObject();
                     break;
                 case LodComponent lod:
@@ -212,7 +274,8 @@ public static class SceneSerializer
                     w.WriteString("material", bc.Material.Name);
                     w.WriteNumber("width", bc.Width);
                     w.WriteNumber("height", bc.Height);
-                    if (bc.Offset != Vector3.Zero) SceneJson.WriteVec3(w, "offset", bc.Offset);
+                    if (bc.Offset != Vector3.Zero)
+                        SceneJson.WriteVec3(w, "offset", bc.Offset);
                     w.WriteEndObject();
                     break;
             }
@@ -220,15 +283,42 @@ public static class SceneSerializer
 
         WriteColliders(w, o);
         WriteGenericMembers(w, o);
+        WriteScripts(w, o);
 
-        if (o.Children.Count > 0)
-        {
-            w.WriteStartArray("children");
-            foreach (var ch in o.Children) WriteNode(w, ch);
-            w.WriteEndArray();
-        }
+        WriteChildren(w, o, "children");
 
         w.WriteEndObject();
+    }
+
+    private static void WriteTransform(Utf8JsonWriter w, Transform t)
+    {
+        bool full = _write?.Full == true;
+        if (full || t.Position != Vector3.Zero)
+            SceneJson.WriteVec3(w, "position", t.Position);
+        if (t.UseOrientation)
+        {
+            var q = t.Orientation;
+            SceneJson.WriteVec4(w, "quaternion", new Vector4(q.X, q.Y, q.Z, q.W));
+        }
+        else if (full || t.Rotation != Vector3.Zero)
+            SceneJson.WriteVec3(w, "rotation", t.Rotation);
+        if (full || t.Scale != Vector3.One)
+            SceneJson.WriteVec3(w, "scale", t.Scale);
+    }
+
+    private static void WriteChildren(Utf8JsonWriter w, SimObject o, string key)
+    {
+        int count = 0;
+        foreach (var ch in o.Children)
+        if (IsWritten(ch))
+            count++;
+        if (count == 0)
+            return;
+        w.WriteStartArray(key);
+        foreach (var ch in o.Children)
+        if (IsWritten(ch))
+            WriteNode(w, ch);
+        w.WriteEndArray();
     }
 
     /// <summary>Detail levels, nearest first. Each carries its own mesh spec and material, so a
@@ -237,13 +327,15 @@ public static class SceneSerializer
     private static void WriteLod(Utf8JsonWriter w, LodComponent lod, string node)
     {
         w.WriteStartObject("lod");
-        if (lod.CullDistance > 0f) w.WriteNumber("cullDistance", lod.CullDistance);
+        if (lod.CullDistance > 0f)
+            w.WriteNumber("cullDistance", lod.CullDistance);
         w.WriteNumber("hysteresis", lod.Hysteresis);
         w.WriteStartArray("levels");
         foreach (var lv in lod.Levels)
         {
             w.WriteStartObject();
-            if (WriteMeshSpec(w, lv.Mesh, node, "mesh")) w.WriteString("material", lv.Material.Name);
+            if (WriteMeshSpec(w, lv.Mesh, node, "mesh"))
+                w.WriteString("material", lv.Material.Name);
             w.WriteNumber("within", lv.Within);
             w.WriteEndObject();
         }
@@ -271,9 +363,11 @@ public static class SceneSerializer
                 WarnTerrainCollider(o.Name);
                 continue;
             }
-            if (c is Collider col) (shapes ??= new List<Collider>()).Add(col);
+            if (c is Collider col)
+                (shapes ??= new List<Collider>()).Add(col);
         }
-        if (shapes == null) return;
+        if (shapes == null)
+            return;
 
         if (shapes.Count == 1)
         {
@@ -282,7 +376,8 @@ public static class SceneSerializer
             return;
         }
         w.WriteStartArray("colliders");
-        foreach (var c in shapes) WriteColliderBody(w, c);
+        foreach (var c in shapes)
+            WriteColliderBody(w, c);
         w.WriteEndArray();
     }
 
@@ -307,10 +402,16 @@ public static class SceneSerializer
         }
         // Defaults stay out of the file, so a scene of plain solid boxes reads as geometry rather
         // than as a wall of layer/trigger/enabled noise.
-        if (c.Center != Vector3.Zero) SceneJson.WriteVec3(w, "center", c.Center);
-        if (c.Layer != 1) w.WriteNumber("layer", c.Layer);
-        if (c.IsTrigger) w.WriteBoolean("isTrigger", true);
-        if (!c.Enabled) w.WriteBoolean("enabled", false);
+        if (c.Center != Vector3.Zero)
+            SceneJson.WriteVec3(w, "center", c.Center);
+        if (c.Layer != 1)
+            w.WriteNumber("layer", c.Layer);
+        if (c.IsTrigger)
+            w.WriteBoolean("isTrigger", true);
+        if (!c.Enabled)
+            w.WriteBoolean("enabled", false);
+        if (c.Dynamic && c.Owner?.GetComponent<CharacterController>() == null)
+            w.WriteBoolean("dynamic", true);
         w.WriteEndObject();
     }
 
@@ -349,7 +450,8 @@ public static class SceneSerializer
                 && !ComponentManager.TryGetTypeName(c, out _))
                 WarnUnserialisable(c.GetType(), "component");
         foreach (var b in o.Behaviors)
-            if (!BehaviorManager.TryGetTypeName(b, out _)) WarnUnserialisable(b.GetType(), "behavior");
+            if (b is not NodeScript && !BehaviorManager.TryGetTypeName(b, out _))
+                WarnUnserialisable(b.GetType(), "behavior");
     }
 
     private static void WriteMember(Utf8JsonWriter w, string type, string name, object? data, object live)
@@ -376,7 +478,8 @@ public static class SceneSerializer
     /// bake of a large generated world would otherwise print this for every node it walks.</summary>
     private static void WarnTerrainCollider(string node)
     {
-        if (!_warned.Add(typeof(TerrainCollider))) return;
+        if (!_warned.Add(typeof(TerrainCollider)))
+            return;
         Console.Error.WriteLine(
             $"[scene] node '{node}': TerrainCollider is not saved — it wraps generated terrain, " +
             "so re-attach it in code after loading the scene.");
@@ -384,7 +487,8 @@ public static class SceneSerializer
 
     private static void WarnUnserialisable(Type t, string kind)
     {
-        if (!_warned.Add(t)) return;
+        if (!_warned.Add(t))
+            return;
         Console.Error.WriteLine(
             $"[scene] {kind} '{t.Name}' has no registered builder — it will not be saved. " +
             $"Register one via {(kind == "component" ? "ComponentManager" : "BehaviorManager")}" +
@@ -461,9 +565,10 @@ public static class SceneSerializer
     /// object, so a node copied straight out of a scene file works as a prefab.</summary>
     private static string PrefabNodeJson(string prefabPath)
     {
-        if (_prefabCache.TryGetValue(prefabPath, out var cached)) return cached;
+        if (_prefabCache.TryGetValue(prefabPath, out var cached))
+            return cached;
 
-        using var doc = JsonDocument.Parse(File.ReadAllText(prefabPath), new JsonDocumentOptions
+        using var doc = JsonDocument.Parse(File.ReadAllText(ProjectPaths.ToFilePath(prefabPath)), new JsonDocumentOptions
         {
             CommentHandling = JsonCommentHandling.Skip,
             AllowTrailingCommas = true,
@@ -473,7 +578,8 @@ public static class SceneSerializer
         // A prefab carries its own materials, or a scene that instances it would have to know to
         // declare them — which would defeat "drop this file in and it works".
         if (root.TryGetProperty("materials", out var mats) && mats.ValueKind == JsonValueKind.Array)
-            foreach (var m in mats.EnumerateArray()) ReadMaterial(m);
+            foreach (var m in mats.EnumerateArray())
+                ReadMaterial(m);
 
         var node = root.TryGetProperty("node", out var n) ? n : root;
         var json = node.GetRawText();
@@ -494,7 +600,8 @@ public static class SceneSerializer
             w.WriteStartObject();
             w.WriteNumber("version", Version);
             w.WriteStartArray("materials");
-            foreach (var m in materials.Values) WriteMaterial(w, m);
+            foreach (var m in materials.Values)
+                WriteMaterial(w, m);
             w.WriteEndArray();
             w.WritePropertyName("node");
             WriteNode(w, node);
@@ -502,7 +609,8 @@ public static class SceneSerializer
         }
 
         var dir = Path.GetDirectoryName(Path.GetFullPath(path));
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+        if (!string.IsNullOrEmpty(dir))
+            Directory.CreateDirectory(dir);
         var tmp = path + ".tmp";
         File.WriteAllBytes(tmp, buffer.ToArray());
         File.Move(tmp, path, overwrite: true);
@@ -516,12 +624,16 @@ public static class SceneSerializer
     {
         foreach (var c in o.Components)
         {
-            if (c is MeshComponent mc) into[mc.Material.Name] = mc.Material;
-            else if (c is BillboardComponent bc) into[bc.Material.Name] = bc.Material;
+            if (c is MeshComponent mc)
+                into[mc.Material.Name] = mc.Material;
+            else if (c is BillboardComponent bc)
+                into[bc.Material.Name] = bc.Material;
             else if (c is LodComponent lod)
-                foreach (var lv in lod.Levels) into[lv.Material.Name] = lv.Material;
+                foreach (var lv in lod.Levels)
+                    into[lv.Material.Name] = lv.Material;
         }
-        foreach (var ch in o.Children) CollectMaterialsDeep(ch, into);
+        foreach (var ch in o.Children)
+            CollectMaterialsDeep(ch, into);
     }
 
     /// <summary>Forget cached prefab JSON so the next instance re-reads from disk — the hook a
@@ -537,11 +649,11 @@ public static class SceneSerializer
     /// where it goes, which is what makes hot reload a swap of one child.</summary>
     public static SimObject Load(World world, string path, Func<int> nextId)
     {
-        if (Gfx.Gl == null)
+        if (!Gfx.HasGpu)   // [wave 4] (was Gfx.Gl == null: no GL context exists on WebGPU)
             throw new InvalidOperationException(
-                $"SceneSerializer.Load('{path}') needs a GL context — call it from Game.Init() or later.");
+                $"SceneSerializer.Load('{path}') needs a GPU context — call it from Game.Init() or later.");
 
-        var json = File.ReadAllText(path);
+        var json = File.ReadAllText(ProjectPaths.ToFilePath(path));
         using var doc = JsonDocument.Parse(json, new JsonDocumentOptions
         {
             CommentHandling = JsonCommentHandling.Skip,
@@ -549,23 +661,28 @@ public static class SceneSerializer
         });
         var root = doc.RootElement;
 
-        if (root.TryGetProperty("environment", out var envEl)) ReadEnvironment(envEl, world.Environment);
-        if (root.TryGetProperty("materials", out var matsEl) && matsEl.ValueKind == JsonValueKind.Array)
-            foreach (var m in matsEl.EnumerateArray()) ReadMaterial(m);
+        if (root.TryGetProperty("environment", out var envEl))
+            ReadEnvironmentAny(envEl, world.Environment);
+        // The scene root: named by the file's "name" (standard scenes), else the classic "scene:<file>" container.
+        return BuildSceneRoot(root, $"scene:{Path.GetFileName(path)}", ProjectPaths.Canonical(path), nextId, isInstance: false);
+    }
 
-        var container = new SimObject(nextId(), $"scene:{Path.GetFileName(path)}");
-        if (root.TryGetProperty("nodes", out var nodesEl) && nodesEl.ValueKind == JsonValueKind.Array)
-            foreach (var n in nodesEl.EnumerateArray())
-                container.AddChild(ReadNode(n, nextId));
-
-        return container;
+    private static void ReadEnvironmentAny(JsonElement envEl, WorldEnvironment env)
+    {
+        if (envEl.ValueKind == JsonValueKind.String)
+            Resources.Load<EnvironmentPreset>(envEl.GetString()!).ApplyTo(env);
+        else if (envEl.ValueKind == JsonValueKind.Object)
+            ReadEnvironment(envEl, env);
     }
 
     private static void ReadEnvironment(JsonElement e, WorldEnvironment env)
     {
-        if (e.TryGetProperty("sky", out var sky)) env.Sky = SceneJson.ParseColor3(sky, env.Sky);
-        if (e.TryGetProperty("ambient", out var amb)) env.Ambient = SceneJson.ParseColor3(amb, env.Ambient);
-        if (!e.TryGetProperty("sun", out var sun)) return;
+        if (e.TryGetProperty("sky", out var sky))
+            env.Sky = SceneJson.ParseColor3(sky, env.Sky);
+        if (e.TryGetProperty("ambient", out var amb))
+            env.Ambient = SceneJson.ParseColor3(amb, env.Ambient);
+        if (!e.TryGetProperty("sun", out var sun))
+            return;
 
         var dir = sun.TryGetProperty("direction", out var d)
             ? SceneJson.ParseVec3(d, env.Sun.Direction) : env.Sun.Direction;
@@ -576,12 +693,20 @@ public static class SceneSerializer
 
     private static void ReadMaterial(JsonElement e)
     {
-        if (!e.TryGetProperty("name", out var nameEl)) return;
+        if (!e.TryGetProperty("name", out var nameEl))
+            return;
         var name = nameEl.GetString();
-        if (string.IsNullOrEmpty(name)) return;
+        if (string.IsNullOrEmpty(name))
+            return;
 
         var color = e.TryGetProperty("color", out var c) ? SceneJson.ParseColor(c, Color.White) : Color.White;
         var texture = e.TryGetProperty("texture", out var t) ? t.GetString() : null;
+        if (texture != null && texture.StartsWith("res://", StringComparison.Ordinal))
+        {
+            var file = ProjectPaths.ToFilePath(texture);
+            _textureSpelling[file] = texture;   // saved back as written
+            texture = file;
+        }
 
         Materials3D.EnsureWhiteTexture();
         // Update in place when the material already exists, so a hot reload retunes the live
@@ -601,9 +726,36 @@ public static class SceneSerializer
         if (e.TryGetProperty("shading", out var s) && s.ValueKind == JsonValueKind.String
             && Enum.TryParse<MaterialShading>(s.GetString(), ignoreCase: true, out var shading))
             mat.Shading = shading;
-        if (e.TryGetProperty("metallic", out var me)) mat.Metallic = me.GetSingle();
-        if (e.TryGetProperty("roughness", out var ro)) mat.Roughness = ro.GetSingle();
-        if (e.TryGetProperty("doubleSided", out var ds)) mat.DoubleSided = ds.GetBoolean();
+        if (e.TryGetProperty("metallic", out var me))
+            mat.Metallic = me.GetSingle();
+        if (e.TryGetProperty("roughness", out var ro))
+            mat.Roughness = ro.GetSingle();
+        if (e.TryGetProperty("doubleSided", out var ds))
+            mat.DoubleSided = ds.GetBoolean();
+        if (e.TryGetProperty("emissive", out var em))
+        {
+            // "#RRGGBB" (0..1) or {x,y,z} (HDR: above 1 blooms)
+            mat.Emissive = em.ValueKind == JsonValueKind.Object || em.ValueKind == JsonValueKind.Array
+                ? SceneJson.ParseVec3(em, Vector3.Zero) : SceneJson.ParseColor3(em, Vector3.Zero);
+        }
+        if (e.TryGetProperty("emissiveIntensity", out var ei) && ei.ValueKind == JsonValueKind.Number)
+            mat.EmissiveIntensity = ei.GetSingle();
+        if (e.TryGetProperty("blend", out var bl) && bl.ValueKind == JsonValueKind.String
+            && Enum.TryParse<BlendMode>(bl.GetString(), true, out var blend))
+            mat.Blend = blend;
+        if (e.TryGetProperty("castShadows", out var cs) && cs.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            mat.CastShadows = cs.GetBoolean();
+        else if (e.TryGetProperty("blend", out _))
+            mat.CastShadows = !mat.IsTransparent;
+        if (e.TryGetProperty("receiveShadows", out var rs) && rs.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            mat.ReceiveShadows = rs.GetBoolean();
+        if (e.TryGetProperty("flatShading", out var fs) && fs.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            mat.FlatShading = fs.GetBoolean();
+        if (e.TryGetProperty("uvScale", out var uv))
+        {
+            var v3 = SceneJson.ParseVec3(uv, new Vector3(1, 1, 0));
+            mat.UvScale = new Vector2(v3.X, v3.Y);
+        }
     }
 
     private static SimObject ReadNode(JsonElement e, Func<int> nextId)
@@ -611,6 +763,8 @@ public static class SceneSerializer
         string name = e.TryGetProperty("name", out var n) ? n.GetString() ?? "node" : "node";
 
         SimObject obj;
+        if (e.TryGetProperty("scene", out var sceneEl) && sceneEl.ValueKind == JsonValueKind.String)
+            return ReadInstanceNode(e, sceneEl.GetString()!, name, nextId);
         if (e.TryGetProperty("prefab", out var prefabEl) && prefabEl.ValueKind == JsonValueKind.String)
         {
             obj = Instantiate(prefabEl.GetString()!, nextId);
@@ -619,7 +773,7 @@ public static class SceneSerializer
         else if (e.TryGetProperty("model", out var modelEl) && modelEl.ValueKind == JsonValueKind.String)
         {
             var modelPath = modelEl.GetString()!;
-            obj = GlbLoader.Load(modelPath, nextId);
+            obj = GlbLoader.Load(ProjectPaths.ToFilePath(modelPath), nextId);
             obj.Source = modelPath;
             obj.SourceKind = AssetKind.Model;
             obj.Name = name;
@@ -629,11 +783,24 @@ public static class SceneSerializer
             obj = new SimObject(nextId(), name);
         }
 
+        if (_load != null)
+            obj.Owner = _load.Owner;
+        ReadNodeBody(e, obj, name, nextId, "children");
+        return obj;
+    }
+
+    /// <summary>Everything a node object carries besides how the node itself is created: transform, standard keys,
+    /// mesh/lod/colliders/light/billboard, components, behaviors, scripts, children (under
+    /// <paramref name="childrenKey"/>: "children" for nodes, "nodes" for a scene root).</summary>
+    private static void ReadNodeBody(JsonElement e, SimObject obj, string name, Func<int> nextId, string childrenKey)
+    {
         ReadTransform(e, obj.Transform);
+        ReadStandardNodeKeys(e, obj);
 
         if (e.TryGetProperty("mesh", out var meshEl))
         {
             string material = e.TryGetProperty("material", out var mt) ? mt.GetString() ?? "" : "";
+            EnsureMaterialResource(material);
             var mesh = ResolveMesh(meshEl);
             if (mesh != null && MaterialManager.TryPeek(material, out _))
                 obj.AddComponent(new MeshComponent(mesh, material));
@@ -641,10 +808,13 @@ public static class SceneSerializer
                 Console.Error.WriteLine($"[scene] node '{name}': material '{material}' not declared; mesh skipped.");
         }
 
-        if (e.TryGetProperty("lod", out var lodEl)) ReadLod(lodEl, obj, name);
+        if (e.TryGetProperty("lod", out var lodEl))
+            ReadLod(lodEl, obj, name);
         ReadColliders(e, obj, name);
-        if (e.TryGetProperty("light", out var lightEl)) ReadLight(lightEl, obj);
-        if (e.TryGetProperty("billboard", out var bbEl)) ReadBillboard(bbEl, obj, name);
+        if (e.TryGetProperty("light", out var lightEl))
+            ReadLight(lightEl, obj);
+        if (e.TryGetProperty("billboard", out var bbEl))
+            ReadBillboard(bbEl, obj, name);
 
         if (e.TryGetProperty("components", out var comps) && comps.ValueKind == JsonValueKind.Array)
             foreach (var c in comps.EnumerateArray())
@@ -668,51 +838,63 @@ public static class SceneSerializer
                     obj.AddBehavior(beh);
                 }, name, "behavior");
 
-        if (e.TryGetProperty("children", out var kids) && kids.ValueKind == JsonValueKind.Array)
+        ReadScripts(e, obj);
+
+        if (e.TryGetProperty(childrenKey, out var kids) && kids.ValueKind == JsonValueKind.Array)
             foreach (var k in kids.EnumerateArray())
                 obj.AddChild(ReadNode(k, nextId));
-
-        return obj;
     }
 
     // One bad node shouldn't cost the author the rest of the level.
     private static void TryAdd(Action add, string node, string kind)
     {
-        try { add(); }
+        try
+        {
+            add();
+        }
         catch (Exception ex) { Console.Error.WriteLine($"[scene] node '{node}': {kind} skipped — {ex.Message}"); }
     }
 
     private static void ReadTransform(JsonElement e, Transform t)
     {
-        if (e.TryGetProperty("position", out var p)) t.Position = SceneJson.ParseVec3(p, t.Position);
-        if (e.TryGetProperty("scale", out var s)) t.Scale = SceneJson.ParseVec3(s, t.Scale);
+        if (e.TryGetProperty("position", out var p))
+            t.Position = SceneJson.ParseVec3(p, t.Position);
+        if (e.TryGetProperty("scale", out var s))
+            t.Scale = SceneJson.ParseVec3(s, t.Scale);
         if (e.TryGetProperty("quaternion", out var q))
         {
             var v = SceneJson.ParseVec4(q, new Vector4(0, 0, 0, 1));
             t.Orientation = new Quaternion(v.X, v.Y, v.Z, v.W);
             t.UseOrientation = true;
         }
-        else if (e.TryGetProperty("rotation", out var r)) t.Rotation = SceneJson.ParseVec3(r, t.Rotation);
+        else if (e.TryGetProperty("rotation", out var r))
+            t.Rotation = SceneJson.ParseVec3(r, t.Rotation);
     }
 
     private static void ReadLod(JsonElement e, SimObject obj, string node)
     {
         var lod = new LodComponent();
-        if (e.TryGetProperty("cullDistance", out var cd)) lod.CullDistance = cd.GetSingle();
-        if (e.TryGetProperty("hysteresis", out var hy)) lod.Hysteresis = hy.GetSingle();
+        if (e.TryGetProperty("cullDistance", out var cd))
+            lod.CullDistance = cd.GetSingle();
+        if (e.TryGetProperty("hysteresis", out var hy))
+            lod.Hysteresis = hy.GetSingle();
 
-        if (!e.TryGetProperty("levels", out var levels) || levels.ValueKind != JsonValueKind.Array) return;
+        if (!e.TryGetProperty("levels", out var levels) || levels.ValueKind != JsonValueKind.Array)
+            return;
         foreach (var lv in levels.EnumerateArray())
         {
-            if (!lv.TryGetProperty("mesh", out var meshEl)) continue;
+            if (!lv.TryGetProperty("mesh", out var meshEl))
+                continue;
             string material = lv.TryGetProperty("material", out var mt) ? mt.GetString() ?? "" : "";
+            EnsureMaterialResource(material);
             if (!MaterialManager.TryPeek(material, out _))
             {
                 Console.Error.WriteLine($"[scene] node '{node}': lod material '{material}' not declared; level skipped.");
                 continue;
             }
             var mesh = ResolveMesh(meshEl);
-            if (mesh == null) continue;
+            if (mesh == null)
+                continue;
             float within = lv.TryGetProperty("within", out var wi) ? wi.GetSingle() : 0f;
             lod.Add(mesh, material, within);
         }
@@ -737,7 +919,8 @@ public static class SceneSerializer
 
         if (e.TryGetProperty("colliders", out var many) && many.ValueKind == JsonValueKind.Array)
             foreach (var c in many.EnumerateArray())
-                if (c.ValueKind == JsonValueKind.Object) AddCollider(c, obj, node);
+                if (c.ValueKind == JsonValueKind.Object)
+                    AddCollider(c, obj, node);
     }
 
     private static void AddCollider(JsonElement e, SimObject obj, string node)
@@ -765,10 +948,16 @@ public static class SceneSerializer
             return;
         }
 
-        if (e.TryGetProperty("center", out var ce)) col.Center = SceneJson.ParseVec3(ce, Vector3.Zero);
-        if (e.TryGetProperty("layer", out var la) && la.TryGetInt32(out var layer)) col.Layer = layer;
-        if (e.TryGetProperty("isTrigger", out var tr)) col.IsTrigger = tr.ValueKind == JsonValueKind.True;
-        if (e.TryGetProperty("enabled", out var en)) col.Enabled = en.ValueKind != JsonValueKind.False;
+        if (e.TryGetProperty("center", out var ce))
+            col.Center = SceneJson.ParseVec3(ce, Vector3.Zero);
+        if (e.TryGetProperty("layer", out var la) && la.TryGetInt32(out var layer))
+            col.Layer = layer;
+        if (e.TryGetProperty("isTrigger", out var tr))
+            col.IsTrigger = tr.ValueKind == JsonValueKind.True;
+        if (e.TryGetProperty("enabled", out var en))
+            col.Enabled = en.ValueKind != JsonValueKind.False;
+        if (e.TryGetProperty("dynamic", out var dy) && dy.ValueKind == JsonValueKind.True)
+            col.Dynamic = true;
         obj.AddComponent(col);
     }
 
@@ -776,17 +965,25 @@ public static class SceneSerializer
     {
         var light = new LightComponent();
         if (e.TryGetProperty("type", out var ty) && ty.ValueKind == JsonValueKind.String
-            && Enum.TryParse<LightType>(ty.GetString(), ignoreCase: true, out var lt)) light.Type = lt;
-        if (e.TryGetProperty("color", out var c)) light.Color = SceneJson.ParseColor3(c, light.Color);
-        if (e.TryGetProperty("intensity", out var i)) light.Intensity = i.GetSingle();
-        if (e.TryGetProperty("range", out var r)) light.Range = r.GetSingle();
-        if (e.TryGetProperty("direction", out var d)) light.Direction = SceneJson.ParseVec3(d, light.Direction);
+            && Enum.TryParse<LightType>(ty.GetString(), ignoreCase: true, out var lt))
+            light.Type = lt;
+        if (e.TryGetProperty("color", out var c))
+            light.Color = SceneJson.ParseColor3(c, light.Color);
+        if (e.TryGetProperty("intensity", out var i))
+            light.Intensity = i.GetSingle();
+        if (e.TryGetProperty("range", out var r))
+            light.Range = r.GetSingle();
+        if (e.TryGetProperty("direction", out var d))
+            light.Direction = SceneJson.ParseVec3(d, light.Direction);
+        if (e.TryGetProperty("castShadows", out var cs) && cs.ValueKind == JsonValueKind.True)
+            light.CastShadows = true;
         obj.AddComponent(light);
     }
 
     private static void ReadBillboard(JsonElement e, SimObject obj, string node)
     {
         string material = e.TryGetProperty("material", out var m) ? m.GetString() ?? "" : "";
+        EnsureMaterialResource(material);
         if (!MaterialManager.TryPeek(material, out _))
         {
             Console.Error.WriteLine($"[scene] node '{node}': billboard material '{material}' not declared; skipped.");
@@ -817,7 +1014,28 @@ public static class SceneSerializer
             return false;
         }
 
+        if (src.StartsWith("custom:", StringComparison.Ordinal))
+            src = src["custom:".Length..];
         var (kind, args) = SplitSpec(src);
+        if (ShapeParams.TryGetValue(kind, out var shape)
+            && args.All(a => float.TryParse(a, NumberStyles.Float, CultureInfo.InvariantCulture, out _)))
+        {
+            w.WriteStartObject(property);
+            w.WriteString("primitive", shape.Name);
+            for (int i = 0; i < shape.Params.Length && i < args.Length; i++)
+            {
+                var v = float.Parse(args[i], CultureInfo.InvariantCulture);
+                if (v != shape.Defaults[i])
+                    w.WriteNumber(shape.Params[i], v);
+            }
+            w.WriteEndObject();
+            return true;
+        }
+        if (kind is not ("cube" or "sphere" or "plane"))
+        {
+            Console.Error.WriteLine($"[scene] node '{node}': mesh '{mesh.Source}' is a custom geometry — node saved without it.");
+            return false;
+        }
         w.WriteStartObject(property);
         w.WriteString("primitive", kind);
         switch (kind)
@@ -847,6 +1065,13 @@ public static class SceneSerializer
         else if (e.ValueKind == JsonValueKind.Object)
         {
             string prim = e.TryGetProperty("primitive", out var p) ? p.GetString() ?? "cube" : "cube";
+            if (ShapeParams.TryGetValue(prim.ToLowerInvariant(), out var shape))
+            {
+                var vals = new float[shape.Params.Length];
+                for (int i = 0; i < vals.Length; i++)
+                    vals[i] = e.TryGetProperty(shape.Params[i], out var pv) && pv.ValueKind == JsonValueKind.Number ? pv.GetSingle() : shape.Defaults[i];
+                return shape.Build(vals);
+            }
             spec = prim switch
             {
                 "sphere" => $"sphere:{(e.TryGetProperty("segments", out var sg) ? sg.GetInt32() : 24)}," +
@@ -855,9 +1080,11 @@ public static class SceneSerializer
                 _ => "cube",
             };
         }
-        else return null;
+        else
+            return null;
 
-        if (_meshCache.TryGetValue(spec, out var cached)) return cached;
+        if (_meshCache.TryGetValue(spec, out var cached))
+            return cached;
 
         var (kind, args) = SplitSpec(spec);
         Mesh mesh = kind switch
@@ -872,6 +1099,27 @@ public static class SceneSerializer
         _meshCache[spec] = mesh;
         return mesh;
     }
+
+    /// <summary>The Geometry-backed primitives a scene file can name (<c>{"primitive":"cylinder","height":2}</c>),
+    /// their parameters (file keys, in <see cref="Primitives"/> argument order) and defaults. They are built through
+    /// <see cref="Primitives"/>, so they share GPU buffers with code that uses the same shapes.</summary>
+    private sealed record Shape(string Name, string[] Params, float[] Defaults, Func<float[], Mesh> Build);
+
+    private static readonly Dictionary<string, Shape> ShapeParams = new(StringComparer.Ordinal)
+    {
+        ["roundedbox"] = new("roundedBox", new[] { "width", "height", "depth", "radius", "segments" }, new[] { 1f, 1f, 1f, 0.08f, 3f },
+            v => Primitives.RoundedBox(v[0], v[1], v[2], v[3], (int)v[4]).Mesh),
+        ["cylinder"] = new("cylinder", new[] { "radiusTop", "radiusBottom", "height", "radialSegments" }, new[] { 0.5f, 0.5f, 1f, 24f },
+            v => Primitives.Cylinder(v[0], v[1], v[2], (int)v[3]).Mesh),
+        ["cone"] = new("cone", new[] { "radius", "height", "radialSegments" }, new[] { 0.5f, 1f, 24f },
+            v => Primitives.Cone(v[0], v[1], (int)v[2]).Mesh),
+        ["capsule"] = new("capsule", new[] { "radius", "length", "capSegments", "radialSegments" }, new[] { 0.25f, 0.5f, 4f, 16f },
+            v => Primitives.Capsule(v[0], v[1], (int)v[2], (int)v[3]).Mesh),
+        ["torus"] = new("torus", new[] { "radius", "tube", "radialSegments", "tubularSegments" }, new[] { 0.375f, 0.125f, 16f, 48f },
+            v => Primitives.Torus(v[0], v[1], (int)v[2], (int)v[3]).Mesh),
+        ["icosphere"] = new("icosphere", new[] { "radius", "detail" }, new[] { 0.5f, 2f },
+            v => Primitives.Icosphere(v[0], (int)v[1]).Mesh),
+    };
 
     private static (string kind, string[] args) SplitSpec(string spec)
     {

@@ -36,11 +36,19 @@ internal static class SceneJson
                 return Color.FromFloats(f[0], f[1], f[2], f.Length > 3 ? f[3] : 1f);
             return fallback;
         }
-        if (e.ValueKind != JsonValueKind.String) return fallback;
-        var s = e.GetString();
-        if (string.IsNullOrEmpty(s)) return fallback;
+        if (e.ValueKind != JsonValueKind.String)
+            return fallback;
+        return ParseColorString(e.GetString(), fallback);
+    }
+
+    /// <summary><c>"#RRGGBB"</c> / <c>"#RRGGBBAA"</c> (the leading # optional) → Color; <paramref name="fallback"/> when malformed.</summary>
+    public static Color ParseColorString(string? s, Color fallback)
+    {
+        if (string.IsNullOrEmpty(s))
+            return fallback;
         s = s.TrimStart('#');
-        if (s.Length != 6 && s.Length != 8) return fallback;
+        if (s.Length != 6 && s.Length != 8)
+            return fallback;
         try
         {
             byte r = byte.Parse(s.AsSpan(0, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
@@ -134,7 +142,8 @@ internal static class SceneJson
     {
         var list = new List<float>();
         foreach (var el in arr.EnumerateArray())
-            if (el.ValueKind == JsonValueKind.Number) list.Add(el.GetSingle());
+            if (el.ValueKind == JsonValueKind.Number)
+                list.Add(el.GetSingle());
         return list.ToArray();
     }
 
@@ -146,7 +155,8 @@ internal static class SceneJson
     /// per node on load, and the inspector will call it per frame in Phase 2.</summary>
     public static FieldInfo[] FieldsOf(Type t)
     {
-        if (_fieldCache.TryGetValue(t, out var cached)) return cached;
+        if (_fieldCache.TryGetValue(t, out var cached))
+            return cached;
         var fields = t.GetFields(BindingFlags.Public | BindingFlags.Instance)
                       .Where(f => IsSupported(f.FieldType))
                       .ToArray();
@@ -168,7 +178,8 @@ internal static class SceneJson
     /// live component field win over the same-named value on its data bag.</summary>
     public static void CollectFields(object? source, Dictionary<string, object?> into)
     {
-        if (source == null) return;
+        if (source == null)
+            return;
         foreach (var f in FieldsOf(source.GetType()))
             into[CamelCase(f.Name)] = f.GetValue(source);
         // Data bags expose Name as a property, not a field; the serialiser writes it separately.
@@ -178,10 +189,12 @@ internal static class SceneJson
     /// a hand-edited file can carry comments-by-omission and forward-compatible extras.</summary>
     public static void ApplyFields(object? target, JsonElement json)
     {
-        if (target == null || json.ValueKind != JsonValueKind.Object) return;
+        if (target == null || json.ValueKind != JsonValueKind.Object)
+            return;
         foreach (var f in FieldsOf(target.GetType()))
         {
-            if (!json.TryGetProperty(CamelCase(f.Name), out var el)) continue;
+            if (!json.TryGetProperty(CamelCase(f.Name), out var el))
+                continue;
             ApplyField(f, target, el);
         }
     }
@@ -191,24 +204,46 @@ internal static class SceneJson
     public static void ApplyField(FieldInfo f, object? target, JsonElement el)
     {
         var v = ReadValue(el, f.FieldType, f.GetValue(target));
-        if (v != null) f.SetValue(target, v);
+        if (v != null)
+            f.SetValue(target, v);
     }
 
     public static void WriteValue(Utf8JsonWriter w, string name, object? value)
     {
         switch (value)
         {
-            case null: break;
-            case bool b: w.WriteBoolean(name, b); break;
-            case int i: w.WriteNumber(name, i); break;
-            case float f: w.WriteNumber(name, f); break;
-            case double d: w.WriteNumber(name, d); break;
-            case string s: w.WriteString(name, s); break;
-            case Color c: w.WriteString(name, ToHex(c)); break;
-            case Vector2 v2: WriteVec2(w, name, v2); break;
-            case Vector3 v3: WriteVec3(w, name, v3); break;
-            case Vector4 v4: WriteVec4(w, name, v4); break;
-            case Enum e: w.WriteString(name, e.ToString()); break;
+            case null:
+                break;
+            case bool b:
+                w.WriteBoolean(name, b);
+                break;
+            case int i:
+                w.WriteNumber(name, i);
+                break;
+            case float f:
+                w.WriteNumber(name, f);
+                break;
+            case double d:
+                w.WriteNumber(name, d);
+                break;
+            case string s:
+                w.WriteString(name, s);
+                break;
+            case Color c:
+                w.WriteString(name, ToHex(c));
+                break;
+            case Vector2 v2:
+                WriteVec2(w, name, v2);
+                break;
+            case Vector3 v3:
+                WriteVec3(w, name, v3);
+                break;
+            case Vector4 v4:
+                WriteVec4(w, name, v4);
+                break;
+            case Enum e:
+                w.WriteString(name, e.ToString());
+                break;
         }
     }
 
@@ -216,20 +251,28 @@ internal static class SceneJson
     {
         try
         {
-            if (t == typeof(bool)) return el.ValueKind is JsonValueKind.True or JsonValueKind.False ? el.GetBoolean() : current;
-            if (t == typeof(int)) return el.ValueKind == JsonValueKind.Number ? el.GetInt32() : current;
-            if (t == typeof(float)) return el.ValueKind == JsonValueKind.Number ? el.GetSingle() : current;
-            if (t == typeof(double)) return el.ValueKind == JsonValueKind.Number ? el.GetDouble() : current;
-            if (t == typeof(string)) return el.ValueKind == JsonValueKind.String ? el.GetString() : current;
-            if (t == typeof(Color)) return ParseColor(el, current is Color cc ? cc : Color.White);
-            if (t == typeof(Vector3)) return ParseVec3(el, current is Vector3 c3 ? c3 : Vector3.Zero);
+            if (t == typeof(bool))
+                return el.ValueKind is JsonValueKind.True or JsonValueKind.False ? el.GetBoolean() : current;
+            if (t == typeof(int))
+                return el.ValueKind == JsonValueKind.Number ? el.GetInt32() : current;
+            if (t == typeof(float))
+                return el.ValueKind == JsonValueKind.Number ? el.GetSingle() : current;
+            if (t == typeof(double))
+                return el.ValueKind == JsonValueKind.Number ? el.GetDouble() : current;
+            if (t == typeof(string))
+                return el.ValueKind == JsonValueKind.String ? el.GetString() : current;
+            if (t == typeof(Color))
+                return ParseColor(el, current is Color cc ? cc : Color.White);
+            if (t == typeof(Vector3))
+                return ParseVec3(el, current is Vector3 c3 ? c3 : Vector3.Zero);
             if (t == typeof(Vector2))
             {
                 var d = current is Vector2 c2 ? c2 : Vector2.Zero;
                 var v = ParseVec3(el, new Vector3(d.X, d.Y, 0));
                 return new Vector2(v.X, v.Y);
             }
-            if (t == typeof(Vector4)) return ParseVec4(el, current is Vector4 c4 ? c4 : Vector4.Zero);
+            if (t == typeof(Vector4))
+                return ParseVec4(el, current is Vector4 c4 ? c4 : Vector4.Zero);
             // Enums parse case-insensitively so hand-written "circle" matches ColliderShape.Circle.
             if (t.IsEnum && el.ValueKind == JsonValueKind.String)
                 return Enum.TryParse(t, el.GetString(), ignoreCase: true, out var ev) ? ev : current;

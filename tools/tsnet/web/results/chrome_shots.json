@@ -1,0 +1,156 @@
+{
+ "when": "2026-10-06T08:55:03.807Z",
+ "repeat": 1,
+ "chrome": "154.0.8037.98",
+ "scenarios": {
+  "menu": {
+   "when": "2026-10-06T07:16:38.116Z",
+   "png": "/Users/brunogiannotti/Desktop/Work/bdv-architect/netherreign/shots/tsnet/chrome_menu.png",
+   "clock": null,
+   "camera": {
+    "focus": [
+     0,
+     0
+    ],
+    "zoom": 56,
+    "zoomTarget": 56,
+    "darkness": 0
+   },
+   "stepHash": null,
+   "randomCalls": 17367,
+   "evals": [],
+   "noiseFloor": [
+    {
+     "meanAbs": 0,
+     "max": 0,
+     "pctOver16": 0,
+     "over24": 0,
+     "size": [
+      1600,
+      900
+     ],
+     "crop": null,
+     "sameRandomCallsAtSettle": true,
+     "sameRandomCallsAtPause": true,
+     "sameStepHash": true
+    }
+   ],
+   "frozenStable": true,
+   "console": 2
+  },
+  "quick_s7": {
+   "when": "2026-10-06T08:14:13.191Z",
+   "png": "/Users/brunogiannotti/Desktop/Work/bdv-architect/netherreign/shots/tsnet/chrome_quick_s7.png",
+   "clock": "7:00 AM",
+   "camera": {
+    "focus": [
+     81.5,
+     75.5
+    ],
+    "zoom": 56,
+    "zoomTarget": 56,
+    "darkness": 0
+   },
+   "stepHash": 2295625732,
+   "randomCalls": 17822,
+   "evals": [],
+   "noiseFloor": null,
+   "frozenStable": true,
+   "console": 2
+  },
+  "quick_s7_calm": {
+   "when": "2026-10-06T07:17:29.411Z",
+   "png": "/Users/brunogiannotti/Desktop/Work/bdv-architect/netherreign/shots/tsnet/chrome_quick_s7_calm.png",
+   "clock": "7:00 AM",
+   "camera": {
+    "focus": [
+     81.5,
+     75.5
+    ],
+    "zoom": 56,
+    "zoomTarget": 56,
+    "darkness": 0
+   },
+   "stepHash": 2295625732,
+   "randomCalls": 18416,
+   "evals": [],
+   "noiseFloor": [
+    {
+     "meanAbs": 0,
+     "max": 1,
+     "pctOver16": 0,
+     "over24": 0,
+     "size": [
+      1600,
+      900
+     ],
+     "crop": null,
+     "sameRandomCallsAtSettle": true,
+     "sameRandomCallsAtPause": true,
+     "sameStepHash": true
+    }
+   ],
+   "frozenStable": true,
+   "console": 2
+  },
+  "quick_s7_day": {
+   "when": "2026-10-06T08:55:18.458Z",
+   "png": "/Users/brunogiannotti/Desktop/Work/bdv-architect/netherreign/shots/tsnet/chrome_quick_s7_day.png",
+   "clock": "1:00 PM",
+   "camera": {
+    "focus": [
+     92,
+     42
+    ],
+    "zoom": 56,
+    "zoomTarget": 56,
+    "darkness": 0
+   },
+   "stepHash": 102259001,
+   "randomCalls": 48585,
+   "evals": [
+    "game.settings.noShake = true; dbg.step(6); dbg.focus(92, 42, 56)"
+   ],
+   "noiseFloor": null,
+   "frozenStable": true,
+   "console": 2
+  },
+  "quick_s7_night": {
+   "when": "2026-10-06T07:18:33.156Z",
+   "png": "/Users/brunogiannotti/Desktop/Work/bdv-architect/netherreign/shots/tsnet/chrome_quick_s7_night.png",
+   "clock": "11:00 PM",
+   "camera": {
+    "focus": [
+     92,
+     42
+    ],
+    "zoom": 56,
+    "zoomTarget": 56,
+    "darkness": 1
+   },
+   "stepHash": 2015501192,
+   "randomCalls": 91645,
+   "evals": [
+    "game.settings.noShake = true; dbg.step(16); dbg.focus(92, 42, 56)"
+   ],
+   "noiseFloor": [
+    {
+     "meanAbs": 0,
+     "max": 0,
+     "pctOver16": 0,
+     "over24": 0,
+     "size": [
+      1600,
+      900
+     ],
+     "crop": null,
+     "sameRandomCallsAtSettle": true,
+     "sameRandomCallsAtPause": true,
+     "sameStepHash": true
+    }
+   ],
+   "frozenStable": true,
+   "console": 2
+  }
+ }
+}

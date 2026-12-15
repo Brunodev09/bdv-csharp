@@ -5,19 +5,89 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- (2026-11-27, user: "make the engine build optimized in debug too") Debug is what `dotnet run` builds — every gate, sketch,
+         editor and live-host run — and unoptimised engine code made timing gates read 4–10× slow (MALLEUS learned the same:
+         its csproj sets Optimize). Optimised IL + JIT in Debug too; symbols and DEBUG stay, stepping is coarser. -->
+    <Optimize>true</Optimize>
   </PropertyGroup>
+
+  <!-- 2026-11-17: the renderer-free half (scene graph, net, server, math, jobs): ../BdvEngine.Core. A dedicated server links
+       only that; everything here (renderer, audio, UI, editor, physics, navigation) builds on it. -->
+  <ItemGroup>
+    <ProjectReference Include="..\BdvEngine.Core\BdvEngine.Core.csproj" />
+  </ItemGroup>
+
+  <!-- 2026-12-14 (engine refactor): the opt-in plugins built on this engine — BdvEngine.WebCompat (DOM, three.js, Web Audio,
+       JS runtime, web views; Microsoft.Web.WebView2 moved there) and BdvEngine.Editor (the docked editor). They were folders of
+       this project until then and still reach its internals (render targets, input routing, the frame loop's seams). -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="BdvEngine.WebCompat" />
+    <InternalsVisibleTo Include="BdvEngine.Editor" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="ImGui.NET" Version="1.91.6.1" />
     <PackageReference Include="Silk.NET.Input" Version="2.23.0" />
     <PackageReference Include="Silk.NET.OpenAL" Version="2.23.0" />
-    <PackageReference Include="Silk.NET.OpenAL.Soft.Native" Version="1.21.1.1" />
+    <PackageReference Include="Silk.NET.OpenAL.Soft.Native" Version="1.23.1" />   <!-- 1.23 ships an osx-arm64 native: EFX + loopback on Apple Silicon -->
     <PackageReference Include="Silk.NET.OpenGL" Version="2.23.0" />
     <PackageReference Include="Silk.NET.OpenGL.Extensions.ImGui" Version="2.23.0" />
     <PackageReference Include="Silk.NET.Windowing" Version="2.23.0" />
     <PackageReference Include="StbImageSharp" Version="2.30.15" />
     <PackageReference Include="StbImageWriteSharp" Version="1.16.7" />
     <PackageReference Include="StbTrueTypeSharp" Version="1.26.12" />
+  </ItemGroup>
+
+  <!-- [webgpu] Native WebGPU backend: wgpu-native through the engine's own bindings (Graphics/Rhi/WebGpu/Native, generated
+       by tools/wgpu_bindgen.cs from the release's webgpu.yml), and the GLSL→SPIR-V translator (shaderc). docs/WEBGPU.md.
+       wgpu-native comes from natives/wgpu-native/<version>/{release|debug}/lib (GitHub release, not NuGet). The build copies
+       the configuration's variant next to the app as wgpu-native/<variant>/ (Debug → debug, otherwise release); the other
+       variant is found through the repository path baked in below (WgpuLibrary: BDV_WGPU_DEBUG=1|0, BDV_WGPU_LIB).
+       shaderc's native package ships 8 RIDs: its native assets are excluded and only the build machine's RID is copied. -->
+  <!-- [webgpu] Which wgpu-native to ship follows the TARGET (dotnet publish -r <rid>), else the build machine: macOS →
+       <variant>/lib/libwgpu_native.dylib; Windows x64 / arm64 → release/lib/win-x64|win-arm64/wgpu_native.dll (only the release
+       builds are kept for Windows: a Debug build ships them too). A Windows build made on the Mac (publish -r win-x64) carries
+       the Windows library, not the Mac one. -->
+  <PropertyGroup>
+    <BdvWgpuVersion>v29.0.1.1</BdvWgpuVersion>
+    <BdvWgpuDir>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../natives/wgpu-native/$(BdvWgpuVersion)'))</BdvWgpuDir>
+    <!-- (2026-11-27) Debug copies the RELEASE wgpu-native next to the app too: the runtime loads release unless BDV_WGPU_DEBUG=1
+         (WgpuLibrary.WantDebug; the debug Rust build is ~10–65× the per-draw CPU), so the copy now matches what runs.
+         BdvWgpuDebug=true copies the debug library instead (debugging wgpu itself; the runtime also finds it in natives/). -->
+    <BdvWgpuVariant Condition="'$(BdvWgpuDebug)' == 'true'">debug</BdvWgpuVariant>
+    <BdvWgpuVariant Condition="'$(BdvWgpuVariant)' == ''">release</BdvWgpuVariant>
+    <!-- (an app passes its target as BdvTargetRid: ProjectReference AdditionalProperties — .NET does not hand -r down) -->
+    <BdvTargetRid Condition="'$(BdvTargetRid)' == ''">$(RuntimeIdentifier)</BdvTargetRid>
+    <BdvTargetRid Condition="'$(BdvTargetRid)' == ''">$(NETCoreSdkRuntimeIdentifier)</BdvTargetRid>
+  </PropertyGroup>
+  <PropertyGroup Condition="$(BdvTargetRid.StartsWith('win-arm64'))">
+    <BdvWgpuLib>wgpu_native.dll</BdvWgpuLib><BdvWgpuSrc>$(BdvWgpuDir)/release/lib/win-arm64/wgpu_native.dll</BdvWgpuSrc><BdvWgpuVariant>release</BdvWgpuVariant>
+  </PropertyGroup>
+  <PropertyGroup Condition="$(BdvTargetRid.StartsWith('win-')) And '$(BdvWgpuSrc)' == ''">
+    <BdvWgpuLib>wgpu_native.dll</BdvWgpuLib><BdvWgpuSrc>$(BdvWgpuDir)/release/lib/win-x64/wgpu_native.dll</BdvWgpuSrc><BdvWgpuVariant>release</BdvWgpuVariant>
+  </PropertyGroup>
+  <PropertyGroup Condition="$(BdvTargetRid.StartsWith('osx'))">
+    <BdvWgpuLib>libwgpu_native.dylib</BdvWgpuLib><BdvWgpuSrc>$(BdvWgpuDir)/$(BdvWgpuVariant)/lib/libwgpu_native.dylib</BdvWgpuSrc>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(BdvWgpuSrc)' == ''">
+    <BdvWgpuLib>libwgpu_native.so</BdvWgpuLib><BdvWgpuSrc>$(BdvWgpuDir)/$(BdvWgpuVariant)/lib/libwgpu_native.so</BdvWgpuSrc>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="BdvWgpuNatives" Value="$(BdvWgpuDir)" />
+    <None Include="$(BdvWgpuSrc)" Condition="Exists('$(BdvWgpuSrc)')"
+          Link="wgpu-native/$(BdvWgpuVariant)/$(BdvWgpuLib)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+  <!-- [audio] the HRTF set (IRCAM LISTEN composite C_R0195, 24 azimuths × 10 elevations × 256 taps at 44.1 kHz, as
+       Chromium ships it): PannerNode('HRTF') and the native spatial mixer. docs/native/audio.md. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Audio/Spatial/hrtf_ircam_composite.wav" LogicalName="BdvEngine.Hrtf.IrcamComposite.wav" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Silk.NET.Shaderc" Version="2.23.0" />
+    <PackageReference Include="Silk.NET.Shaderc.Native" Version="2.23.0" ExcludeAssets="native" GeneratePathProperty="true" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(BdvTargetRid)' != ''">
+    <None Include="$(PkgSilk_NET_Shaderc_Native)/runtimes/$(BdvTargetRid)/native/*" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
 </Project>

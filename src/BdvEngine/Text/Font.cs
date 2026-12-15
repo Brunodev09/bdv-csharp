@@ -12,15 +12,36 @@ public sealed class Font
     public const int FIRST_CHAR = 32;
     public const int CHAR_COUNT = 96;
 
-    public string Name { get; }
-    public int PixelHeight { get; }
-    public Material Material { get; }
-    public int AtlasWidth { get; }
-    public int AtlasHeight { get; }
+    public string Name
+    {
+        get;
+    }
+    public int PixelHeight
+    {
+        get;
+    }
+    public Material Material
+    {
+        get;
+    }
+    public int AtlasWidth
+    {
+        get;
+    }
+    public int AtlasHeight
+    {
+        get;
+    }
     /// <summary>Distance from one baseline to the next in pixels at this size.</summary>
-    public float LineAdvance { get; }
+    public float LineAdvance
+    {
+        get;
+    }
     /// <summary>Pixels above the baseline a typical glyph occupies (used to position the cursor).</summary>
-    public float Ascent { get; }
+    public float Ascent
+    {
+        get;
+    }
 
     private readonly Glyph[] _glyphs = new Glyph[CHAR_COUNT];
 
@@ -71,8 +92,13 @@ public sealed class Font
             ref var b = ref baked[i];
             _glyphs[i] = new Glyph
             {
-                X0 = b.x0, Y0 = b.y0, X1 = b.x1, Y1 = b.y1,
-                Xoff = b.xoff, Yoff = b.yoff, Xadvance = b.xadvance,
+                X0 = b.x0,
+                Y0 = b.y0,
+                X1 = b.x1,
+                Y1 = b.y1,
+                Xoff = b.xoff,
+                Yoff = b.yoff,
+                Xadvance = b.xadvance,
                 Present = b.x1 > b.x0 && b.y1 > b.y0,
             };
         }
@@ -82,7 +108,10 @@ public sealed class Font
         for (int i = 0; i < gray.Length; i++)
         {
             int o = i * 4;
-            rgba[o] = 255; rgba[o + 1] = 255; rgba[o + 2] = 255; rgba[o + 3] = gray[i];
+            rgba[o] = 255;
+            rgba[o + 1] = 255;
+            rgba[o + 2] = 255;
+            rgba[o + 3] = gray[i];
         }
 
         string texName = "__font_atlas:" + name;
@@ -91,6 +120,74 @@ public sealed class Font
         TextureManager.Register(texName, tex);
         Material = new Material("__font_mat:" + name, texName, Color.White);
         MaterialManager.Register(Material);
+    }
+
+    /// <summary>Prebuilt font (from an atlas face).</summary>
+    private Font(string name, int pixelHeight, Material material, int atlasW, int atlasH, float lineAdvance, float ascent, Glyph[] glyphs)
+    {
+        Name = name;
+        PixelHeight = pixelHeight;
+        Material = material;
+        AtlasWidth = atlasW;
+        AtlasHeight = atlasH;
+        LineAdvance = lineAdvance;
+        Ascent = ascent;
+        _glyphs = glyphs;
+    }
+
+    /// <summary>
+    /// A classic (SpriteBatcher) font from a <see cref="FontFace"/>, so <see cref="Gui.Label"/> and
+    /// <see cref="TextRenderer"/> can use the same fonts as styled UI text. TTF faces are baked at
+    /// <paramref name="pixelHeight"/>; bitmap atlas faces (<see cref="AtlasFontFace"/> with coverage
+    /// pages) reuse the atlas size closest to it — the font's <see cref="PixelHeight"/> is then that
+    /// size, so scale = wanted px / PixelHeight. Distance-field atlases can't be drawn by the sprite
+    /// batcher and throw.
+    /// </summary>
+    public static Font FromFace(FontFace face, int pixelHeight, string? name = null)
+    {
+        name ??= $"{face.Name}@{pixelHeight}";
+        if (face is not AtlasFontFace af)
+        {
+            var f = new Font(name, face.Path, pixelHeight);
+            FontManager.Register(f);
+            return f;
+        }
+        if (af.Encoding != GlyphEncoding.Coverage)
+            throw new NotSupportedException($"Font.FromFace: '{face.Name}' is a distance-field atlas; the sprite batcher draws bitmaps only (use styled text).");
+        var size = af.SizeFor(pixelHeight) ?? throw new InvalidOperationException($"Font.FromFace: '{face.Name}' has no sizes.");
+        if (size.Pages.Count == 0)
+            throw new InvalidOperationException($"Font.FromFace: '{face.Name}' has no pages.");
+        var page = size.Pages[0];
+        var glyphs = new Glyph[CHAR_COUNT];
+        for (int i = 0; i < CHAR_COUNT; i++)
+        {
+            int cp = FIRST_CHAR + i;
+            float adv = af.TryAdvanceEm(cp, out var em) ? em * size.EmPx : 0;
+            if (size.TryGetGlyph(cp, out var r) && r.Page == 0)
+                glyphs[i] = new Glyph
+                {
+                    X0 = (ushort)r.X,
+                    Y0 = (ushort)r.Y,
+                    X1 = (ushort)(r.X + r.W),
+                    Y1 = (ushort)(r.Y + r.H),
+                    Xoff = r.OffsetX,
+                    Yoff = r.OffsetY,
+                    Xadvance = adv > 0 ? adv : r.Advance,
+                    Present = r.W > 0 && r.H > 0,
+                };
+            else
+                glyphs[i] = new Glyph { Xadvance = adv };
+        }
+        string texName = "__font_atlas:" + name;
+        var tex = Texture.Create(texName, page.Width, page.Height, page.Rgba,
+            af.Pixel ? TextureOptions.Pixel : new TextureOptions { Srgb = false, Mipmaps = false, Anisotropy = 1, Wrap = TextureWrap.Clamp });
+        var mat = new Material("__font_mat:" + name, texName, Color.White);
+        MaterialManager.Register(mat);
+        float asc = af.AscentEm * size.EmPx;
+        float line = (af.AscentEm + af.DescentEm) * size.EmPx + af.LineGap / FontFace.BaseSize * size.EmPx;
+        var font = new Font(name, (int)MathF.Round(size.EmPx), mat, page.Width, page.Height, line, asc, glyphs);
+        FontManager.Register(font);
+        return font;
     }
 
     /// <summary>Lay out one glyph and advance the cursor. Returns false for unsupported chars.</summary>
@@ -124,7 +221,8 @@ public sealed class Font
         foreach (char c in text)
         {
             int i = c - FIRST_CHAR;
-            if ((uint)i < CHAR_COUNT) x += _glyphs[i].Xadvance;
+            if ((uint)i < CHAR_COUNT)
+                x += _glyphs[i].Xadvance;
         }
         return x;
     }
@@ -146,7 +244,8 @@ public sealed class Font
         };
         foreach (var p in paths)
         {
-            if (!File.Exists(p)) continue;
+            if (!File.Exists(p))
+                continue;
             var f = new Font(name, p, pixelHeight);
             FontManager.Register(f);
             return f;

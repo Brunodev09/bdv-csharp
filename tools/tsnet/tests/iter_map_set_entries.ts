@@ -1,0 +1,20 @@
+// destructuring entries of Map/Set/Object in loops with defaults, entries() snapshots vs live iteration
+const m = new Map<string, number | undefined>([['a', 1], ['b', undefined], ['c', 3]]);
+for (const [k, v = -1] of m) console.log(k, v);
+const objEntries = Object.entries({ x: [1, 2], y: [] as number[], z: [3] });
+for (const [k, [first = 0, ...rest]] of objEntries) console.log(k, first, rest.length);
+const snapshot = [...m.entries()];
+m.set('d', 4); m.delete('a');
+console.log(snapshot.map(([k]) => k).join(), [...m.keys()].join());
+const s = new Set([10, 20, 30]);
+const it = s.values();
+s.delete(20);
+console.log([...it].join());
+const nested = new Map([['p1', new Map([['hp', 10], ['mp', 5]])], ['p2', new Map([['hp', 7]])]]);
+for (const [player, stats] of nested) for (const [stat, val] of stats) console.log(player, stat, val);
+const pairs = [...nested].flatMap(([p, st]) => [...st].map(([k, v]) => `${p}.${k}=${v}`));
+console.log(pairs.join(' '));
+const counts = new Map<string, number>();
+'abracadabra'.split('').forEach(c => counts.set(c, (counts.get(c) ?? 0) + 1));
+const [[topChar, topCount]] = [...counts].sort((a, b) => b[1] - a[1]);
+console.log(topChar, topCount, counts.size);

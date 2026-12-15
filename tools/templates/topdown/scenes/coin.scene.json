@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "name": "Coin",
+  "script": { "type": "Coin" },
+  "nodes": [
+    { "name": "Gem", "position": { "x": 0, "y": 0.7, "z": 0 }, "rotation": { "x": 1.5708, "y": 0, "z": 0 }, "mesh": { "primitive": "cylinder", "radiusTop": 0.3, "radiusBottom": 0.3, "height": 0.08 }, "material": "res://resources/materials/gold.material.json" },
+    { "name": "Area", "collider": { "shape": "sphere", "radius": 0.8, "center": { "x": 0, "y": 0.7, "z": 0 }, "isTrigger": true, "layer": 4 }, "script": { "type": "Area3D", "group": "player" } }
+  ],
+  "connections": [
+    { "from": "Area", "signal": "BodyEntered", "to": ".", "method": "OnBodyEntered" }
+  ]
+}

@@ -2,6 +2,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\BdvEngine\BdvEngine.csproj" />
+    <!-- the opt-in editor plugin (F1, the editor flag) and, through it, the web plugin: what this project had inside the engine -->
+    <ProjectReference Include="..\..\BdvEngine.Editor\BdvEngine.Editor.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

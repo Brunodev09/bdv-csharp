@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- BdvEngine.Steam: the engine's Steam layer (docs/native/net.md) — Steam start-up, callbacks, lobbies, and (with the
+       engine's Net layer) the Steam Networking Sockets transport. Kept out of BdvEngine so the engine has no Steam
+       dependency; a game references it to play over Steam. The binding (Steamworks.NET) and Valve's steam_api are in
+       natives/steamworks/2024.8.0 (README there: sources, SHA-256), picked for the build's TARGET like wgpu. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- (2026-11-27, user: "make the engine build optimized in debug too") Debug is what `dotnet run` builds — every gate, sketch,
+         editor and live-host run — and unoptimised engine code made timing gates read 4–10× slow (MALLEUS learned the same:
+         its csproj sets Optimize). Optimised IL + JIT in Debug too; symbols and DEBUG stay, stepping is coarser. -->
+    <Optimize>true</Optimize>
+    <RootNamespace>BdvEngine.Steam</RootNamespace>
+    <BdvSteamDir>$(MSBuildThisFileDirectory)../../natives/steamworks/2024.8.0</BdvSteamDir>
+    <!-- (BdvTargetRid may arrive as an EMPTY global property from the app — a dev build without -r — and a global property cannot
+         be reassigned here: the effective target goes in its own property) -->
+    <BdvSteamRid>$(BdvTargetRid)</BdvSteamRid>
+    <BdvSteamRid Condition="'$(BdvSteamRid)' == ''">$(RuntimeIdentifier)</BdvSteamRid>
+    <BdvSteamRid Condition="'$(BdvSteamRid)' == ''">$(NETCoreSdkRuntimeIdentifier)</BdvSteamRid>
+    <BdvSteamPlat Condition="$(BdvSteamRid.StartsWith('win-'))">win-x64</BdvSteamPlat>
+    <BdvSteamPlat Condition="'$(BdvSteamPlat)' == '' And $(BdvSteamRid.StartsWith('osx-arm64'))">osx-arm64</BdvSteamPlat>
+    <BdvSteamPlat Condition="'$(BdvSteamPlat)' == ''">osx</BdvSteamPlat>
+    <!-- (osx-arm64 differs from osx only in the managed wrapper's PE machine field: the native dylib is universal) -->
+    <BdvSteamNat Condition="'$(BdvSteamPlat)' == 'win-x64'">win-x64</BdvSteamNat>
+    <BdvSteamNat Condition="'$(BdvSteamNat)' == ''">osx</BdvSteamNat>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../BdvEngine/BdvEngine.csproj" AdditionalProperties="BdvTargetRid=$(BdvTargetRid)" />
+    <Reference Include="Steamworks.NET"><HintPath>$(BdvSteamDir)/$(BdvSteamPlat)/Steamworks.NET.dll</HintPath></Reference>
+    <None Include="$(BdvSteamDir)/win-x64/steam_api64.dll" Condition="'$(BdvSteamNat)' == 'win-x64'" Link="steam_api64.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="$(BdvSteamDir)/osx/libsteam_api.dylib" Condition="'$(BdvSteamNat)' == 'osx'" Link="libsteam_api.dylib" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+</Project>

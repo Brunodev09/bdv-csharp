@@ -1,0 +1,56 @@
+<Project>
+  <!--
+    TypeScript scripts in an engine project (docs/PROJECTS.md "Scripts in TypeScript", docs/TSNET.md "Script projects").
+    Import it from the project's .csproj (tools/bdv new / new-script - -ts add it):
+
+      <Import Project="<engine repo>/tools/tsnet/BdvTsScripts.targets" />
+
+    Before C# compiles, tsnet compiles scripts/**/*.ts into C# engine scripts in obj/tsnet/ (one class per exported TS
+    class, in the project's RootNamespace) and adds them to the build; TypeScript errors are build errors at their .ts
+    file:line. The live host (tools/bdv run / bdv editor) does the same in memory and hot-reloads on every .ts save.
+    Needs Node (>= 22.18) on PATH, or BdvNode=/path/to/node.
+  -->
+  <PropertyGroup>
+    <BdvTsnetDir>$(MSBuildThisFileDirectory)</BdvTsnetDir>
+    <BdvTsOut>$(MSBuildProjectDirectory)/obj/tsnet</BdvTsOut>
+    <BdvNode Condition="'$(BdvNode)' == ''">node</BdvNode>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <BdvTsScript Include="scripts/**/*.ts" Exclude="scripts/**/*.d.ts" />
+    <BdvTsInput Include="@(BdvTsScript);tsconfig.json;$(MSBuildProjectFile)" />
+    <BdvTsInput Include="**/*.cs" Exclude="bin/**;obj/**" />
+    <!-- (a newer tsnet or engine API recompiles the scripts too) -->
+    <BdvTsInput Include="$(BdvTsnetDir)src/*.ts;$(BdvTsnetDir)lib/bdv.d.ts" />
+    <!-- (the generated C# is added by the target below) -->
+    <Compile Remove="obj/tsnet/**" />
+    <None Remove="obj/tsnet/**" />
+  </ItemGroup>
+
+  <Target Name="BdvTsScripts" BeforeTargets="CoreCompile" Condition="'@(BdvTsScript)' != ''"
+          DependsOnTargets="BdvTsScriptsCompile">
+    <ItemGroup>
+      <Compile Include="$(BdvTsOut)/*.cs" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="BdvTsScriptsCompile" Inputs="@(BdvTsInput);@(ReferencePath)" Outputs="$(BdvTsOut)/.tsnet-stamp">
+    <ItemGroup>
+      <!-- the BdvEngine.dll this project builds against: tsnet binds the scripts to its API -->
+      <_BdvEngineRef Include="@(ReferencePath)" Condition="'%(Filename)' == 'BdvEngine'" />
+      <_BdvWebCompatRef Include="@(ReferencePath)" Condition="'%(Filename)' == 'BdvEngine.WebCompat'" />
+      <_BdvEditorRef Include="@(ReferencePath)" Condition="'%(Filename)' == 'BdvEngine.Editor'" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_BdvEngineDll>@(_BdvEngineRef->'%(FullPath)')</_BdvEngineDll>
+      <!-- 2026-12-14: with the engine's plugins (BdvEngine.WebCompat, BdvEngine.Editor) the API is the engine plus the plugins
+           this project references. The copy of BdvEngine.dll beside the deepest plugin has them all beside it (the plugin's
+           own build copies the engine there), and tsnet dumps the engine with the plugins it finds beside it. -->
+      <_BdvEngineDll Condition="'@(_BdvWebCompatRef)' != ''">@(_BdvWebCompatRef->'%(RootDir)%(Directory)BdvEngine.dll')</_BdvEngineDll>
+      <_BdvEngineDll Condition="'@(_BdvEditorRef)' != ''">@(_BdvEditorRef->'%(RootDir)%(Directory)BdvEngine.dll')</_BdvEngineDll>
+    </PropertyGroup>
+    <Exec Command="&quot;$(BdvNode)&quot; &quot;$(BdvTsnetDir)src/cli.ts&quot; scripts &quot;$(MSBuildProjectDirectory)&quot; --namespace $(RootNamespace) --csharp-api auto --msbuild --quiet"
+          EnvironmentVariables="TSNET_ENGINE_DLL=$(_BdvEngineDll)" />
+    <Touch Files="$(BdvTsOut)/.tsnet-stamp" AlwaysCreate="true" />
+  </Target>
+</Project>

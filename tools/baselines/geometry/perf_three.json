@@ -1,0 +1,12 @@
+{
+ "engine": "node v25.2.1, three r186",
+ "tris": 65536,
+ "rays": 1000,
+ "rayHits": 849,
+ "rayMs": 2160.069917,
+ "samplerBuildMs": 1.9098329999997077,
+ "samples": 100000,
+ "sampleMs": 35.02674999999999,
+ "decalMs": 33.628209000000425,
+ "decalTris": 588
+}

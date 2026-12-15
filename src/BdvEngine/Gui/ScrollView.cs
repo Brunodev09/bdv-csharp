@@ -28,7 +28,10 @@ public sealed class ScrollView : Panel
 
     /// <summary>Add children here, not on the ScrollView itself — they'll be shifted
     /// by ScrollY automatically. Forwards through <see cref="Element.Add{T}"/>.</summary>
-    public Panel Content { get; }
+    public Panel Content
+    {
+        get;
+    }
 
     public ScrollView(float x, float y, float w, float h) : base(x, y, w, h)
     {
@@ -73,7 +76,11 @@ public sealed class ScrollView : Panel
 
     private void UpdateScrollbarInput(Context ctx)
     {
-        if (ContentHeight <= Height) { _draggingThumb = false; return; }
+        if (ContentHeight <= Height)
+        {
+            _draggingThumb = false;
+            return;
+        }
 
         var (rx, ry, rw, rh) = AbsoluteRect();
         float trackX = rx + rw - ScrollBarWidth - 2f;
@@ -88,7 +95,11 @@ public sealed class ScrollView : Panel
 
         if (_draggingThumb)
         {
-            if (!ctx.MouseDown) { _draggingThumb = false; return; }
+            if (!ctx.MouseDown)
+            {
+                _draggingThumb = false;
+                return;
+            }
             // Map cursor Y back to ScrollY, anchored at the grab offset.
             float newThumbY = cy - _dragGrabOffset;
             float t = (newThumbY - ry) / trackTravel;
@@ -97,10 +108,12 @@ public sealed class ScrollView : Panel
         }
 
         // Only react on the initial press frame so we don't re-grab every tick.
-        if (!ctx.MouseClicked) return;
+        if (!ctx.MouseClicked)
+            return;
         bool overTrack = cx >= trackX && cx <= trackX + ScrollBarWidth
-                      && cy >= ry     && cy <= ry + rh;
-        if (!overTrack) return;
+                      && cy >= ry && cy <= ry + rh;
+        if (!overTrack)
+            return;
 
         bool onThumb = cy >= thumbY && cy <= thumbY + thumbH;
         if (onThumb)
@@ -119,7 +132,12 @@ public sealed class ScrollView : Panel
     private bool HoverIsInsideMe(Context ctx)
     {
         var e = ctx.Hovered;
-        while (e != null) { if (e == this) return true; e = e.Parent; }
+        while (e != null)
+        {
+            if (e == this)
+                return true;
+            e = e.Parent;
+        }
         return false;
     }
 
@@ -128,7 +146,8 @@ public sealed class ScrollView : Panel
         base.Render(ctx); // bg + scissored children + border
 
         // Scrollbar overlay (only when content overflows).
-        if (ContentHeight <= Height) return;
+        if (ContentHeight <= Height)
+            return;
         var (rx, ry, rw, rh) = AbsoluteRect();
         float a = EffectiveAlpha;
         float ws = ctx.WorldScale;

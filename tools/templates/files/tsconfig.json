@@ -1,0 +1,9 @@
+{
+  // TypeScript scripts of this engine project (docs/PROJECTS.md "Scripts in TypeScript"): what VS Code and tsnet check.
+  // bdv.d.ts = the engine API (module 'bdv'); obj/tsnet/csharp.d.ts = this project's C# classes (module 'bdv:csharp').
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "Bundler", "lib": ["ES2023"], "types": [],
+    "strict": true, "noEmit": true, "skipLibCheck": true, "allowImportingTsExtensions": true
+  },
+  "include": ["scripts/**/*.ts", "obj/tsnet/csharp.d.ts", "__ENGINE_DIR__/tools/tsnet/lib/bdv.d.ts", "__ENGINE_DIR__/tools/tsnet/lib/env.d.ts"]
+}

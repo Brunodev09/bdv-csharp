@@ -54,20 +54,55 @@ public class Label : Element
 
     public Label(float x, float y, string text)
     {
-        X = x; Y = y; Text = text; Pickable = false;
+        X = x;
+        Y = y;
+        Text = text;
+        Pickable = false;
     }
 
-    public Label WithFont(Font font) { Font = font; return this; }
-    public Label WithScale(float scale) { Scale = scale; return this; }
-    public Label WithColor(Color color) { TextColor = color; return this; }
-    public Label WithAlign(TextAlign align) { Align = align; return this; }
-    public Label WithAnim(TextAnim anim) { Anim = anim; return this; }
-    public Label Wrap(bool wrap = true) { WordWrap = wrap; return this; }
-    public Label Rich(bool rich = true) { RichText = rich; return this; }
+    public Label WithFont(Font font)
+    {
+        Font = font;
+        return this;
+    }
+    public Label WithScale(float scale)
+    {
+        Scale = scale;
+        return this;
+    }
+    public Label WithColor(Color color)
+    {
+        TextColor = color;
+        return this;
+    }
+    public Label WithAlign(TextAlign align)
+    {
+        Align = align;
+        return this;
+    }
+    public Label WithAnim(TextAnim anim)
+    {
+        Anim = anim;
+        return this;
+    }
+    public Label Wrap(bool wrap = true)
+    {
+        WordWrap = wrap;
+        return this;
+    }
+    public Label Rich(bool rich = true)
+    {
+        RichText = rich;
+        return this;
+    }
     /// <summary>Disable the default auto-shrink behaviour. Use only
     /// when the caller WANTS overflow (e.g. a marquee, or text the
     /// caller is sizing itself).</summary>
-    public Label NoAutoFit() { AutoFit = false; return this; }
+    public Label NoAutoFit()
+    {
+        AutoFit = false;
+        return this;
+    }
 
     /// <summary>Register a click handler for <c>&lt;link=id&gt;</c>
     /// spans inside the label's rich text. First call also flips the
@@ -76,7 +111,7 @@ public class Label : Element
     public Label OnLink(string id, Action handler)
     {
         _linkHandlers ??= new Dictionary<string, Action>();
-        _linkSpans    ??= new List<TextRenderer.RichLinkSpan>();
+        _linkSpans ??= new List<TextRenderer.RichLinkSpan>();
         _linkHandlers[id] = handler;
         Pickable = true;
         return this;
@@ -90,9 +125,11 @@ public class Label : Element
     /// and starve everything underneath.</summary>
     public override bool ContainsScreenPoint(float sx, float sy)
     {
-        if (_linkHandlers == null || _linkSpans == null) return base.ContainsScreenPoint(sx, sy);
+        if (_linkHandlers == null || _linkSpans == null)
+            return base.ContainsScreenPoint(sx, sy);
         foreach (var span in _linkSpans)
-            if (span.Contains(sx, sy)) return true;
+            if (span.Contains(sx, sy))
+                return true;
         return false;
     }
 
@@ -112,7 +149,8 @@ public class Label : Element
             bool any = false;
             foreach (var span in _linkSpans)
             {
-                if (!span.Contains(e.X, e.Y)) continue;
+                if (!span.Contains(e.X, e.Y))
+                    continue;
                 any = true;
                 if (_linkHandlers.TryGetValue(span.Id, out var handler))
                 {
@@ -136,9 +174,11 @@ public class Label : Element
 
     public override void Render(Context ctx)
     {
-        if (!Visible) return;
+        if (!Visible)
+            return;
         var font = Font ?? ctx.DefaultFont;
-        if (font == null) return;
+        if (font == null)
+            return;
         var (rx, ry, rw, _) = AbsoluteRect();
         Color baseColor = GuiHelpers.Apply(TextColor, this);
 
@@ -199,18 +239,23 @@ public class Label : Element
     /// opt in to <see cref="WordWrap"/> explicitly.</summary>
     private float ComputeRenderScale(Font font, float rw)
     {
-        if (!AutoFit || WordWrap || rw <= 0f || string.IsNullOrEmpty(Text)) return Scale;
+        if (!AutoFit || WordWrap || rw <= 0f || string.IsNullOrEmpty(Text))
+            return Scale;
         string raw = RichText ? StripTags(Text) : Text;
-        if (string.IsNullOrEmpty(raw)) return Scale;
+        if (string.IsNullOrEmpty(raw))
+            return Scale;
         // Bail on multi-line text — each line is independent; shrinking
         // them all to fit the worst case is the wrong shape for log /
         // list UIs. Single-line is where the spill-past-the-rect bug
         // actually showed up and where AutoFit unambiguously helps.
-        if (raw.IndexOf('\n') >= 0) return Scale;
+        if (raw.IndexOf('\n') >= 0)
+            return Scale;
         float width = font.Measure(raw);
-        if (width <= 0f) return Scale;
+        if (width <= 0f)
+            return Scale;
         float fits = rw / width;
-        if (fits >= Scale) return Scale; // already fits
+        if (fits >= Scale)
+            return Scale; // already fits
         return Math.Max(MinAutoFitScale, fits);
     }
 
@@ -219,7 +264,8 @@ public class Label : Element
     /// actually draw — color/link tags don't consume glyph cells).</summary>
     private static string StripTags(string s)
     {
-        if (s.IndexOf('<') < 0) return s;
+        if (s.IndexOf('<') < 0)
+            return s;
         var sb = new System.Text.StringBuilder(s.Length);
         int i = 0;
         while (i < s.Length)
@@ -227,9 +273,14 @@ public class Label : Element
             if (s[i] == '<')
             {
                 int end = s.IndexOf('>', i + 1);
-                if (end > i) { i = end + 1; continue; }
+                if (end > i)
+                {
+                    i = end + 1;
+                    continue;
+                }
             }
-            sb.Append(s[i]); i++;
+            sb.Append(s[i]);
+            i++;
         }
         return sb.ToString();
     }

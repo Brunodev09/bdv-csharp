@@ -1,0 +1,21 @@
+// property order: integer-like keys ascending first, then string keys in insertion order
+const o: Record<string, number> = {};
+o.b = 1; o['10'] = 2; o.a = 3; o['2'] = 4; o['-1'] = 5; o['1.5'] = 6; o['01'] = 7; o['4294967294'] = 8; o['4294967295'] = 9; o['0'] = 10; o[''] = 11;
+console.log(Object.keys(o).join('|'));
+console.log(JSON.stringify(o));
+console.log(Object.values(o).join(','), Object.entries(o).map(([k, v]) => k + '=' + v).join(' '));
+const keys: string[] = [];
+for (const k in o) keys.push(k);
+console.log(keys.join('|'));
+const lit = { z: 1, 3: 'three', y: 2, 1: 'one', x: 3 };
+console.log(Object.keys(lit).join(), JSON.stringify(lit));
+const r: Record<number, string> = {};
+r[100] = 'c'; r[5] = 'b'; r[-5] = 'a'; r[0.5] = 'd';
+console.log(Object.keys(r).join(), JSON.stringify(r));
+delete o.a; o.a = 99;
+console.log(Object.keys(o).join('|'));
+const re: Record<string, boolean> = { c: true, a: true, b: true };
+delete re.a;
+re.d = false; re.a = true;
+console.log(Object.keys(re).join(), JSON.stringify(Object.fromEntries(Object.entries(re).reverse())));
+console.log(Object.keys({ ...{ b: 1, a: 2 }, c: 3, b: 4 }).join(), JSON.stringify({ ...{ b: 1, a: 2 }, c: 3, b: 4 }));

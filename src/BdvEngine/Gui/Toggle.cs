@@ -22,42 +22,83 @@ public sealed class Toggle : Element
     private float _displayedR, _displayedG, _displayedB, _displayedA;
 
     public Toggle(float x, float y, float w, float h, string label, bool value)
-    { X = x; Y = y; Width = w; Height = h; LabelText = label; Value = value; }
+    {
+        X = x;
+        Y = y;
+        Width = w;
+        Height = h;
+        LabelText = label;
+        Value = value;
+    }
 
-    public Toggle OnChange(Action<bool> cb) { OnChangeCallback = cb; return this; }
-    public Toggle WithFont(Font f, float scale = 0.32f) { Font = f; TextScale = scale; return this; }
-    public Toggle WithColors(ColorBlock cb) { Colors = cb; return this; }
-    public Toggle InGroup(ToggleGroup group) { Group = group; group.Register(this); return this; }
+    public Toggle OnChange(Action<bool> cb)
+    {
+        OnChangeCallback = cb;
+        return this;
+    }
+    public Toggle WithFont(Font f, float scale = 0.32f)
+    {
+        Font = f;
+        TextScale = scale;
+        return this;
+    }
+    public Toggle WithColors(ColorBlock cb)
+    {
+        Colors = cb;
+        return this;
+    }
+    public Toggle InGroup(ToggleGroup group)
+    {
+        Group = group;
+        group.Register(this);
+        return this;
+    }
 
-    public override void OnPointerDown (PointerEvent e) { if (Enabled) _pressed = true; }
-    public override void OnPointerUp   (PointerEvent e) { _pressed = false; }
+    public override void OnPointerDown(PointerEvent e)
+    {
+        if (Enabled)
+            _pressed = true;
+    }
+    public override void OnPointerUp(PointerEvent e)
+    {
+        _pressed = false;
+    }
     public override void OnPointerClick(PointerEvent e)
     {
-        if (!Enabled) return;
+        if (!Enabled)
+            return;
         bool newVal = Group != null ? true : !Value;
-        if (Group != null && !Group.AllowSwitchOff && Value) return;
-        if (Group != null) Group.SetSelected(this);
-        else SetValueInternal(newVal);
+        if (Group != null && !Group.AllowSwitchOff && Value)
+            return;
+        if (Group != null)
+            Group.SetSelected(this);
+        else
+            SetValueInternal(newVal);
     }
 
     internal void SetValueInternal(bool v)
     {
-        if (Value == v) return;
+        if (Value == v)
+            return;
         Value = v;
         OnChangeCallback?.Invoke(Value);
     }
 
     private SelectableState CurrentState()
     {
-        if (!Enabled) return SelectableState.Disabled;
-        if (_pressed) return SelectableState.Pressed;
-        if (Value)    return SelectableState.Selected;
+        if (!Enabled)
+            return SelectableState.Disabled;
+        if (_pressed)
+            return SelectableState.Pressed;
+        if (Value)
+            return SelectableState.Selected;
         return SelectableState.Normal;
     }
 
     public override void Render(Context ctx)
     {
-        if (!Visible) return;
+        if (!Visible)
+            return;
         var (ax, ay, aw, ah) = AbsoluteRect();
         float a = EffectiveAlpha;
         float ws = ctx.WorldScale;
@@ -67,8 +108,10 @@ public sealed class Toggle : Element
         Color target = Colors.For(CurrentState());
         if (Colors.FadeDuration <= 0f || Time.Delta <= 0)
         {
-            _displayedR = target.R; _displayedG = target.G;
-            _displayedB = target.B; _displayedA = target.A;
+            _displayedR = target.R;
+            _displayedG = target.G;
+            _displayedB = target.B;
+            _displayedA = target.A;
         }
         else
         {

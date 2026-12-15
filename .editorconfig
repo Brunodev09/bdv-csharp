@@ -1,0 +1,45 @@
+# BdvEngine & Editor — Enforceable Readability Standards
+# Applies to all hand-written C# code in src/. Generated (*.g.cs) files are excluded.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{g.cs,generated.cs}]
+generated_code = true
+
+[*.cs]
+max_line_length = 120
+
+# Ban vertical compression / code-golf one-liners
+csharp_preserve_single_line_statements = false
+csharp_preserve_single_line_blocks = false
+
+# Standard readable C# brace & newline style
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+csharp_new_line_before_members_in_object_initializers = true
+csharp_new_line_before_members_in_anonymous_types = true
+csharp_new_line_between_query_expression_clauses = true
+
+# Spacing & indentation
+csharp_indent_case_contents = true
+csharp_indent_switch_labels = true
+csharp_space_after_keywords_in_control_flow_statements = true
+csharp_space_around_binary_operators = before_and_after
+csharp_space_after_comma = true
+csharp_space_after_semicolon_in_for_statement = true
+
+# Clean, modern C# style
+csharp_style_namespace_declarations = file_scoped:suggestion
+csharp_prefer_braces = when_multiline:suggestion
+dotnet_style_qualification_for_field = false:silent
+dotnet_style_qualification_for_property = false:silent
+dotnet_style_qualification_for_method = false:silent

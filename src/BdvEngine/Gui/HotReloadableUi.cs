@@ -31,7 +31,10 @@ public sealed class HotReloadableUi
 {
     /// <summary>Root panel — always the same instance across reloads.
     /// Children get swapped in-place when the file changes.</summary>
-    public Panel Container { get; }
+    public Panel Container
+    {
+        get;
+    }
 
     private readonly string _path;
     /// <summary>Absolute path, resolved once so the panel loads regardless of working directory.
@@ -40,12 +43,14 @@ public sealed class HotReloadableUi
     private readonly bool _found;
     private readonly Font? _font;
     private readonly UiEventRegistry _events;
+    private readonly UiStyleSheet? _styles;
     private FileSystemWatcher? _watcher;
     private DateTime _lastReload = DateTime.MinValue;
     private volatile bool _dirty;
 
-    public HotReloadableUi(string path, Font? font, UiEventRegistry events)
+    public HotReloadableUi(string path, Font? font, UiEventRegistry events, UiStyleSheet? styles = null)
     {
+        _styles = styles;
         _path = path;
         _found = ContentPath.TryResolve(path, out _full);
         _font = font;
@@ -83,8 +88,10 @@ public sealed class HotReloadableUi
     public void Tick()
     {
         ReloadedThisFrame = false;
-        if (!_dirty) return;
-        if ((DateTime.UtcNow - _lastReload).TotalMilliseconds < 200) return;
+        if (!_dirty)
+            return;
+        if ((DateTime.UtcNow - _lastReload).TotalMilliseconds < 200)
+            return;
         _dirty = false;
         Reload();
         ReloadedThisFrame = true;
@@ -96,12 +103,20 @@ public sealed class HotReloadableUi
     /// <see cref="Tick"/> and re-resolve any cached refs when it
     /// fires — otherwise the old (now-detached) widget stays
     /// wired.</summary>
-    public bool ReloadedThisFrame { get; private set; }
+    public bool ReloadedThisFrame
+    {
+        get; private set;
+    }
 
     /// <summary>Manual reload. Use when the file didn't change but
     /// the runtime dependencies did (font swap, event handler
     /// re-registration, etc.).</summary>
-    public void ForceReload() { _dirty = false; Reload(); ReloadedThisFrame = true; }
+    public void ForceReload()
+    {
+        _dirty = false;
+        Reload();
+        ReloadedThisFrame = true;
+    }
 
     /// <summary>Look up a named widget after the panel is loaded /
     /// hot-reloaded. Names come from the JSON's <c>"name"</c> field.
@@ -115,11 +130,13 @@ public sealed class HotReloadableUi
         return Walk(Container) as T;
         Element? Walk(Element el)
         {
-            if (el.Name == name) return el;
+            if (el.Name == name)
+                return el;
             for (int i = 0; i < el.Children.Count; i++)
             {
                 var hit = Walk(el.Children[i]);
-                if (hit != null) return hit;
+                if (hit != null)
+                    return hit;
             }
             return null;
         }
@@ -130,7 +147,7 @@ public sealed class HotReloadableUi
         _lastReload = DateTime.UtcNow;
         try
         {
-            var freshRoot = UiLoader.Load(_full, _font, _events);
+            var freshRoot = UiLoader.Load(_full, _font, _events, _styles);
             Container.Children.Clear();
             Container.Add(freshRoot);
             System.Console.WriteLine($"[ui] reloaded {_path}");
@@ -147,9 +164,10 @@ public sealed class HotReloadableUi
     {
         try
         {
-            var dir  = Path.GetDirectoryName(Path.GetFullPath(_full));
+            var dir = Path.GetDirectoryName(Path.GetFullPath(_full));
             var file = Path.GetFileName(_full);
-            if (string.IsNullOrEmpty(dir) || string.IsNullOrEmpty(file)) return;
+            if (string.IsNullOrEmpty(dir) || string.IsNullOrEmpty(file))
+                return;
             _watcher = new FileSystemWatcher(dir, file)
             {
                 NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.CreationTime | NotifyFilters.Size,

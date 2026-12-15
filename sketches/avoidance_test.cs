@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // Local avoidance gate.
 //
 //   dotnet run sketches/avoidance_test.cs -- --shot /tmp/avoid.png --frames 30

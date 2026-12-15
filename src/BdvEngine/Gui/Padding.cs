@@ -14,10 +14,15 @@ public readonly struct Padding
     public Padding(float all) : this(all, all, all, all) { }
     public Padding(float horizontal, float vertical) : this(horizontal, vertical, horizontal, vertical) { }
     public Padding(float left, float top, float right, float bottom)
-    { Left = left; Top = top; Right = right; Bottom = bottom; }
+    {
+        Left = left;
+        Top = top;
+        Right = right;
+        Bottom = bottom;
+    }
 
     public static readonly Padding Zero = new(0);
 
     public float Horizontal => Left + Right;
-    public float Vertical   => Top  + Bottom;
+    public float Vertical => Top + Bottom;
 }

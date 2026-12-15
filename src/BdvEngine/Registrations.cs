@@ -6,7 +6,8 @@ public static class Registrations
 
     public static void RegisterDefaults()
     {
-        if (_initialized) return;
+        if (_initialized)
+            return;
         _initialized = true;
 
         ComponentManager.RegisterBuilder(new SpriteComponentBuilder());

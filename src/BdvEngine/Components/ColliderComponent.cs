@@ -2,7 +2,10 @@ using System.Text.Json;
 
 namespace BdvEngine;
 
-public enum ColliderShape { Rect, Circle }
+public enum ColliderShape
+{
+    Rect, Circle
+}
 
 public readonly record struct WorldRect(float X, float Y, float W, float H);
 public readonly record struct WorldCircle(float X, float Y, float R);
@@ -20,13 +23,18 @@ public sealed class ColliderComponentData : IComponentData
 
     public void SetFromJson(JsonElement json)
     {
-        if (json.TryGetProperty("name", out var n)) Name = n.GetString() ?? Name;
+        if (json.TryGetProperty("name", out var n))
+            Name = n.GetString() ?? Name;
         if (json.TryGetProperty("shape", out var s))
             Shape = s.GetString() == "circle" ? ColliderShape.Circle : ColliderShape.Rect;
-        if (json.TryGetProperty("width", out var w)) Width = w.GetSingle();
-        if (json.TryGetProperty("height", out var h)) Height = h.GetSingle();
-        if (json.TryGetProperty("radius", out var r)) Radius = r.GetSingle();
-        if (json.TryGetProperty("isStatic", out var st)) IsStatic = st.GetBoolean();
+        if (json.TryGetProperty("width", out var w))
+            Width = w.GetSingle();
+        if (json.TryGetProperty("height", out var h))
+            Height = h.GetSingle();
+        if (json.TryGetProperty("radius", out var r))
+            Radius = r.GetSingle();
+        if (json.TryGetProperty("isStatic", out var st))
+            IsStatic = st.GetBoolean();
     }
 }
 
@@ -79,7 +87,8 @@ public sealed class ColliderComponent : BaseComponent
 
     public override void Render(Shader shader)
     {
-        if (!DebugDraw) return;
+        if (!DebugDraw)
+            return;
         var p = _owner.Transform.Position;
         if (Shape == ColliderShape.Rect)
             Draw.Rect(p.X - Width / 2f, p.Y - Height / 2f, Width, Height, Color);

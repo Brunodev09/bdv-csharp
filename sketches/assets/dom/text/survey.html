@@ -1,0 +1,56 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="/src/Examples/Mothlight/assets/fonts/fonts.css">
+<style>
+html, body { margin: 0; background: #f4f1ea; color: #15171a; font: 14px/1.4 Inter, sans-serif; }
+body { padding: 8px 12px; width: 940px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.c { background: #fff; border: 1px solid #ccc; padding: 6px; min-height: 60px; position: relative; overflow: hidden; }
+.k { font-size: 9px; color: #888; display: block; }
+ol, ul { margin: 0; padding-left: 26px; }
+.mk li::marker { color: #d33; font-weight: 700; }
+.sq { list-style: square; }
+.u1 { text-decoration: underline dotted #888; }
+.u2 { text-decoration: underline; text-decoration-color: #b3241c; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.u3 { text-decoration: line-through; text-decoration-color: rgba(255,90,90,.8); }
+.u4 { text-decoration: underline wavy #07f; }
+.u5 { text-decoration: underline double; }
+.fl::first-letter { font-size: 28px; float: left; color: #a22; line-height: 1; margin-right: 3px; }
+input.ph::placeholder { color: #c08; font-style: italic; }
+.ol { outline: 2px dashed #07f; outline-offset: 3px; display: inline-block; padding: 2px 6px; }
+.ts { -webkit-text-stroke: 1px #e60; color: transparent; font: 900 22px Inter; }
+.tf { background: linear-gradient(90deg, #f06, #0af); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; font: 800 20px Inter; }
+.mi { mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent); background: #234; color: #fff; padding: 4px; white-space: nowrap; }
+.mr { -webkit-mask-image: radial-gradient(circle, #000 40%, transparent 70%); mask-image: radial-gradient(circle, #000 40%, transparent 70%); width: 60px; height: 50px; background: #c33; }
+.ms { width: 24px; height: 24px; background: #333; -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M2 8.2 14 2.4 10.4 14l-2.2-4.6z' fill='black'/></svg>") center / contain no-repeat; mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M2 8.2 14 2.4 10.4 14l-2.2-4.6z' fill='black'/></svg>") center / contain no-repeat; }
+.bd { position: absolute; left: 30px; top: 18px; width: 70px; height: 34px; backdrop-filter: blur(3px) saturate(.7); background: rgba(3,5,7,.3); }
+.bi { position: absolute; left: 110px; top: 18px; width: 50px; height: 34px; backdrop-filter: invert(1) hue-rotate(140deg) saturate(3); }
+.fx1 { filter: grayscale(1) contrast(1.4); } .fx2 { filter: sepia(.6) contrast(1.15) brightness(1.1); } .fx3 { filter: drop-shadow(0 0 6px rgba(255,0,0,.9)); }
+.wm { writing-mode: vertical-rl; height: 60px; font-size: 12px; }
+.lc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.el { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ba { word-break: break-all; font-family: 'IBM Plex Mono'; font-size: 12px; }
+.ti { text-indent: 2em; }
+.tn { font-variant-numeric: tabular-nums; }
+.sh { text-shadow: 0 0 6px #0af, 1px 1px 0 #000; color: #fff; background: #123; padding: 2px; }
+.cn { counter-reset: d; list-style: none; padding: 0; } .cn li { counter-increment: d; } .cn li::before { content: counter(d, decimal-leading-zero) ". "; color: #07f; }
+.sc { font-variant: small-caps; letter-spacing: .08em; }
+.st { animation: blink 1s steps(2, start) infinite; }
+@keyframes blink { to { visibility: hidden; } }
+</style></head><body>
+<div class="c"><span class="k">ol / ::marker</span><ol class="mk"><li>first</li><li>second</li></ol></div>
+<div class="c"><span class="k">ul disc / square</span><ul><li>disc</li></ul><ul class="sq"><li>square</li></ul></div>
+<div class="c"><span class="k">decorations</span><span class="u1">dotted</span> <span class="u2">thick offset</span><br><span class="u3">struck</span> <span class="u4">wavy</span> <span class="u5">double</span></div>
+<div class="c fl"><span class="k">first-letter</span>Dropcap paragraph text that wraps under the letter.</div>
+<div class="c"><span class="k">placeholder / outline</span><input class="ph" placeholder="search the veil" style="width:120px"><br><span class="ol">outlined</span></div>
+<div class="c"><span class="k">text-stroke / fill</span><span class="ts">STROKE</span><br><span class="tf">GRADIENT</span></div>
+<div class="c"><span class="k">mask-image</span><div class="mi">ticker text that fades on both sides</div><div style="display:flex;gap:6px;margin-top:4px"><div class="mr"></div><div class="ms"></div></div></div>
+<div class="c" style="background: linear-gradient(90deg, #f60, #06f)"><span class="k">backdrop-filter</span><span style="font:700 18px Inter;color:#fff">BACKDROP TEXT</span><div class="bd"></div><div class="bi"></div></div>
+<div class="c"><span class="k">filters</span><span class="fx1" style="color:#c33">gray</span> <span class="fx2" style="color:#36c">sepia</span> <span class="fx3">glow</span></div>
+<div class="c"><span class="k">writing-mode</span><div class="wm">vertical text</div></div>
+<div class="c"><span class="k">line-clamp / ellipsis</span><div class="lc">Three lines of text clamped to two lines with an ellipsis at the end of the second line here.</div><div class="el">a single line that is far too long to fit</div></div>
+<div class="c"><span class="k">break-all / indent</span><div class="ba">bc1q7x9w0lmh4kdzzqqqqqq8888</div><div class="ti">Indented first line wraps.</div></div>
+<div class="c"><span class="k">tabular / shadow</span><div class="tn">1,111.11<br>9,999.99</div><span class="sh">shadow glow</span></div>
+<div class="c"><span class="k">counters</span><ol class="cn"><li>alpha</li><li>beta</li></ol></div>
+<div class="c"><span class="k">small-caps</span><span class="sc">Small Caps Label</span><br><span style="font-family:'Special Elite'">typed £ € ™ — “quotes”</span></div>
+<div class="c"><span class="k">checkbox accent / range</span><input type="checkbox" checked style="accent-color:#e33"> <input type="radio" checked style="accent-color:#3a3"> <input type="range" style="width:80px;accent-color:#f80"></div>
+</body></html>

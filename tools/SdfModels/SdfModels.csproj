@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Test models for the SDF sculpting kit (tools/check_sdf.cs, sketches/sdf_demo.cs): native ports of MALLEUS
+       sculptures used to check the kit's fidelity and speed against the TypeScript originals. Not part of the engine. -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>SdfModels</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/BdvEngine/BdvEngine.csproj" />
+    <!-- the opt-in editor plugin (F1, the editor flag) and, through it, the web plugin: what this project had inside the engine -->
+    <ProjectReference Include="../../src/BdvEngine.Editor/BdvEngine.Editor.csproj" />
+  </ItemGroup>
+
+</Project>

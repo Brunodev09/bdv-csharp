@@ -1,0 +1,38 @@
+[
+ {
+  "name": "list2k: mount",
+  "render": 1.9667,
+  "renderLayout": 6.9,
+  "elements": 2001
+ },
+ {
+  "name": "list2k: every row changes",
+  "render": 0.76,
+  "renderLayout": 5.32,
+  "elements": 2001
+ },
+ {
+  "name": "list2k: one row changes",
+  "render": 0.58,
+  "renderLayout": 0.56,
+  "elements": 2001
+ },
+ {
+  "name": "reorder100: reverse",
+  "render": 0.09,
+  "renderLayout": 0.5,
+  "elements": 401
+ },
+ {
+  "name": "reorder100: shuffle",
+  "render": 0.1,
+  "renderLayout": 0.48,
+  "elements": 401
+ },
+ {
+  "name": "window500: 10 Hz tick",
+  "render": 0.09,
+  "renderLayout": 0.1,
+  "elements": 434
+ }
+]

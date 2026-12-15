@@ -14,13 +14,20 @@ public sealed class RigidBodyBehaviorData : IBehaviorData
 
     public void SetFromJson(JsonElement json)
     {
-        if (json.TryGetProperty("name", out var n)) Name = n.GetString() ?? Name;
-        if (json.TryGetProperty("vx", out var v)) Vx = v.GetSingle();
-        if (json.TryGetProperty("vy", out var v2)) Vy = v2.GetSingle();
-        if (json.TryGetProperty("gravity", out var g)) Gravity = g.GetSingle();
-        if (json.TryGetProperty("bounceDamping", out var bd)) BounceDamping = bd.GetSingle();
-        if (json.TryGetProperty("friction", out var f)) Friction = f.GetSingle();
-        if (json.TryGetProperty("kinematic", out var k)) Kinematic = k.GetBoolean();
+        if (json.TryGetProperty("name", out var n))
+            Name = n.GetString() ?? Name;
+        if (json.TryGetProperty("vx", out var v))
+            Vx = v.GetSingle();
+        if (json.TryGetProperty("vy", out var v2))
+            Vy = v2.GetSingle();
+        if (json.TryGetProperty("gravity", out var g))
+            Gravity = g.GetSingle();
+        if (json.TryGetProperty("bounceDamping", out var bd))
+            BounceDamping = bd.GetSingle();
+        if (json.TryGetProperty("friction", out var f))
+            Friction = f.GetSingle();
+        if (json.TryGetProperty("kinematic", out var k))
+            Kinematic = k.GetBoolean();
     }
 }
 
@@ -74,11 +81,14 @@ public sealed class RigidBodyBehavior : BaseBehavior
         float t = (float)deltaTime;
         if (Collider == null)
         {
-            if (_owner.GetComponent("collider") is ColliderComponent c) Collider = c;
-            if (Collider == null) return;
+            if (_owner.GetComponent("collider") is ColliderComponent c)
+                Collider = c;
+            if (Collider == null)
+                return;
         }
 
-        if (Collider.IsStatic) return;
+        if (Collider.IsStatic)
+            return;
 
         var pos = _owner.Transform.Position;
         if (!Kinematic)
@@ -93,12 +103,14 @@ public sealed class RigidBodyBehavior : BaseBehavior
         for (int i = 0; i < AllBodies.Count; i++)
         {
             var other = AllBodies[i];
-            if (other == this || other.Collider == null) continue;
+            if (other == this || other.Collider == null)
+                continue;
             if (!other.Collider.IsStatic && !other.Kinematic)
             {
                 int lo = Math.Min(myIdx, i), hi = Math.Max(myIdx, i);
                 string key = $"{lo}:{hi}";
-                if (!_resolvedPairs.Add(key)) continue;
+                if (!_resolvedPairs.Add(key))
+                    continue;
             }
             ResolveCollision(other);
         }
@@ -107,7 +119,8 @@ public sealed class RigidBodyBehavior : BaseBehavior
         pos = _owner.Transform.Position;
         foreach (var other in AllBodies)
         {
-            if (other == this || other.Collider == null || !other.Collider.IsStatic) continue;
+            if (other == this || other.Collider == null || !other.Collider.IsStatic)
+                continue;
             if (Collider.Shape == ColliderShape.Rect && other.Collider.Shape == ColliderShape.Rect)
             {
                 var a = Collider.GetWorldRect();
@@ -117,8 +130,10 @@ public sealed class RigidBodyBehavior : BaseBehavior
                 {
                     pos.X += ov.Value.X;
                     pos.Y += ov.Value.Y;
-                    if (ov.Value.X != 0) Vx = 0;
-                    if (ov.Value.Y != 0) Vy = 0;
+                    if (ov.Value.X != 0)
+                        Vx = 0;
+                    if (ov.Value.Y != 0)
+                        Vy = 0;
                 }
             }
         }
@@ -144,10 +159,20 @@ public sealed class RigidBodyBehavior : BaseBehavior
                 {
                     myPos.X += ov.Value.X;
                     myPos.Y += ov.Value.Y;
-                    if (ov.Value.X > 0 && Vx < 0) Vx = -Vx * BounceDamping;
-                    else if (ov.Value.X < 0 && Vx > 0) Vx = -Vx * BounceDamping;
-                    if (ov.Value.Y > 0 && Vy < 0) { Vy = -Vy * BounceDamping; Vx *= Friction; }
-                    else if (ov.Value.Y < 0 && Vy > 0) { Vy = -Vy * BounceDamping; Vx *= Friction; }
+                    if (ov.Value.X > 0 && Vx < 0)
+                        Vx = -Vx * BounceDamping;
+                    else if (ov.Value.X < 0 && Vx > 0)
+                        Vx = -Vx * BounceDamping;
+                    if (ov.Value.Y > 0 && Vy < 0)
+                    {
+                        Vy = -Vy * BounceDamping;
+                        Vx *= Friction;
+                    }
+                    else if (ov.Value.Y < 0 && Vy > 0)
+                    {
+                        Vy = -Vy * BounceDamping;
+                        Vx *= Friction;
+                    }
                 }
                 else
                 {
@@ -156,9 +181,13 @@ public sealed class RigidBodyBehavior : BaseBehavior
                     otherPos.X -= ov.Value.X / 2;
                     otherPos.Y -= ov.Value.Y / 2;
                     if (MathF.Abs(ov.Value.X) > MathF.Abs(ov.Value.Y))
-                    { (Vx, other.Vx) = (other.Vx, Vx); }
+                    {
+                        (Vx, other.Vx) = (other.Vx, Vx);
+                    }
                     else
-                    { (Vy, other.Vy) = (other.Vy, Vy); }
+                    {
+                        (Vy, other.Vy) = (other.Vy, Vy);
+                    }
                 }
             }
         }
@@ -170,7 +199,8 @@ public sealed class RigidBodyBehavior : BaseBehavior
             {
                 float dx = b.X - a.X, dy = b.Y - a.Y;
                 float dist = MathF.Sqrt(dx * dx + dy * dy);
-                if (dist == 0f) dist = 1f;
+                if (dist == 0f)
+                    dist = 1f;
                 float nx = dx / dist, ny = dy / dist;
                 float pen = a.R + b.R - dist;
                 if (isStatic)
@@ -206,7 +236,8 @@ public sealed class RigidBodyBehavior : BaseBehavior
                 float nearestY = MathF.Max(r.Y, MathF.Min(c.Y, r.Y + r.H));
                 float dx = c.X - nearestX, dy = c.Y - nearestY;
                 float dist = MathF.Sqrt(dx * dx + dy * dy);
-                if (dist == 0f) dist = 1f;
+                if (dist == 0f)
+                    dist = 1f;
                 float nx = dx / dist, ny = dy / dist;
                 float pen = c.R - dist;
                 myPos.X += nx * pen;
@@ -231,13 +262,17 @@ public sealed class RigidBodyBehavior : BaseBehavior
                     myPos.Y += ov.Value.Y;
                     if (isStatic)
                     {
-                        if (ov.Value.X != 0f) Vx = -Vx * BounceDamping;
-                        if (ov.Value.Y != 0f) Vy = -Vy * BounceDamping;
+                        if (ov.Value.X != 0f)
+                            Vx = -Vx * BounceDamping;
+                        if (ov.Value.Y != 0f)
+                            Vy = -Vy * BounceDamping;
                     }
                     else
                     {
-                        if (ov.Value.X != 0f) (Vx, other.Vx) = (other.Vx, Vx);
-                        if (ov.Value.Y != 0f) (Vy, other.Vy) = (other.Vy, Vy);
+                        if (ov.Value.X != 0f)
+                            (Vx, other.Vx) = (other.Vx, Vx);
+                        if (ov.Value.Y != 0f)
+                            (Vy, other.Vy) = (other.Vy, Vy);
                     }
                 }
             }

@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- size 640x400 -->
+<!-- hits 545,345 545,245 60,60 165,65 285,95 405,185 455,125 515,125 160,300 40,370 390,335 505,290 -->
+<!-- out-of-flow boxes and the scrollers between them and their containing block (engine-scroll 2026-12-09, MOTHLIGHT's Veil
+     overlays): a fixed box two levels below a scrolled scroller stays on the viewport (A); a transform between the scroller
+     and the fixed box makes it the containing block, inside the scrolled content (B1); a transform above the scroller holds
+     it outside (B2); an absolute box whose containing block is outside an unpositioned scroller neither scrolls with it nor
+     is clipped by it (C); a fixed box in a transformed scroller scrolls with its content (D); a fixed overlay in a page
+     scrolled inside a `contain: paint` view covers the view and stays put (E, the Veil's page viewport); `contain: layout`
+     and `will-change: transform` hold fixed boxes too (F, G). Rects, pixels and the element hit at each point vs Chrome. -->
+<html><head><style>
+body { margin: 0; background: #d9dde3; }
+.cell { position: absolute; top: 10px; width: 110px; height: 180px; background: #f4f1e8; }
+.sc { height: 160px; overflow: auto; background: #fff; }
+.sc::-webkit-scrollbar, .vp::-webkit-scrollbar { width: 0; height: 0; }
+.tall { height: 600px; background: repeating-linear-gradient(#9fc3e8 0 20px, #e8f0f8 20px 40px); }
+.fx { position: fixed; width: 50px; height: 30px; background: #d6453d; }
+.ab { position: absolute; width: 50px; height: 30px; background: #2f9467; }
+.t { transform: translate(0); }
+.view { position: absolute; left: 10px; top: 210px; width: 300px; height: 180px; background: #333; }
+.vp { position: absolute; inset: 0; overflow: auto; background: #fff; }
+.page { height: 900px; background: repeating-linear-gradient(#f3d9a4 0 30px, #fff7e6 30px 60px); }
+.ov { position: fixed; inset: 0; background: rgba(20, 16, 40, .55); display: flex; align-items: center; justify-content: center; }
+.dlg { width: 90px; height: 50px; background: #7a5cff; }
+.box2 { position: absolute; top: 210px; width: 140px; height: 180px; background: #ddd; }
+</style></head><body>
+<!-- A: fixed on the viewport, two levels below a scrolled scroller -->
+<div class="cell" id="ca" style="left: 10px"><div class="sc" id="sa" data-scrolltop="100"><div class="tall"><div><div><div class="fx" id="fa" style="left: 520px; top: 330px"></div></div></div></div></div></div>
+<!-- B1: a transform between the scroller and the fixed box (its containing block scrolls) -->
+<div class="cell" id="cb1" style="left: 130px"><div class="sc" id="sb" data-scrolltop="100"><div class="tall"><div class="t" id="tb" style="height: 300px; margin-top: 120px"><div><div class="fx" id="fb" style="left: 10px; top: 20px"></div></div></div></div></div></div>
+<!-- B2: a transform above the scroller (its containing block does not scroll) -->
+<div class="cell t" id="cb2" style="left: 250px"><div class="sc" id="sc2" data-scrolltop="100"><div class="tall"><div><div class="fx" id="fb2" style="left: 10px; top: 70px"></div></div></div></div></div>
+<!-- C: absolute, containing block outside an unpositioned scroller (not scrolled, not clipped) -->
+<div class="cell" id="cc" style="left: 370px"><div class="sc" id="sc3" data-scrolltop="100"><div class="tall"><div><div class="ab" id="ac" style="left: 10px; top: 160px"></div></div></div><div class="ab" id="ac2" style="left: 60px; top: 100px"></div></div></div>
+<!-- D: fixed inside a transformed scroller (scrolls with its content) -->
+<div class="cell" id="cd" style="left: 490px"><div class="sc t" id="sd" data-scrolltop="100"><div class="tall"><div><div class="fx" id="fd" style="left: 10px; top: 200px"></div></div></div></div></div>
+<!-- E: the Veil's page viewport: a contain: paint view around a scrolled page with a fixed overlay -->
+<div class="view" id="ve" style="contain: paint"><div class="vp" id="vpe" data-scrolltop="300"><div class="page"><div><div class="ov" id="ove"><div class="dlg" id="dle"></div></div></div></div></div></div>
+<!-- F: contain: layout holds a fixed box (the scroller is inside it: the box stays put) -->
+<div class="box2" id="bf" style="left: 330px; contain: layout"><div class="sc" id="sf" data-scrolltop="250"><div class="tall"><div><div class="fx" id="ff" style="left: 20px; top: 110px; width: 80px"></div></div></div></div></div>
+<!-- G: will-change: transform holds a fixed box -->
+<div class="box2" id="bg" style="left: 480px; height: 110px; will-change: transform"><div class="sc" id="sg" style="height: 100px" data-scrolltop="200"><div class="tall"><div><div class="fx" id="fg" style="left: 5px; top: 70px; width: 40px; height: 20px"></div></div></div></div></div>
+</body></html>

@@ -1,0 +1,33 @@
+// Chrome half of the dom-text gate. Serves the repo root at http://bdv.test/ (so <link href="/src/..."> and the woff2 files
+// load exactly as the engine reads them), opens a page, waits for fonts, runs an optional action script, prints rects / API
+// values and screenshots.
+//   node tools/baselines/dom_text/probe_text.mjs <page.html (repo-relative)> [out.png] [WxH] [actions.js]
+import { createRequire } from 'module';
+import fs from 'fs';
+import path from 'path';
+const require = createRequire('/Users/brunogiannotti/Desktop/Work/bdv-architect/mothlight/');
+const { chromium } = require('playwright-core');
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..');
+const [,, file, out, wh, actions] = process.argv;
+const [w, h] = (wh || '1000x700').split('x').map(Number);
+const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const page = await browser.newPage({ viewport: { width: w, height: h } });
+page.on('console', m => console.log('[console]', m.text()));
+page.on('pageerror', e => console.error('[pageerror]', e.message));
+const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.png': 'image/png', '.svg': 'image/svg+xml', '.js': 'text/javascript' };
+await page.route('http://bdv.test/**', r => {
+  const p = path.join(root, decodeURIComponent(new URL(r.request().url()).pathname));
+  if (!fs.existsSync(p)) return r.fulfill({ status: 404, body: '' });
+  r.fulfill({ status: 200, contentType: types[path.extname(p)] || 'application/octet-stream', body: fs.readFileSync(p) });
+});
+await page.goto('http://bdv.test/' + file, { waitUntil: 'load' });
+await page.evaluate(() => document.fonts.ready);
+await page.waitForTimeout(200);
+if (actions) {
+  const mod = await import(path.resolve(actions));
+  await mod.default(page);
+}
+const rects = await page.evaluate(() => [...document.querySelectorAll('[id]')].map(e => { const b = e.getBoundingClientRect(); return `RECT ${e.id} ${+b.x.toFixed(3)} ${+b.y.toFixed(3)} ${+b.width.toFixed(3)} ${+b.height.toFixed(3)}`; }));
+for (const l of rects) console.log(l);
+if (out) await page.screenshot({ path: out });
+await browser.close();

@@ -18,7 +18,7 @@ public sealed class ProgressBar : Panel
     public float Value;
     public float Max = 1f;
     public Color TrackColor = new(40, 46, 60, 255);
-    public Color FillColor  = new(80, 160, 100, 255);
+    public Color FillColor = new(80, 160, 100, 255);
     public Color BorderColor = new(90, 105, 140, 255);
     public string? Label;
     public Color LabelColor = new(255, 255, 255, 255);
@@ -32,24 +32,46 @@ public sealed class ProgressBar : Panel
         WithBackground(TrackColor).WithBorder(BorderColor, 1f);
     }
 
-    public ProgressBar WithValue(float v)    { Value = v;    return this; }
-    public ProgressBar WithMax(float m)      { Max   = m;    return this; }
-    public ProgressBar WithFill(Color c)     { FillColor = c; return this; }
+    public ProgressBar WithValue(float v)
+    {
+        Value = v;
+        return this;
+    }
+    public ProgressBar WithMax(float m)
+    {
+        Max = m;
+        return this;
+    }
+    public ProgressBar WithFill(Color c)
+    {
+        FillColor = c;
+        return this;
+    }
     public ProgressBar WithLabel(string? s, Color? color = null)
     {
-        Label = s; if (color.HasValue) LabelColor = color.Value; return this;
+        Label = s;
+        if (color.HasValue)
+            LabelColor = color.Value;
+        return this;
     }
-    public ProgressBar WithFont(Font f, float scale = 0.20f) { Font = f; LabelScale = scale; return this; }
+    public ProgressBar WithFont(Font f, float scale = 0.20f)
+    {
+        Font = f;
+        LabelScale = scale;
+        return this;
+    }
 
     public override void Render(Context ctx)
     {
         // Background (track) + border come from the Panel base render.
         base.Render(ctx);
-        if (!Visible) return;
+        if (!Visible)
+            return;
 
         var (rx, ry, rw, rh) = AbsoluteRect();
         float ratio = Max <= 0 ? 0 : MathF.Max(0f, MathF.Min(1f, Value / Max));
-        if (ratio <= 0f) goto LABEL;
+        if (ratio <= 0f)
+            goto LABEL;
 
         // Inset by 1 px so the fill doesn't paint over the border.
         float inset = 1f;

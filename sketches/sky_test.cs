@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // Skybox + fog gate.
 //
 //   dotnet run sketches/sky_test.cs -- --shot /tmp/sky.png       --frames 40

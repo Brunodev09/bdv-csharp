@@ -13,18 +13,21 @@ public static class MessageBus
             list = new List<IMessageHandler>();
             _subs[code] = list;
         }
-        if (list.Contains(handler)) return;
+        if (list.Contains(handler))
+            return;
         list.Add(handler);
     }
 
     public static void Unsubscribe(string code, IMessageHandler handler)
     {
-        if (_subs.TryGetValue(code, out var list)) list.Remove(handler);
+        if (_subs.TryGetValue(code, out var list))
+            list.Remove(handler);
     }
 
     public static void Emit(Message message)
     {
-        if (!_subs.TryGetValue(message.Code, out var handlers)) return;
+        if (!_subs.TryGetValue(message.Code, out var handlers))
+            return;
 
         foreach (var handler in handlers)
         {
@@ -37,7 +40,8 @@ public static class MessageBus
 
     public static void Update(double time)
     {
-        if (_queue.Count == 0) return;
+        if (_queue.Count == 0)
+            return;
         int limit = Math.Min(QueueMessageTick, _queue.Count);
         for (int i = 0; i < limit; i++)
         {

@@ -84,7 +84,7 @@ static Dictionary<float, float> Gains(string output)
 
 static string Run(params string[] extra)
 {
-    var args = new List<string> { "--shot", "/tmp/audiogate.png", "--frames", "45" };
+    var args = new List<string> { "--shot", Gate.TempFile("audiogate.png"), "--frames", "45" };
     args.AddRange(extra);
     string output = Gate.RunSketch("sketches/audio3d_test.cs", args.ToArray());
     if (!Gate.Has(output, "AUDIO EMITTER"))

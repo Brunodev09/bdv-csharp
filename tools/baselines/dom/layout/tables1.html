@@ -1,0 +1,38 @@
+<!doctype html><!-- size 900x700 --><html><head><style>
+html { background: #fff } body { margin: 8px; font: 14px Arial; color: #111 }
+table { margin: 0 0 8px }
+td, th { border: 1px solid #579 }
+.w { width: 420px }
+</style></head><body>
+<!-- auto widths: excess to auto columns by max -->
+<table id="a" class="w"><tbody><tr><td id="a1">a</td><td id="a2">a much longer cell</td><td id="a3">mid cell</td></tr></tbody></table>
+<!-- narrow container: min-content distribution -->
+<div style="width:120px"><table id="b"><tbody><tr><td id="b1">alpha beta gamma</td><td id="b2">delta epsilon</td></tr></tbody></table></div>
+<!-- fixed + percent + auto columns -->
+<table id="c" class="w"><tbody><tr><td id="c1" style="width:60px">fixed</td><td id="c2" style="width:30%">pct</td><td id="c3">auto auto</td></tr>
+<tr><td id="c4">x</td><td id="c5">y</td><td id="c6">z</td></tr></tbody></table>
+<!-- shrink-to-fit with a percent column (table grows) -->
+<table id="d"><tbody><tr><td id="d1" style="width:50%">half</td><td id="d2">other text</td></tr></tbody></table>
+<!-- colspan / rowspan -->
+<table id="e" class="w"><tbody>
+<tr><td id="e1" colspan="2">spans two columns with text</td><td id="e2" rowspan="2">rows<br>two<br>three<br>four</td></tr>
+<tr><td id="e3">x</td><td id="e4">yy</td></tr>
+<tr><td id="e5">p</td><td id="e6" colspan="2">q colspan</td></tr></tbody></table>
+<!-- colspan wider than its columns -->
+<table id="f"><tbody><tr><td id="f1">a</td><td id="f2">b</td></tr><tr><td id="f3" colspan="2">a very very long spanning cell</td></tr></tbody></table>
+<!-- spacing + padding + border on the table, thead / tfoot order, caption bottom -->
+<table id="g" style="border:3px double #a33; padding:4px; border-spacing:6px 3px"><caption id="gc" style="caption-side:bottom; margin-top:4px">bottom caption</caption>
+<tfoot id="gf"><tr><td id="g5">foot</td><td id="g6">foot2</td></tr></tfoot>
+<tbody id="gb"><tr><td id="g3">body</td><td id="g4">body2</td></tr></tbody>
+<thead id="gh"><tr><th id="g1">head</th><th id="g2">head2</th></tr></thead></table>
+<!-- centred table, specified width wider than content -->
+<table id="h" style="margin:0 auto; width:300px"><tbody><tr><td id="h1">centred</td><td id="h2">x</td></tr></tbody></table>
+<!-- width smaller than content: min-content wins -->
+<table id="i" style="width:40px"><tbody><tr><td id="i1">wide content here</td></tr></tbody></table>
+<!-- col elements -->
+<table id="j" class="w"><colgroup id="jg"><col id="jc1" style="width:100px"><col id="jc2" span="2"></colgroup><tbody><tr><td id="j1">a</td><td id="j2">b</td><td id="j3">c</td></tr></tbody></table>
+<!-- fixed layout -->
+<table id="k" style="table-layout:fixed; width:400px"><tbody><tr><td id="k1" style="width:50px">first</td><td id="k2">second second second second second second</td><td id="k3">t</td></tr><tr><td id="k4">a much longer cell text</td><td id="k5">b</td><td id="k6">c</td></tr></tbody></table>
+<!-- presentational attributes -->
+<table id="l" border="2" cellspacing="4" cellpadding="6" width="300"><tbody><tr><td id="l1" align="right">r</td><td id="l2" width="120">w120</td></tr></tbody></table>
+</body></html>

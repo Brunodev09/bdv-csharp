@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "name": "Player",
+  "script": { "type": "Player" },
+  "groups": ["player"],
+  "collider": { "shape": "sphere", "radius": 0.5, "layer": 2, "dynamic": true },
+  "nodes": [
+    { "name": "Body", "mesh": { "primitive": "cube" }, "material": "res://resources/materials/player.material.json" }
+  ]
+}

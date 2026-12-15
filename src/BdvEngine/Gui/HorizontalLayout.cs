@@ -1,6 +1,9 @@
 namespace BdvEngine.Gui;
 
-public enum VAlign { Top, Center, Bottom, Stretch }
+public enum VAlign
+{
+    Top, Center, Bottom, Stretch
+}
 
 /// <summary>
 /// Container that auto-stacks its children left-to-right each frame.
@@ -15,14 +18,31 @@ public sealed class HorizontalLayout : Panel
 
     public HorizontalLayout(float x, float y, float w, float h) : base(x, y, w, h) { }
 
-    public HorizontalLayout WithSpacing(float spacing) { Spacing = spacing; return this; }
-    public HorizontalLayout WithPadding(Padding pad)   { Padding   = pad;     return this; }
-    public HorizontalLayout WithPadding(float all)     { Padding   = new(all); return this; }
-    public HorizontalLayout WithAlignment(VAlign a)    { ChildAlignment = a;   return this; }
+    public HorizontalLayout WithSpacing(float spacing)
+    {
+        Spacing = spacing;
+        return this;
+    }
+    public HorizontalLayout WithPadding(Padding pad)
+    {
+        Padding = pad;
+        return this;
+    }
+    public HorizontalLayout WithPadding(float all)
+    {
+        Padding = new(all);
+        return this;
+    }
+    public HorizontalLayout WithAlignment(VAlign a)
+    {
+        ChildAlignment = a;
+        return this;
+    }
 
     public override void Render(Context ctx)
     {
-        if (!Visible) return;
+        if (!Visible)
+            return;
         DoLayout();
         base.Render(ctx);
     }
@@ -35,14 +55,24 @@ public sealed class HorizontalLayout : Panel
         for (int i = 0; i < Children.Count; i++)
         {
             var c = Children[i];
-            if (!c.Visible) continue;
+            if (!c.Visible)
+                continue;
             c.AnchorMin = c.AnchorMax = c.Pivot = System.Numerics.Vector2.Zero;
             switch (ChildAlignment)
             {
-                case VAlign.Top:     c.Y = Padding.Top; break;
-                case VAlign.Bottom:  c.Y = Padding.Top + innerH - c.Height; break;
-                case VAlign.Center:  c.Y = Padding.Top + (innerH - c.Height) * 0.5f; break;
-                case VAlign.Stretch: c.Y = Padding.Top; c.Height = innerH; break;
+                case VAlign.Top:
+                    c.Y = Padding.Top;
+                    break;
+                case VAlign.Bottom:
+                    c.Y = Padding.Top + innerH - c.Height;
+                    break;
+                case VAlign.Center:
+                    c.Y = Padding.Top + (innerH - c.Height) * 0.5f;
+                    break;
+                case VAlign.Stretch:
+                    c.Y = Padding.Top;
+                    c.Height = innerH;
+                    break;
             }
             c.X = x;
             x += c.Width + Spacing;

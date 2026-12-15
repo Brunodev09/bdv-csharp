@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // Navmesh gate.
 //
 //   dotnet run sketches/navmesh_test.cs -- --shot /tmp/nav.png --frames 30

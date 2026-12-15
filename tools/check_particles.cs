@@ -38,7 +38,7 @@ return Gate.Report("PARTICLES PASS — cost is per system, off-screen systems dr
 
 static (int Calls, int Live, bool Passed) Run(string name, params string[] extra)
 {
-    var args = new List<string> { "--shot", $"/tmp/pfx_{name}.png", "--frames", "60" };
+    var args = new List<string> { "--shot", Gate.TempFile($"pfx_{name}.png"), "--frames", "60" };
     args.AddRange(extra);
     string output = Gate.RunSketch("sketches/particles_test.cs", args.ToArray());
     return (Gate.Int(output, @"PARTICLES CALLS=(\d+)"),

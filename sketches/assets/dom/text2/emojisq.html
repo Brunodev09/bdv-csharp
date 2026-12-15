@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#fff}</style></head><body>
+<canvas id="cv" width="1000" height="120"></canvas>
+<div id="dm" style="position:absolute;left:0;top:130px;white-space:nowrap;font-family:Helvetica"></div>
+<script>
+const sizes = [10, 12, 13, 14, 16, 18, 20, 24, 28, 32, 40, 48];
+const c = document.getElementById('cv').getContext('2d');
+let x = 4;
+for (const s of sizes) { c.font = s + 'px Helvetica'; c.fillText('\u{1F7E5}', x, 80); x += s * 1.4 + 6; }
+const dm = document.getElementById('dm');
+for (const s of sizes) { const sp = document.createElement('span'); sp.id = 'q' + s; sp.style.fontSize = s + 'px'; sp.textContent = 'x\u{1F7E5}'; dm.appendChild(sp); }
+</script></body></html>

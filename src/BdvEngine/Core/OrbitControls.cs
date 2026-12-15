@@ -34,7 +34,11 @@ public sealed class OrbitControls : ICameraController
     public void Update(Camera camera, double dt)
     {
         var mouse = InputManager.GetMousePosition();
-        if (!_haveMouse) { _lastMouse = mouse; _haveMouse = true; }
+        if (!_haveMouse)
+        {
+            _lastMouse = mouse;
+            _haveMouse = true;
+        }
         var delta = mouse - _lastMouse;
         _lastMouse = mouse;
 
@@ -49,15 +53,21 @@ public sealed class OrbitControls : ICameraController
         }
 
         float k = (float)dt;
-        if (InputManager.IsKeyDown(Key.Left))  Yaw   += k * KeySpeed;
-        if (InputManager.IsKeyDown(Key.Right)) Yaw   -= k * KeySpeed;
-        if (InputManager.IsKeyDown(Key.Up))    Pitch += k * KeySpeed;
-        if (InputManager.IsKeyDown(Key.Down))  Pitch -= k * KeySpeed;
+        if (InputManager.IsKeyDown(Key.Left))
+            Yaw += k * KeySpeed;
+        if (InputManager.IsKeyDown(Key.Right))
+            Yaw -= k * KeySpeed;
+        if (InputManager.IsKeyDown(Key.Up))
+            Pitch += k * KeySpeed;
+        if (InputManager.IsKeyDown(Key.Down))
+            Pitch -= k * KeySpeed;
         Pitch = Math.Clamp(Pitch, MinPitch, MaxPitch);
 
         float wheel = InputManager.ConsumeWheelDelta();
-        if (uiOwnsMouse) wheel = 0f;              // scrolling a panel must not zoom the world
-        if (wheel != 0f) Distance = Math.Clamp(Distance - wheel * ZoomSpeed, MinDistance, MaxDistance);
+        if (uiOwnsMouse)
+            wheel = 0f;              // scrolling a panel must not zoom the world
+        if (wheel != 0f)
+            Distance = Math.Clamp(Distance - wheel * ZoomSpeed, MinDistance, MaxDistance);
 
         float cp = MathF.Cos(Pitch);
         var dir = new Vector3(cp * MathF.Sin(Yaw), MathF.Sin(Pitch), cp * MathF.Cos(Yaw));

@@ -1,0 +1,21 @@
+// values typed any/unknown: dynamic property access, dynamic calls, arithmetic, JSON-ish manipulation
+const data: any = JSON.parse('{"a":{"b":[1,2,{"c":"deep"}]},"n":"5","list":[3,1,2],"fn":null}');
+console.log(data.a.b[2].c, data.a.b.length, data.n * 2, data.n + 2, data.list.sort().join(), data.missing, data.a.x?.y);
+data.added = { count: 1 };
+data.added.count++;
+data.list.push(10);
+console.log(JSON.stringify(data));
+const things: any[] = [1, 'two', [3], { four: 4 }, null, true];
+console.log(things.map(t => (t && t.length) ?? 'nolen').join(), things.map(t => typeof t).join());
+let acc: any = 0;
+for (const t of [1, '2', 3]) acc += t;
+console.log(acc, typeof acc);
+const u: unknown = { name: 'x', size: 3 };
+if (typeof u === 'object' && u !== null && 'size' in u) console.log((u as { size: number }).size * 2);
+const obj: any = { greet(n: string) { return 'hi ' + n; }, val: 7 };
+const method = 'greet';
+console.log(obj[method]('bo'), obj['val'] * 2, Object.keys(obj).join());
+const arr: any = [1, 2, 3];
+console.log(arr.map((x: number) => x * 2).join(), arr.length, arr[5], arr.at(-1));
+const num: any = 3.14159;
+console.log(num.toFixed(2), num > 3, num | 0, -num, num + null, num + undefined, num * ('2' as any));

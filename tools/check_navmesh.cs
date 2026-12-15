@@ -12,7 +12,7 @@
 // The compression number is the reason this is a polygon mesh and not A* on the grid it came from.
 using GateKit;
 
-string output = Gate.RunSketch("sketches/navmesh_test.cs", "--shot", "/tmp/navgate.png", "--frames", "30");
+string output = Gate.RunSketch("sketches/navmesh_test.cs", "--shot", Gate.TempFile("navgate.png"), "--frames", "30");
 
 int polys = Gate.Int(output, @"NAV POLYS=(\d+)");
 int portals = Gate.Int(output, @"PORTALS=(\d+)");

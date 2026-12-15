@@ -1,0 +1,734 @@
+--- a/src/BdvEngine/Core/BdvProf.cs
++++ b/src/BdvEngine/Core/BdvProf.cs
+@@ -0,0 +1,271 @@
++// PERF AUDIT INSTRUMENTATION (bdv-perf copy only, not in the real repo).
++// BDV_PROF=1 turns it on. BDV_PROF_WARM (frames after Ready, default 300), BDV_PROF_FRAMES (default 600),
++// BDV_PROF_OUT (json path), BDV_PROF_GPU=1 (timestamp queries), BDV_PROF_FINISH=1 (glFinish at frame end),
++// BDV_VSYNC=0 (uncapped; read in Engine.Run), BDV_GLDEBUG=0 (no debug context).
++using System.Diagnostics;
++using System.Text;
++using Silk.NET.OpenGL;
++
++namespace BdvEngine;
++
++public static class BdvProf
++{
++    public static readonly bool On = Environment.GetEnvironmentVariable("BDV_PROF") is { Length: > 0 } s && s != "0";
++    static readonly int Warm = int.TryParse(Environment.GetEnvironmentVariable("BDV_PROF_WARM"), out var w) ? w : 300;
++    static readonly double WarmMs = double.TryParse(Environment.GetEnvironmentVariable("BDV_PROF_WARM_MS"), out var wm) ? wm : 0;
++    static int _warmFrame = -1;
++    static readonly int Frames = int.TryParse(Environment.GetEnvironmentVariable("BDV_PROF_FRAMES"), out var f) ? f : 600;
++    static readonly string? OutPath = Environment.GetEnvironmentVariable("BDV_PROF_OUT");
++    public static readonly bool Gpu = Environment.GetEnvironmentVariable("BDV_PROF_GPU") == "1";
++    public static readonly bool God = Environment.GetEnvironmentVariable("BDV_PROF_GOD") == "1";
++    public static readonly bool RoundFix = Environment.GetEnvironmentVariable("BDV_PROF_ROUNDFIX") == "1";
++    public static readonly bool NoBloom = Environment.GetEnvironmentVariable("BDV_PROF_NOBLOOM") == "1";
++    public static readonly bool NoShadow = Environment.GetEnvironmentVariable("BDV_PROF_NOSHADOW") == "1";
++    public static readonly bool NoHud = Environment.GetEnvironmentVariable("BDV_PROF_NOHUD") == "1";
++    public static readonly bool Finish = Environment.GetEnvironmentVariable("BDV_PROF_FINISH") == "1";
++
++    public static readonly string[] Names =
++    {
++        "frame", "upd", "upd.audio", "upd.game", "upd.scene", "upd.cam",
++        "ren", "ren.rebake", "ren.mesh", "ren.mesh.collect", "ren.mesh.shadow", "ren.mesh.draw", "ren.post", "ren.imm", "ren.hud", "ren.imgui", "ren.finish",
++        "gap", "glfinish", "pacewait",
++        "gpu.scene", "gpu.post", "gpu.ui", "gpu.total",
++    };
++    public const int Frame = 0, Upd = 1, UpdAudio = 2, UpdGame = 3, UpdScene = 4, UpdCam = 5,
++        Ren = 6, RenRebake = 7, RenMesh = 8, RenCollect = 9, RenShadow = 10, RenDraw = 11, RenPost = 12, RenImm = 13, RenHud = 14, RenImgui = 15, RenFinish = 16,
++        Gap = 17, GlFinish = 18, Gap2 = 19, GpuScene = 20, GpuPost = 21, GpuUi = 22, GpuTotal = 23;
++    static readonly int N = Names.Length;
++
++    // counters (incremented from engine hot paths when On)
++    public static long UseProgram, UseProgramRedundant, Uniforms, TexBinds, DrawCalls, Tris;
++    static uint _lastProgram;
++    public static void CountUseProgram(uint p) { UseProgram++; if (p == _lastProgram) UseProgramRedundant++; _lastProgram = p; }
++
++    static readonly long[] _cur = new long[64];
++    static readonly long[] _start = new long[64];
++    static readonly List<double[]> _rows = new();
++    static readonly List<double[]> _ctr = new();
++    static readonly List<long> _allocRows = new();
++    static readonly List<long> _allocGame = new(), _allocHud = new();
++    static long _allocGameCur, _allocHudCur;
++    static long _frameStart, _renEnd;
++    static int _frame, _readyFrame = -1;
++    static bool _done;
++    static long _ready = -1;
++    static double _firstFrameMs = -1;
++    static long _gc0, _gc1, _gc2, _totAlloc0, _threadAlloc0, _pause0Ticks, _measureT0;
++    static int _measureFrames;
++    static long _frameAlloc0;
++    public static string ReadyLabel = "";
++    public static readonly Dictionary<string, double> Extra = new();
++    static readonly Dictionary<string, double> _accSum = new();
++    static bool _measuring;
++    /// <summary>Game-level section time (ms) for the current frame; averaged over measured frames.</summary>
++    public static void Acc(string k, double ms) { if (On && _measuring) _accSum[k] = _accSum.GetValueOrDefault(k) + ms; }
++    public static long T() => Stopwatch.GetTimestamp();
++    public static void AccSince(string k, long t0) { if (On && _measuring) _accSum[k] = _accSum.GetValueOrDefault(k) + Stopwatch.GetElapsedTime(t0).TotalMilliseconds; }
++
++    public static void Ready(string label = "ready")
++    {
++        if (!On || _ready >= 0) return;
++        _ready = Stopwatch.GetTimestamp();
++        _readyFrame = _frame;
++        ReadyLabel = label;
++        Console.WriteLine($"[prof] ready '{label}' at {(DateTime.Now - Process.GetCurrentProcess().StartTime).TotalMilliseconds:0} ms since process start, frame {_frame}");
++    }
++
++    static double ProcMs() => (DateTime.Now - Process.GetCurrentProcess().StartTime).TotalMilliseconds;
++    static double _readyMs = -1;
++
++    public static void Begin(int s) { if (On) _start[s] = Stopwatch.GetTimestamp(); }
++    public static void End(int s) { if (On) _cur[s] += Stopwatch.GetTimestamp() - _start[s]; }
++    public static void BeginGame() { if (On) { Begin(UpdGame); _allocGameCur = GC.GetAllocatedBytesForCurrentThread(); } }
++    public static void EndGame() { if (On) { End(UpdGame); _allocGameCur = GC.GetAllocatedBytesForCurrentThread() - _allocGameCur; } }
++    public static void BeginHud() { if (On) { Begin(RenHud); _allocHudCur = GC.GetAllocatedBytesForCurrentThread(); } }
++    public static void EndHud() { if (On) { End(RenHud); _allocHudCur = GC.GetAllocatedBytesForCurrentThread() - _allocHudCur; } }
++
++    // GPU: TIME_ELAPSED queries for 3 sequential ranges (scene, post, ui), ring of 6 frames
++    static GL? _gl;
++    static uint[]? _q;
++    static readonly int Ring = 6;
++    static readonly bool[] _qUsed = new bool[6];
++    public static void GpuMark(int k)
++    {
++        if (!On || !Gpu || _done) return;
++        _gl ??= Gfx.Gl;
++        if (_q == null) { _q = new uint[Ring * 3]; _gl.GenQueries((uint)_q.Length, _q); }
++        int slot = _frame % Ring;
++        if (k > 0) _gl.EndQuery(QueryTarget.TimeElapsed);
++        if (k < 3) _gl.BeginQuery(QueryTarget.TimeElapsed, _q[slot * 3 + k]);
++        if (k == 3) _qUsed[slot] = true;
++    }
++    static unsafe void GpuCollect()
++    {
++        if (!Gpu || _q == null) return;
++        int slot = (_frame + 1) % Ring;   // oldest
++        if (!_qUsed[slot]) return;
++        long tot = 0;
++        for (int k = 0; k < 3; k++)
++        {
++            _gl!.GetQueryObject(_q[slot * 3 + k], QueryObjectParameterName.Result, out ulong v);
++            _cur[GpuScene + k] = (long)v; tot += (long)v;
++        }
++        _cur[GpuTotal] = tot;
++        _qUsed[slot] = false;
++        _gpuNs = true;
++    }
++
++    // Frame pacing for headless runs (no swap): at most 2 frames in flight, like a swap chain.
++    public static readonly bool Headless = Environment.GetEnvironmentVariable("BDV_PROF_HEADLESS") == "1";
++    static readonly nint[] _fences = new nint[3];
++    static void Pace()
++    {
++        if (!Headless) return;
++        var gl = Gfx.Gl;
++        int slot = _frame % 3;
++        _fences[slot] = gl.FenceSync(SyncCondition.SyncGpuCommandsComplete, SyncBehaviorFlags.None);
++        gl.Flush();
++        int old = (_frame + 1) % 3;   // the fence from 2 frames ago
++        if (_fences[old] != 0)
++        {
++            Begin(Gap2);
++            gl.ClientWaitSync(_fences[old], SyncObjectMask.Bit, 1_000_000_000UL);
++            End(Gap2);
++            gl.DeleteSync(_fences[old]);
++            _fences[old] = 0;
++        }
++    }
++    static bool _gpuNs;
++
++    /// <summary>Called at the very start of OnRender... actually at the start of the frame (OnUpdate).</summary>
++    static readonly bool Tick = Environment.GetEnvironmentVariable("BDV_PROF_TICK") == "1";
++    static long _tickT; static int _tickN;
++    public static void FrameStart()
++    {
++        if (!On || _done) return;
++        long now = Stopwatch.GetTimestamp();
++        if (Tick) { _tickN++; if (_tickT == 0) _tickT = now; else if (Stopwatch.GetElapsedTime(_tickT, now).TotalSeconds >= 1) { Console.WriteLine($"[tick] {DateTime.Now:HH:mm:ss.fff} fps {_tickN / Stopwatch.GetElapsedTime(_tickT, now).TotalSeconds:0.0}"); _tickT = now; _tickN = 0; } }
++        if (_frameStart != 0)
++        {
++            _cur[Frame] = now - _frameStart;
++            _cur[Gap] = _renEnd != 0 ? now - _renEnd : 0;
++            Commit();
++        }
++        _frameStart = now;
++        _frameAlloc0 = GC.GetAllocatedBytesForCurrentThread();
++        _frame++;
++    }
++
++    public static void RenderEnd()
++    {
++        if (!On || _done) return;
++        if (_firstFrameMs < 0) { _firstFrameMs = ProcMs(); Console.WriteLine($"[prof] first frame rendered at {_firstFrameMs:0} ms since process start"); }
++        _renEnd = Stopwatch.GetTimestamp();
++        if (Finish) { Begin(GlFinish); Gfx.Gl.Finish(); End(GlFinish); }
++        Pace();
++        GpuCollect();
++    }
++
++    static void Commit()
++    {
++        if (_ready < 0 && (Environment.GetEnvironmentVariable("BDV_PROF_AUTOREADY") == "1" || _frame >= 1500)) { Ready("auto(frame " + _frame + ")"); }
++        if (_ready < 0) { Array.Clear(_cur); _gpuNs = false; return; }
++        if (_readyMs < 0 && _ready >= 0) _readyMs = ProcMs() - Stopwatch.GetElapsedTime(_ready).TotalMilliseconds;
++        int since = _frame - _readyFrame;
++        if (WarmMs > 0)
++        {
++            if (_warmFrame < 0 && Stopwatch.GetElapsedTime(_ready).TotalMilliseconds >= WarmMs) _warmFrame = since;
++            since = _warmFrame < 0 ? -1 : since - _warmFrame + Warm;
++        }
++        if (since == Warm)
++        {
++            _gc0 = GC.CollectionCount(0); _gc1 = GC.CollectionCount(1); _gc2 = GC.CollectionCount(2);
++            _totAlloc0 = GC.GetTotalAllocatedBytes(false); _pause0Ticks = GC.GetTotalPauseDuration().Ticks; _measureT0 = Stopwatch.GetTimestamp();
++            UseProgram = UseProgramRedundant = Uniforms = TexBinds = DrawCalls = Tris = 0; Shader.USkipped = 0;
++            _measuring = true;
++            _thr0 = ThreadCpuMs(); _proc0 = Process.GetCurrentProcess().TotalProcessorTime.TotalMilliseconds;
++        }
++        if (since > Warm)
++        {
++            var row = new double[N];
++            double tk = Stopwatch.Frequency / 1000.0;
++            for (int i = 0; i < N; i++) row[i] = i >= GpuScene ? _cur[i] / 1e6 : _cur[i] / tk;
++            if (!_gpuNs) for (int i = GpuScene; i <= GpuTotal; i++) row[i] = double.NaN;
++            _rows.Add(row);
++            _allocRows.Add(GC.GetAllocatedBytesForCurrentThread() - _frameAlloc0);
++            _allocGame.Add(_allocGameCur); _allocHud.Add(_allocHudCur);
++            _ctr.Add(new double[] { GLStats.DrawCalls, GLStats.VerticesDrawn });
++            _measureFrames++;
++            if (_measureFrames >= Frames) Report();
++        }
++        Array.Clear(_cur);
++        _gpuNs = false;
++    }
++
++    static double Med(IEnumerable<double> xs) { var a = xs.Where(x => !double.IsNaN(x)).OrderBy(x => x).ToArray(); return a.Length == 0 ? double.NaN : a[a.Length / 2]; }
++    static double Pct(IEnumerable<double> xs, double p) { var a = xs.Where(x => !double.IsNaN(x)).OrderBy(x => x).ToArray(); return a.Length == 0 ? double.NaN : a[Math.Min(a.Length - 1, (int)(a.Length * p))]; }
++    static double Mean(IEnumerable<double> xs) { var a = xs.Where(x => !double.IsNaN(x)).ToArray(); return a.Length == 0 ? double.NaN : a.Average(); }
++
++    [System.Runtime.InteropServices.DllImport("libc")] static extern int clock_gettime(int clk, out Timespec ts);
++    struct Timespec { public long Sec; public long NSec; }
++    static double ThreadCpuMs() { try { clock_gettime(16 /* CLOCK_THREAD_CPUTIME_ID (macOS) */, out var t); return t.Sec * 1e3 + t.NSec / 1e6; } catch { return double.NaN; } }
++    static double _thr0, _proc0;
++    public static bool WantClose, ShotNow;
++    public static readonly string? ShotPath = Environment.GetEnvironmentVariable("BDV_PROF_SHOT");
++
++    static void Report()
++    {
++        _done = true;
++        double secs = Stopwatch.GetElapsedTime(_measureT0).TotalSeconds;
++        var inv = System.Globalization.CultureInfo.InvariantCulture;
++        var sb = new StringBuilder();
++        sb.Append('{');
++        void KV(string k, double v) { sb.Append('"').Append(k).Append("\":").Append(double.IsNaN(v) ? "null" : v.ToString("0.####", inv)).Append(','); }
++        void KS(string k, string v) { sb.Append('"').Append(k).Append("\":\"").Append(v.Replace("\"", "'")).Append("\","); }
++        KS("label", ReadyLabel);
++        KV("frames", _measureFrames); KV("secs", secs);
++        KV("readyMs", _readyMs); KV("firstFrameMs", _firstFrameMs);
++        for (int i = 0; i < N; i++)
++        {
++            KV(Names[i] + ".med", Med(_rows.Select(r => r[i])));
++            KV(Names[i] + ".mean", Mean(_rows.Select(r => r[i])));
++            if (i == Frame) { KV("frame.p95", Pct(_rows.Select(r => r[i]), 0.95)); KV("frame.p99", Pct(_rows.Select(r => r[i]), 0.99)); KV("frame.max", _rows.Max(r => r[i])); }
++        }
++        KV("mainThreadCpuMs.perFrame", (ThreadCpuMs() - _thr0) / _measureFrames);
++        KV("processCpuMs.perFrame", (Process.GetCurrentProcess().TotalProcessorTime.TotalMilliseconds - _proc0) / _measureFrames);
++        KV("allocMainKB.mean", _allocRows.Average() / 1024.0);
++        KV("allocMainKB.med", Med(_allocRows.Select(x => (double)x)) / 1024.0);
++        KV("allocGameKB.mean", _allocGame.Average() / 1024.0);
++        KV("allocHudKB.mean", _allocHud.Average() / 1024.0);
++        KV("allocTotalKB.perFrame", (GC.GetTotalAllocatedBytes(false) - _totAlloc0) / 1024.0 / _measureFrames);
++        KV("gc0", GC.CollectionCount(0) - _gc0); KV("gc1", GC.CollectionCount(1) - _gc1); KV("gc2", GC.CollectionCount(2) - _gc2);
++        KV("gc0PerMin", (GC.CollectionCount(0) - _gc0) / secs * 60); KV("gc1PerMin", (GC.CollectionCount(1) - _gc1) / secs * 60); KV("gc2PerMin", (GC.CollectionCount(2) - _gc2) / secs * 60);
++        KV("gcPauseMsTotal", TimeSpan.FromTicks(GC.GetTotalPauseDuration().Ticks - _pause0Ticks).TotalMilliseconds);
++        KV("heapMB", GC.GetTotalMemory(false) / 1048576.0);
++        KV("drawCalls.med", Med(_ctr.Select(c => c[0])));
++        KV("verts.med", Med(_ctr.Select(c => c[1])));
++        KV("useProgram.perFrame", UseProgram / (double)_measureFrames);
++        KV("useProgramRedundant.perFrame", UseProgramRedundant / (double)_measureFrames);
++        KV("uniforms.perFrame", Uniforms / (double)_measureFrames);
++        KV("texBinds.perFrame", TexBinds / (double)_measureFrames);
++        KV("uniformsSkipped.perFrame", Shader.USkipped / (double)_measureFrames);
++        KS("experiments", (Shader.UCache ? "ucache " : "") + (NoBloom ? "nobloom " : "") + (NoShadow ? "noshadow " : "") + (NoHud ? "nohud " : "") + (Headless ? "headless " : "") + (Finish ? "finish " : ""));
++        foreach (var (k, v) in Extra) KV(k, v);
++        foreach (var (k, v) in _accSum) KV("game." + k, v / _measureFrames);
++        KS("gcMode", System.Runtime.GCSettings.IsServerGC ? "server" : "workstation");
++        KS("latency", System.Runtime.GCSettings.LatencyMode.ToString());
++#if DEBUG
++        KS("config", "Debug");
++#else
++        KS("config", "Release");
++#endif
++        KS("tieredPGO", AppContext.TryGetSwitch("System.Runtime.TieredPGO", out var pgo) ? pgo.ToString() : "default");
++        if (sb[^1] == ',') sb.Length--;
++        sb.Append('}');
++        var json = sb.ToString();
++        Console.WriteLine("[prof] " + json);
++        if (OutPath != null) File.WriteAllText(OutPath, json);
++        WantClose = Environment.GetEnvironmentVariable("BDV_PROF_KEEP") != "1";
++        ShotNow = ShotPath != null;
++    }
++}
+--- a/src/BdvEngine/Core/Engine.cs
++++ b/src/BdvEngine/Core/Engine.cs
+@@ -164,10 +164,11 @@
+         options.Size = _config.Size;
+         options.API = new GraphicsAPI(
+             ContextAPI.OpenGL, ContextProfile.Core,
+-            ContextFlags.ForwardCompatible | ContextFlags.Debug,
++            Environment.GetEnvironmentVariable("BDV_GLDEBUG") == "0" ? ContextFlags.ForwardCompatible : ContextFlags.ForwardCompatible | ContextFlags.Debug,
+             new APIVersion(4, 1));
+         options.PreferredDepthBufferBits = 24;
+-        options.VSync = true;
++        options.VSync = Environment.GetEnvironmentVariable("BDV_VSYNC") != "0";
++        if (BdvProf.Headless) { options.IsVisible = false; options.ShouldSwapAutomatically = false; options.VSync = false; }
+         options.FramesPerSecond = 0;
+         options.UpdatesPerSecond = 0;
+ 
+@@ -184,6 +185,7 @@
+     {
+         _gl = GL.GetApi(_window);
+         Gfx.Gl = _gl;
++        if (BdvProf.Headless && !_hosted) { try { _window.Position = new Vector2D<int>(-30000, -30000); } catch { } }
+         _input = _hostInput ?? _window.CreateInput();
+         InputManager.Initialize(_input);
+         AssetManager.Init();
+@@ -214,10 +216,13 @@
+     private void OnUpdate(double delta)
+     {
+         if (_exitAfter > 0 && _framesRendered >= _exitAfter) { _window.Close(); return; }   // --exit-after N
++        if (BdvProf.WantClose) { _window.Close(); return; }
++        BdvProf.FrameStart(); BdvProf.Begin(BdvProf.Upd);
+         if (_fixedDelta > 0) delta = _fixedDelta;   // deterministic captures (BDV_FIXED_DT / EngineConfig.FixedDelta)
+         if (EditorUpdate(delta)) return;   // [editor] the editor ran 0..n game ticks (play / pause / step / time scale)
+         TickGame(delta);
+         InputManager.EndFrame();
++        BdvProf.End(BdvProf.Upd);
+     }
+ 
+     /// <summary>One game tick: clock, audio, tweens, game logic, scene behaviours, camera controls. The
+@@ -233,22 +238,23 @@
+             var cam = _world.Camera;
+             AudioManager.SetListener(cam.Position, cam.Target - cam.Position, cam.Up);
+         }
+-        AudioManager.Update();
++        BdvProf.Begin(BdvProf.UpdAudio); AudioManager.Update(); BdvProf.End(BdvProf.UpdAudio);
+ 
+         var size = EditorViewportSize() ?? (_offscreen ? new Vector2D<int>(_offW, _offH) : _window.Size);   // [editor] the Viewport panel's size
+         _game.ViewportWidth = size.X;
+         _game.ViewportHeight = size.Y;
+ 
+         BdvEngine.Gui.Tweens.Update((float)delta);   // tweens/timers (UI and gameplay) advance before game logic
+-        _game.Update(delta);
+-        _world.Scene.Update(delta);            // runs behaviors + components
++        BdvProf.BeginGame(); _game.Update(delta); BdvProf.EndGame();
++        BdvProf.Begin(BdvProf.UpdScene); _world.Scene.Update(delta); BdvProf.End(BdvProf.UpdScene);            // runs behaviors + components
+         // Controls run last so a camera that follows something (a first-person eye on a player the
+         // game just moved) renders this frame's position instead of trailing it by one frame.
+-        _world.Camera.UpdateControls(delta);
++        BdvProf.Begin(BdvProf.UpdCam); _world.Camera.UpdateControls(delta); BdvProf.End(BdvProf.UpdCam);
+     }
+ 
+     private void OnRender(double delta)
+     {
++        BdvProf.Begin(BdvProf.Ren);
+         GLStats.Reset();
+ 
+         _framesRendered++;
+@@ -279,6 +285,7 @@
+         if (EditorRender(delta, size, fb)) { FinishFrame(fb); return; }   // [editor] game → Viewport panel, then the editor UI
+         RenderWorld(_world.Camera, size, fb, hud: true);
+ 
++        BdvProf.Begin(BdvProf.RenImgui);
+         // ── ImGui overlay ──
+         var io = ImGui.GetIO();
+         io.DisplaySize = new Vector2(size.X, size.Y);
+@@ -302,8 +309,14 @@
+         if (_config.ShowStats) DrawStatsOverlay(size.X, size.Y, _editor?.Visible == true);
+         if (_hosted) DrawLiveOverlay(size.X, size.Y);   // live host: compile errors over the last good build
+         _imgui.Render();
++        BdvProf.End(BdvProf.RenImgui);
+         EditorAfterImGui();   // [editor] font atlas changes happen between frames
++        BdvProf.Begin(BdvProf.RenFinish);
+         FinishFrame(fb);
++        BdvProf.End(BdvProf.RenFinish);
++        BdvProf.GpuMark(3);
++        BdvProf.End(BdvProf.Ren);
++        BdvProf.RenderEnd();
+     }
+ 
+     /// <summary>The world's passes for one frame into the currently bound "screen" (<see cref="Gfx.DefaultFramebuffer"/>):
+@@ -319,7 +332,8 @@
+         _gl.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
+ 
+         // Rebake transforms AFTER all updates so mutations this frame render THIS frame.
+-        _world.Scene.RebakeMatrices();
++        BdvProf.GpuMark(0);
++        BdvProf.Begin(BdvProf.RenRebake); _world.Scene.RebakeMatrices(); BdvProf.End(BdvProf.RenRebake);
+         // (the editor's free camera, when it views the scene, replaces the world camera for rendering only)
+ 
+         // ── ONE render path for 2D and 3D. Ortho vs perspective is only the camera's projection,
+@@ -335,9 +349,14 @@
+         //     passes below stay in display space, so a HUD is never graded along with the world.
+         _gl.Enable(EnableCap.DepthTest);
+         _gl.DepthFunc(DepthFunction.Lequal);
+-        bool hdr = _postFx.Begin(_world.Environment, fb.X, fb.Y);
+-        _meshRenderer.Render(_world.Scene, cam, _world.Environment, size.X, size.Y);
++        BdvProf.Begin(BdvProf.RenPost); bool hdr = _postFx.Begin(_world.Environment, fb.X, fb.Y); BdvProf.End(BdvProf.RenPost);
++        BdvProf.Begin(BdvProf.RenMesh); _meshRenderer.Render(_world.Scene, cam, _world.Environment, size.X, size.Y); BdvProf.End(BdvProf.RenMesh);
++        BdvProf.GpuMark(1);
++        BdvProf.Begin(BdvProf.RenPost);
+         if (hdr) { _postFx.SceneProjection = proj; _postFx.SceneView = cam.ViewMatrix; _postFx.End(_world.Environment, fb.X, fb.Y); }
++        BdvProf.End(BdvProf.RenPost);
++        BdvProf.GpuMark(2);
++        BdvProf.Begin(BdvProf.RenImm);
+ 
+         // (2) Immediate-mode pass in the camera's projection — SpriteBatcher manages its own depth.
+         _gl.Disable(EnableCap.DepthTest);
+@@ -348,12 +367,15 @@
+         _game.Render(_defaultShader);
+         SpriteBatcher.Flush();
+         Draw.Flush(_defaultShader);
++        BdvProf.End(BdvProf.RenImm);
+ 
+         // (3) Screen-space overlay (always screen ortho) for HUD / UI.
++        BdvProf.BeginHud();
+         Draw.Projection = Matrix4x4.CreateOrthographicOffCenter(0, size.X, size.Y, 0, -100f, 100f);
+-        if (hud) _game.OnHud();
++        if (hud && !BdvProf.NoHud) _game.OnHud();
+         SpriteBatcher.Flush();
+         Draw.Flush(_defaultShader);            // lines/shapes drawn in OnHud, in the screen projection, this frame
++        BdvProf.EndHud();
+     }
+ 
+     /// <summary>End of frame: capture requests, the offscreen preview, counters.</summary>
+@@ -362,6 +384,7 @@
+         if (_offscreen) _gl.BindFramebuffer(Silk.NET.OpenGL.FramebufferTarget.Framebuffer, Gfx.DefaultFramebuffer);
+         _gl.Viewport(0, 0, (uint)fb.X, (uint)fb.Y);
+ 
++        if (BdvProf.ShotNow) { BdvProf.ShotNow = false; Screenshot.CapturePng(BdvProf.ShotPath!); }
+         if (Screenshot.PendingPath != null)
+         {
+             Screenshot.CaptureFullPpm(Screenshot.PendingPath);
+@@ -378,7 +401,7 @@
+         }
+         // An offscreen capture is drawn into a corner of the window (or into an FBO): show the whole picture
+         // scaled to fit the visible window instead, so a capture window doesn't look like a cropped game.
+-        if (_offscreen && !_hosted) PresentOffscreenPreview();   // the live host letterboxes itself
++        if (_offscreen && !_hosted && Environment.GetEnvironmentVariable("BDV_PROF_NOPREVIEW") != "1" && !BdvProf.Headless) PresentOffscreenPreview();   // the live host letterboxes itself
+ 
+         CurrentDrawCalls = GLStats.DrawCalls;
+     }
+@@ -457,7 +480,7 @@
+         _offFbW = Math.Max(1, (int)MathF.Round(want.X * dpr));
+         _offFbH = Math.Max(1, (int)MathF.Round(want.Y * dpr));
+         var fb0 = _window.FramebufferSize;
+-        if (!_hosted && fb0.X >= _offFbW && fb0.Y >= _offFbH)
++        if (!_hosted && fb0.X >= _offFbW && fb0.Y >= _offFbH && !BdvProf.Headless)
+         {
+             // The window's own framebuffer has room (a retina backing store): render into its lower-left
+             // _offFbW×_offFbH region. Everything that "returns to the screen" (post-fx composites bind 0)
+--- a/src/BdvEngine/Core/MeshRenderer.cs
++++ b/src/BdvEngine/Core/MeshRenderer.cs
+@@ -155,6 +155,7 @@
+     /// engine side of three.js <c>renderer.render(scene, camera)</c> into a render target.</summary>
+     internal void RenderRoot(SimObject root, SimObject? overlay, Camera cam, WorldEnvironment env, int vw, int vh)
+     {
++        BdvProf.Begin(BdvProf.RenCollect);
+         _frame++;
+         _threeAlpha = env.Transparency.ThreeAlpha || ForceThreeAlpha;
+         _threeOrderActive = false;
+@@ -250,15 +251,19 @@
+         bool threeOrder = env.Transparency.ThreeOrder;
+         if (threeOrder) BuildThreeLists(camFrustum, cam, vw, vh);
+ 
++        BdvProf.End(BdvProf.RenCollect);
++        BdvProf.Begin(BdvProf.RenShadow);
+         // ── shadow pass: render depth from the sun before anything shades ──
+         var shadowCfg = env.Shadows;
+-        bool shadows = shadowCfg.Enabled && (_queue.Count > 0 || _skinned.Count > 0 || _queueFlags.Count > 0 || _instComps.Count > 0);
++        bool shadows = !BdvProf.NoShadow && shadowCfg.Enabled && (_queue.Count > 0 || _skinned.Count > 0 || _queueFlags.Count > 0 || _instComps.Count > 0);
+         if (shadows)
+         {
+             _shadowMap ??= new ShadowMap(shadowCfg.Resolution);
+             _shadowMap.Resize(shadowCfg.Resolution);
+             RenderShadowPass(cam, env);
+         }
++        BdvProf.End(BdvProf.RenShadow);
++        BdvProf.Begin(BdvProf.RenDraw);
+ 
+         // In-shader output: Snapshot's Display mode, or PostFx.InShader on the main view (three.js without a
+         // composer). The latter also encodes the clear colour, as three converts its background colour.
+@@ -324,6 +329,7 @@
+         DrawBillboards(frame, cam);
+         if (overlay != null) DrawOverlay(overlay, cam, frame, vw, vh);
+         RestoreCullFace();
++        BdvProf.End(BdvProf.RenDraw);
+     }
+ 
+     private static float EncodeOut(float c, bool srgb, float gamma)
+--- a/src/BdvEngine/Gl/Shader.cs
++++ b/src/BdvEngine/Gl/Shader.cs
+@@ -20,6 +20,7 @@
+ 
+     public void Use()
+     {
++        if (BdvProf.On) BdvProf.CountUseProgram(_program);
+         _gl.UseProgram(_program);
+         Mesh.ActiveLayout = AttributeLayout;   // [attributes] meshes re-point custom attributes to this program's layout
+     }
+@@ -46,6 +47,14 @@
+ 
+     public int GetUniformLocation(string name)
+     {
++        int loc = Loc(name);
++        if (UCache && loc >= 0 && loc < _cv.Length) _cvOk[loc] = false;   // external caller may set it directly
++        return loc;
++    }
++
++    private int Loc(string name)
++    {
++        if (BdvProf.On) BdvProf.Uniforms++;
+         if (_uniforms.TryGetValue(name, out var loc)) return loc;
+         loc = _gl.GetUniformLocation(_program, name);
+         if (loc < 0 && LenientUniforms) { _uniforms[name] = -1; return -1; }
+@@ -55,16 +64,40 @@
+         return loc;
+     }
+ 
+-    public void SetUniform(string name, int v) => _gl.Uniform1(GetUniformLocation(name), v);
+-    public void SetUniform(string name, float v) => _gl.Uniform1(GetUniformLocation(name), v);
+-    public void SetUniform(string name, Vector2 v) => _gl.Uniform2(GetUniformLocation(name), v.X, v.Y);
+-    public void SetUniform(string name, Vector3 v) => _gl.Uniform3(GetUniformLocation(name), v.X, v.Y, v.Z);
+-    public void SetUniform(string name, Vector4 v) => _gl.Uniform4(GetUniformLocation(name), v.X, v.Y, v.Z, v.W);
++    // PERF EXPERIMENT (BDV_PROF_UCACHE=1): skip glUniform* when the program already holds the value.
++    internal static readonly bool UCache = Environment.GetEnvironmentVariable("BDV_PROF_UCACHE") == "1";
++    public static long USkipped;
++    private Vector4[] _cv = new Vector4[64];
++    private bool[] _cvOk = new bool[64];
++    private Matrix4x4[] _cm = new Matrix4x4[16];
++    private bool[] _cmOk = new bool[16];
++    private bool Same(int loc, Vector4 v)
++    {
++        if (loc < 0) return true;
++        if (loc >= _cv.Length) { Array.Resize(ref _cv, Math.Max(loc + 1, _cv.Length * 2)); Array.Resize(ref _cvOk, _cv.Length); }
++        if (_cvOk[loc] && _cv[loc] == v) { USkipped++; return true; }
++        _cv[loc] = v; _cvOk[loc] = true; return false;
++    }
++    private bool SameM(int loc, in Matrix4x4 m)
++    {
++        if (loc < 0) return true;
++        if (loc >= _cm.Length) { Array.Resize(ref _cm, Math.Max(loc + 1, _cm.Length * 2)); Array.Resize(ref _cmOk, _cm.Length); }
++        if (_cmOk[loc] && _cm[loc] == m) { USkipped++; return true; }
++        _cm[loc] = m; _cmOk[loc] = true; return false;
++    }
++
++    public void SetUniform(string name, int v) { int l = Loc(name); if (UCache && Same(l, new Vector4(BitConverter.Int32BitsToSingle(v), 0, 0, 1))) return; _gl.Uniform1(l, v); }
++    public void SetUniform(string name, float v) { int l = Loc(name); if (UCache && Same(l, new Vector4(v, 0, 0, 2))) return; _gl.Uniform1(l, v); }
++    public void SetUniform(string name, Vector2 v) { int l = Loc(name); if (UCache && Same(l, new Vector4(v.X, v.Y, 0, 3))) return; _gl.Uniform2(l, v.X, v.Y); }
++    public void SetUniform(string name, Vector3 v) { int l = Loc(name); if (UCache && Same(l, new Vector4(v.X, v.Y, v.Z, 4))) return; _gl.Uniform3(l, v.X, v.Y, v.Z); }
++    public void SetUniform(string name, Vector4 v) { int l = Loc(name); if (UCache && Same(l, v)) return; _gl.Uniform4(l, v.X, v.Y, v.Z, v.W); }
+     public unsafe void SetUniform(string name, Matrix4x4 m)
+     {
+         // System.Numerics row-vector matrices in row-major memory are byte-equivalent
+         // to GLSL column-vector matrices in column-major memory. No transpose needed.
+-        _gl.UniformMatrix4(GetUniformLocation(name), 1, false, (float*)&m);
++        int l = Loc(name);
++        if (UCache && SameM(l, m)) return;
++        _gl.UniformMatrix4(l, 1, false, (float*)&m);
+     }
+ 
+     /// <summary>Upload <paramref name="count"/> matrices into a <c>mat4 name[N]</c> array in one call
+@@ -73,7 +106,7 @@
+     {
+         if (count <= 0) return;
+         fixed (Matrix4x4* p = values)
+-            _gl.UniformMatrix4(GetUniformLocation(firstElementName), (uint)Math.Min(count, values.Length), false, (float*)p);
++            _gl.UniformMatrix4(Loc(firstElementName), (uint)Math.Min(count, values.Length), false, (float*)p);
+     }
+ 
+     protected void Load(string vertexSource, string fragmentSource)
+--- a/src/BdvEngine/Graphics/Texture.cs
++++ b/src/BdvEngine/Graphics/Texture.cs
+@@ -471,7 +471,7 @@
+         Bind();
+     }
+ 
+-    public void Bind() => _gl.BindTexture(_target, _handle);
++    public void Bind() { if (BdvProf.On) BdvProf.TexBinds++; _gl.BindTexture(_target, _handle); }
+     public void Unbind() => _gl.BindTexture(_target, 0);
+ 
+     public void Dispose()
+--- a/src/BdvEngine/Graphics/PostFx/PostProcess.cs
++++ b/src/BdvEngine/Graphics/PostFx/PostProcess.cs
+@@ -115,6 +115,7 @@
+ 
+         var cfg = env.PostFx;
+         var bloom = cfg.Bloom;
++        if (BdvProf.NoBloom) bloom.Enabled = false;
+ 
+         // Full-screen work never depth-tests and must not be culled by winding.
+         _gl.Disable(EnableCap.DepthTest);
+--- a/src/BdvEngine/Graphics/PostFx/PostFxSettings.cs
++++ b/src/BdvEngine/Graphics/PostFx/PostFxSettings.cs
+@@ -274,7 +274,7 @@
+     /// <summary>Pixel size and art-target size (including a 1-px margin on each side) for a framebuffer.</summary>
+     public (int pixelSize, int artW, int artH) Layout(int fbW, int fbH)
+     {
+-        int ps = PixelSize > 0 ? PixelSize : Math.Max(2, (int)MathF.Round(fbH / (float)Math.Max(1, ArtHeight)));
++        int ps = PixelSize > 0 ? PixelSize : Math.Max(2, (int)MathF.Round(fbH / (float)Math.Max(1, ArtHeight), BdvProf.RoundFix ? MidpointRounding.AwayFromZero : MidpointRounding.ToEven));
+         return (ps, (int)MathF.Ceiling(fbW / (float)ps) + 2, (int)MathF.Ceiling(fbH / (float)ps) + 2);
+     }
+ 
+--- a/src/Examples/Netherreign/Kernel/GameSession.cs
++++ b/src/Examples/Netherreign/Kernel/GameSession.cs
+@@ -130,7 +130,7 @@
+ 
+     protected virtual void StartPlaying()
+     {
+-        Mode = "playing";
++        Mode = "playing"; BdvEngine.BdvProf.Ready("netherreign playing");
+         Emit(new GameEvent { Type = "notify", Text = "Welcome, Overlord. Right-click a villager to see what you can do to them.", Tone = "info" });
+     }
+ 
+--- a/src/Examples/Netherreign/Game/NetherApp.cs
++++ b/src/Examples/Netherreign/Game/NetherApp.cs
+@@ -394,6 +394,7 @@
+         AudioMs = System.Diagnostics.Stopwatch.GetElapsedTime(ta).TotalMilliseconds;
+         Look.FrameCamera(_scene, Cam.Focus.X, Cam.Focus.Y, Cam.Zoom);
+         FrameMs = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
++        BdvEngine.BdvProf.Acc("sim", SimMs); BdvEngine.BdvProf.Acc("views", ViewsMs); BdvEngine.BdvProf.Acc("vfx", VfxMs); BdvEngine.BdvProf.Acc("hud.update", HudMs); BdvEngine.BdvProf.Acc("audio", AudioMs); BdvEngine.BdvProf.Acc("app.frame", FrameMs);
+     }
+ 
+     private void UpdatePreview()
+--- a/src/Examples/Netherreign/Game/NetherreignGame.cs
++++ b/src/Examples/Netherreign/Game/NetherreignGame.cs
+@@ -155,7 +155,7 @@
+         long a0 = GC.GetAllocatedBytesForCurrentThread();
+         App.Hud?.Render();
+         Menus.Render();
+-        HudRenderMs = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
++        HudRenderMs = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; BdvEngine.BdvProf.Acc("hud.render", HudRenderMs);
+         AllocHudRender = GC.GetAllocatedBytesForCurrentThread() - a0;
+         _test?.Hud();
+     }
+--- a/src/Examples/NovaRoma/Game/GameApp.cs
++++ b/src/Examples/NovaRoma/Game/GameApp.cs
+@@ -534,7 +534,7 @@
+         _autosaveDay = state.Day;
+         Ui.SetLoading(1, "Ready");
+         yield return 0;
+-        Mode = "playing";
++        Mode = "playing"; BdvEngine.BdvProf.Ready("novaroma playing");
+         Ui.ShowScreen("game");
+         if (State.PlayTime < 1)
+         {
+@@ -1282,27 +1282,27 @@
+             bool paused = Ui.Panel is "pause" or "settings" or "saves" or "map";
+             float dt = paused ? 0 : raw;
+             if (_hitStopT > 0) { _hitStopT -= raw; dt *= 0.08f; }
+-            if (dt > 0 && Mode != "loading") Update(dt);
++            { long _t = BdvEngine.BdvProf.T(); if (dt > 0 && Mode != "loading") Update(dt); BdvEngine.BdvProf.AccSince("sim", _t); }
+             if (Mode is "playing" or "dead" or "victory" && Player != null)
+             {
+-                UpdateCamera(raw);
+-                Render(raw);
+-                Ui.SetHud(Views.Hud());
+-                UpdateLabels();
++                long _t = BdvEngine.BdvProf.T(); UpdateCamera(raw); BdvEngine.BdvProf.AccSince("cam", _t);
++                _t = BdvEngine.BdvProf.T(); Render(raw); BdvEngine.BdvProf.AccSince("render.cpu", _t);
++                _t = BdvEngine.BdvProf.T(); Ui.SetHud(Views.Hud()); UpdateLabels(); BdvEngine.BdvProf.AccSince("hud.set+labels", _t);
+                 _panelT -= raw;
+                 if (PanelsDirty && _panelT <= 0) { PanelsDirty = false; _panelT = 0.2f; RefreshPanel(); }
+             }
+         }
+-        Ui.Update(World, raw);
+-        _overlay.Update(World, raw);
++        { long _t = BdvEngine.BdvProf.T(); Ui.Update(World, raw); _overlay.Update(World, raw); BdvEngine.BdvProf.AccSince("ui.update", _t); }
+         Input.EndFrame();
+     }
+ 
+     /// <summary>Screen-space pass (engine OnHud).</summary>
+     public void Hud()
+     {
++        long _t = BdvEngine.BdvProf.T();
+         Ui.Render(World);
+         _overlay.Render(World);
++        BdvEngine.BdvProf.AccSince("hud.render", _t);
+     }
+ 
+     private void HandleHotkeys()
+--- a/src/Examples/DarkerBelow/Game/GameApp.cs
++++ b/src/Examples/DarkerBelow/Game/GameApp.cs
+@@ -121,14 +121,15 @@
+         float dt = MathF.Min(0.05f, rawDt);
+         Input.Poll(Ui.IsTyping());
+         _time += dt;
+-        Ui.Update(World, dt);
++        { long _t = BdvEngine.BdvProf.T(); Ui.Update(World, dt); BdvEngine.BdvProf.AccSince("ui.update", _t); }
+         if (State == "loading" && _building != null) StepBuild();
+         if (State == "raid" && RaidInst != null)
+         {
+             // Gameplay owns the controls whenever no menu/inventory wants the mouse.
+             Input.Active = !Ui.WantsPointer() && !RaidInst.Ended && (Input.PointerLocked || Input.Fallback);
+             var raid = RaidInst;
+-            raid.Update(dt);
++            if (BdvEngine.BdvProf.God && raid.Player != null) raid.Player.Hp = raid.Player.MaxHp;
++            { long _t = BdvEngine.BdvProf.T(); raid.Update(dt); BdvEngine.BdvProf.AccSince("sim", _t); }
+             // The raid may have ended (and been disposed) during its update.
+             bool showLock = RaidInst != null && !Input.Locked && !Ui.WantsPointer() && !RaidInst.Ended;
+             _lockBox.Visible = showLock;
+@@ -142,7 +143,7 @@
+         }
+         Audio.Update(dt);
+         if (Input.PressedRaw("F3")) TogglePerf();
+-        Engine.Render(dt, _time);
++        { long _t = BdvEngine.BdvProf.T(); Engine.Render(dt, _time); BdvEngine.BdvProf.AccSince("render.cpu", _t); }
+         if (_perfBox != null) UpdatePerf(rawDt);
+         _overlay.Update(World, dt);
+         Input.EndFrame();
+@@ -151,8 +152,10 @@
+     /// <summary>Screen-space pass (engine OnHud).</summary>
+     public void Hud()
+     {
++        long _t = BdvEngine.BdvProf.T();
+         Ui.Render(World);
+         _overlay.Render(World);
++        BdvEngine.BdvProf.AccSince("hud.render", _t);
+     }
+ 
+     private void TogglePerf()
+@@ -270,7 +273,7 @@
+         _building = null; _buildingRaid = null;
+         RaidInst = raid;
+         Ui.HideLoading();
+-        State = "raid";
++        State = "raid"; BdvEngine.BdvProf.Ready("darkerbelow raid");
+         Save();
+         if (_opts.Headless) Input.RequestLock();
+     }
+--- a/src/Examples/DarkerBelow/Game/Raid.cs
++++ b/src/Examples/DarkerBelow/Game/Raid.cs
+@@ -1230,7 +1230,7 @@
+             if (HeartbeatT <= 0) { HeartbeatT = 0.9f; Audio.Play("heartbeat", new PlayOpts { Volume = 0.7f }); }
+         }
+         // HUD
+-        UpdateHud(outside);
++        { long _t = BdvEngine.BdvProf.T(); UpdateHud(outside); BdvEngine.BdvProf.AccSince("hud.update", _t); }
+         // End sequence
+         if (EndTimer >= 0)
+         {
+--- a/src/Examples/DarkerBelow/Game/GameEngine.cs
++++ b/src/Examples/DarkerBelow/Game/GameEngine.cs
+@@ -80,7 +80,7 @@
+     public GameEngine(World world)
+     {
+         World = world;
+-        Lights = new LightPool(world);
++        Lights = new LightPool(world, int.TryParse(Environment.GetEnvironmentVariable("BDV_PROF_LIGHTS"), out var _pl) ? _pl : LightPool.DefaultCount);
+         var env = world.Environment;
+         env.Sun.Color = Vector3.Zero;
+         env.Shadows.Enabled = false;

@@ -10,59 +10,89 @@ explains *why*.
 
 ```
 src/
-  BdvEngine/                         # the engine library
-    Engine.cs                        # 2D engine entry point
-    Engine3D.cs                      # 3D engine entry point
-    Game.cs / Game3D                 # base classes consumers extend
-    Time.cs                          # global Time.Total / Time.Delta clock
-    Graphics/                        # SpriteBatcher (Ground/Object/UIBack/UI), TileMap, Sprite,
-                                     #   AnimatedSprite, Material, Texture (UploadRgba/CreateBlank)
-    Gl/                              # GL helpers, Shader, GLStats, Gfx (FramebufferW/H, WindowW/H)
-    World/                           # Scene, SimObject, Transform
-    Components/                      # Sprite/AnimatedSprite/Collision/Camera components
-    Behaviors/                       # RigidBody, RayCast, Stateful animation, KeyboardMovement,
-                                     #   Wander, Rotation, Pulse
-    Animation/                       # Anim.Pulse / PingPong / Ramp / SinWave / Ease.*
-    Input/                           # InputManager (Silk-wrapped); engine-owned Key enum
-    UI/                              # ImGui-flavored static helpers (legacy; fallback only)
-    Gui/                             # Element, Root, Context, Panel, Label, LiveLabel, Image,
-                                     #   Button, Slider, Arrow, Checkbox, Scissor, IElementBehavior,
-                                     #   PulseOnHoverBehavior
-    Text/                            # Font (TTF baking via stb_truetype), FontManager,
-                                     #   TextRenderer (Draw + DrawScreen), TextAnim
-    Audio/                           # AudioManager, AudioHandle, WavDecoder (OpenAL)
-    Save/                            # SaveManager (filesystem JSON)
-    Com/                             # Message, MessageBus
-    Assets/                          # AssetManager, Registrations
-    Utils/                           # Noise, SeededRng
-
-  Examples/                          # standalone consumer programs
-    MyGame/                          # animated duck + particles + custom shader + parent/child rotation
-    My3DGame/                        # orbit cubes + Phong lighting (still uses ImGui — no 2D overlay yet)
-    CollisionGame/                   # rigid body collisions + raycast
-    StressGame/                      # 5000 particles + sliders
-    TerrainGame/                     # 1024×1024 procedural world (the big one)
-    HexStrategyGame/                 # 128×128 hex world + biomes + civs + Gui demo
+  BdvEngine.Core/          # no window, no GPU: what a dedicated server or a game's *.Sim library may use
+                           #   Core/ (Time) World/ (SimObject scene graph) Components/ Behaviors/ Physics3D/ Cloth/
+                           #   Wind/ Ocean/ Terrain/ Navigation/ AI/ Net/ Server/ Project/ Assets/ Utils/
+  BdvEngine/               # the engine: window, GPU (WebGPU by default, OpenGL fallback), input, audio, UI
+    Core/Engine.cs           # Engine, Game (the classic entry point), EngineConfig
+    Framework/               # the game framework: BdvGame.Run, GameConfig, GameScene, SceneManager, Add.*, Load.*,
+                             #   Cameras, Events, Timers, Tweens, Input, Sound, Ui; FrameworkSelfTest
+    Gl/ Graphics/ 3d/ Geometry/ Animation/ Prefabs/   # rendering: sprites, meshes, materials, post-fx, skinning
+    Input/ Audio/ Gui/ Text/ UI/ Save/ Com/ Project/ Dev/ ...
+  BdvEngine.WebCompat/     # opt-in plugin, the web platform on the engine: Dom (HTML/CSS), Three (the three.js API),
+                           #   WebAudio, Web/Js/Npm, Terminal, Wasm; Framework/ adds UseDom / UseThree to GameScene
+  BdvEngine.Editor/        # opt-in plugin: the docked Godot-style editor (F1)
+  Examples/                # games and demos, each its own csproj; HelloScenes is the framework tour
 ```
+
+References run one way: `BdvEngine.Core` ← `BdvEngine` ← `BdvEngine.WebCompat` ← `BdvEngine.Editor`. A game references
+`BdvEngine`, and a plugin only if it uses it (`EngineConfig.Editor` / `GameConfig.Editor` host the editor when its
+assembly is there).
+
+---
+
+## Making a game: `BdvGame.Run` + `GameScene`
+
+```csharp
+BdvGame.Run(new GameConfig { Title = "My game", StartScene = typeof(TitleScene) });
+
+public sealed class TitleScene : GameScene
+{
+    public override void Preload() => Load.Image("logo", "textures/logo.png");
+
+    public override void Create()
+    {
+        Cameras.Main.Use2D().CenterOn(800, 450);
+        Add.Sprite("logo").At(700, 400, 0);
+    }
+
+    public override void Update(float dt)
+    {
+        if (Input.WasPressed(Key.Enter))
+            Scenes.Start<PlayScene>(new Level(1));
+    }
+}
+```
+
+- Lifecycle: `Init(data)` → `Preload` → `Create`, then every frame `Update(dt)` (and `FixedUpdate`), `Render2D`
+  (2D cameras: after the scene's sprites) and `RenderHud`; `Shutdown` when it stops. `OnPause/OnResume`,
+  `OnSleep/OnWake(data)`, `OnResize`.
+- Several scenes run at once, bottom to top: `Scenes.Launch<HudScene>()` for an overlay, `Scenes.Switch<T>(data)`
+  to put this one to sleep, `Scenes.Start<T>(data)` to replace it. `Scenes` acts for the scene that owns it wherever
+  its code runs (a click handler too). Stopping a scene frees everything it `Add`ed, its timers, tweens, listeners
+  and UI.
+- `GameConfig`: title, size, start scene and data, stats overlay, `--shot` frame, editor, `AutoLoad`. Command-line
+  `--size WxH`, `--shot x.png`, `--frames N`, `--nostats` and `--selftest framework` work in every game started by
+  `BdvGame.Run`.
+- Porting a `Game` subclass (see Netherreign, NovaRoma, DarkerBelow, MyGame): `Init` → `Create` (command-line args
+  through `GameConfig.StartData` → `Init(data)`), `Update(double)` → `Update(float)` (`Time.Delta` is the exact
+  double), `Render(shader)` → `Render2D`, `OnHud` → `RenderHud`, `OnShutdown` → `Shutdown`, `Camera` →
+  `World.Camera` or `Cameras.Main`. A code-first game that calls `Load()` on what it adds sets
+  `GameConfig.AutoLoad = false` to keep its load timing. Tools that looked for the game through
+  `EditorShell.Current.Game` look in `BdvGame.Scenes.Running` instead.
 
 ---
 
 ## Hard rules / conventions
 
-- **Examples are library consumers**, not CLI subcommands. Each example is its
-  own `csproj` with `Program.cs` that constructs an `Engine`/`Engine3D` and
-  passes a `Game`/`Game3D` subclass.
+- **Examples are library consumers**, not CLI subcommands. Each example is its own `csproj` whose `Program.cs` calls
+  `BdvGame.Run` (older examples still construct an `Engine` with a `Game` subclass).
 - **No `Silk.NET.*` outside the engine.** Examples must never import any Silk
   namespace. The engine wraps what it surfaces — `BdvEngine.Key` mirrors Silk's
   `Key` (same numeric values for identity-cast at the boundary), `MouseContext`
   wraps mouse state, `InputManager` wraps the input loop. All GPU plumbing lives
   behind engine APIs (Sprite, TileMap, SpriteBatcher, Draw, TextRenderer, Gui).
+  Known exceptions: the raw-GL VFX/terrain files and OpenAL audio calls of the
+  Netherreign, NovaRoma and DarkerBelow ports (see CLAUDE.md §5).
 - **ImGui is engine-internal, kept as fallback.** The stats overlay and 3D-only
   examples still use it. Examples on the 2D engine use `BdvEngine.Gui`.
 - **Don't pause to ask permission once direction is clear.** Plow through the
   whole task; mid-task confirmations are noise.
 
 ---
+
+The sections below are older working notes on individual subsystems; their paths are under `src/BdvEngine/` (or
+`src/BdvEngine.Core/` for the world, components and behaviours).
 
 ## Engine lifecycle (2D)
 
@@ -618,6 +648,14 @@ launch configs in `.vscode/launch.json` cover all of them.
 - **`SpriteLayer.UIBack` is reserved for UI backgrounds.** Don't push gameplay
   sprites into it expecting Y-sort behavior — it's insertion-order per-texture
   like Ground/UI, not sorted like Object.
+- **`NavMesh.FindFunnelPath` over grid rectangles (2026-12-12, MALLEUS accuse).**
+  It costs the corridor from each polygon's entry point (`SearchCorridorFrom`)
+  and narrows portals by `inset`, but over long thin rectangles the A* can
+  still pick a way round, and the funnel's straight stretches are not checked
+  against the grid (measured in MALLEUS: 7–30 village ways per scene crossed a
+  blocked cell, one 39 m straight across a ring of benches). Callers that own
+  an occupancy grid should test each stretch (MALLEUS `FineGrid.FineCore` does,
+  and falls back to its cell search).
 
 ---
 

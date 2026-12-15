@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // Shadow gate. Static casters, a skinned caster, and a ground plane to receive them.
 //
 //   dotnet run sketches/shadow_test.cs -- --shot /tmp/shadow_on.png  --frames 40

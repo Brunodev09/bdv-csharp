@@ -69,7 +69,7 @@ static int DarkerPixels(GateImage a, GateImage b)
 
 static (string Png, string Blend, string Cutoff, string Casts) Run(string name, params string[] extra)
 {
-    string png = $"/tmp/cutgate_{name}.png";
+    string png = Gate.TempFile($"cutgate_{name}.png");
     var args = new List<string> { "--shot", png, "--frames", "40" };
     args.AddRange(extra);
     string output = Gate.RunSketch("sketches/cutout_test.cs", args.ToArray());

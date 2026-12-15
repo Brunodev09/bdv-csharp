@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A standard BdvEngine project (engine AGENTS.md "Making a game"). -->
+  <ItemGroup>
+    <ProjectReference Include="__ENGINE__" />
+    <!-- the opt-in editor (F1, the editor command) and, through it, the web plugin (DOM, three.js, Web Audio) -->
+    <ProjectReference Include="__EDITOR__" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>__NS__</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- data files are read in place from the project folder (res://), never copied to bin -->
+    <None Remove="assets\**;scenes\**;resources\**" />
+    <Compile Remove="assets\**" />
+  </ItemGroup>
+
+</Project>

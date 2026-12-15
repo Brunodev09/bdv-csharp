@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- size 800x900 -->
+<html><head><style>
+body { margin: 0; font: 13px Arial; color: #222; }
+.g { display: grid; grid-template-columns: 220px 160px; gap: 4px; margin: 6px; background: #eef; }
+.gs { display: grid; grid-template-columns: 1fr; width: 200px; margin: 6px; justify-items: start; background: #efe; }
+.f { display: flex; flex-direction: column; width: 180px; margin: 6px; background: #fee; }
+.row { display: flex; gap: 10px; align-items: flex-start; }
+input, select, textarea, button { font: 13px Arial; }
+.pic { display: block; margin: 4px; }
+.bb { box-sizing: border-box; border: 1px solid #c00; }
+.pad { padding: 5px; border: 2px solid #00c; }
+.vg { display: grid; grid-template-columns: 1fr 120px; gap: 8px; width: 500px; margin: 6px; background: #ffd; }
+.vg img { width: 100%; height: auto; display: block; }
+.mq { width: 300px; overflow: hidden; white-space: nowrap; margin: 6px; background: #ddf; }
+.mq span { display: inline-block; padding-left: 100%; }
+.mq2 { width: 300px; margin: 6px; }
+.mq2 span { display: inline-block; padding: 0 10% 0 50px; background: #fdd; white-space: nowrap; }
+.ctr { width: 120px; text-align: center; white-space: nowrap; margin: 6px 60px; border: 1px solid #999; }
+.just { width: 260px; text-align: justify; margin: 6px; font: 14px Georgia; }
+.sz input, .sz textarea { display: block; border: 0; padding: 0; margin: 0 0 2px; }
+</style></head><body>
+<div class="row">
+<div class="g" id="g1">
+  <input id="g_t"><select id="g_s"><option>one</option><option>longer option</option></select>
+  <textarea id="g_ta" rows="2"></textarea><input id="g_cb" type="checkbox">
+  <button id="g_b">btn</button><input id="g_n" type="number">
+  <input id="g_sb" type="submit" value="Send"><input id="g_r" type="range">
+</div>
+<div>
+<div class="gs" id="gs"><input id="gs_t"><select id="gs_s"><option>one</option></select><textarea id="gs_ta" rows="1"></textarea></div>
+<div class="f" id="fx"><input id="fx_t"><select id="fx_s"><option>one</option></select><textarea id="fx_ta" rows="1"></textarea><input id="fx_cb" type="checkbox"></div>
+</div>
+</div>
+<div class="row">
+<img id="im1" class="pic bb" width="300" height="100" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='20'%3E%3Crect width='60' height='20' fill='%2388c'/%3E%3C/svg%3E">
+<img id="im2" class="pic pad" width="120" height="40" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='20'%3E%3Crect width='60' height='20' fill='%23c88'/%3E%3C/svg%3E">
+<img id="im3" class="pic" width="90" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='20'%3E%3Crect width='60' height='20' fill='%238c8'/%3E%3C/svg%3E">
+<img id="im4" class="pic" width="50%" height="30" style="max-width:200px" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='20'%3E%3Crect width='60' height='20' fill='%23cc8'/%3E%3C/svg%3E">
+</div>
+<div class="vg" id="vg"><div id="vg_a"><img id="vg_img" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='200'%3E%3Crect width='640' height='200' fill='%23a6c'/%3E%3C/svg%3E"></div><div id="vg_b">side</div></div>
+<div class="mq" id="mq"><span id="mq_s">THE CANDLE IS LIT — a long marquee line of text that scrolls</span></div>
+<div class="mq2" id="mq2"><span id="mq2_s">percent padding inline-block</span></div>
+<div class="ctr" id="ctr"><span id="ctr_s">Dee (neighbor) 555-0177</span></div>
+<button id="ctr_b" style="width:70px;margin-left:60px;white-space:nowrap"><span id="ctr_bs">Dee (neighbor) 555-0177</span></button>
+<p class="just" id="just"><span id="j1">Justified text spreads</span> its words so that <b id="j2">every line</b> but the last one touches both edges of the box, and a&nbsp;no-break space stretches too.<br>A forced break ends a line that stays at the start.</p>
+<div class="sz row">
+<div><input id="sz_a" size="10" style="font: 16px Arial"><input id="sz_g" size="10" style="font: 16px Georgia"><input id="sz_m" size="10" style="font: 16px Menlo"><input id="sz_h" size="10" style="font: 16px Helvetica"><input id="sz_v" size="10" style="font: 16px Verdana"><input id="sz_c13" size="7" style="font: 13px 'Courier New'"></div>
+<div><input id="sz_def"><input id="sz_n" type="number" style="font: 16px Arial"><input id="sz_n2" type="number" min="0" max="99" style="font: 16px Arial"><input id="sz_n3" type="number" min="-50" max="50" step="0.5" style="font: 16px Arial"></div>
+<div><textarea id="sz_ta" cols="10" rows="2" style="font: 16px Arial"></textarea><textarea id="sz_ta2" cols="20" rows="2" style="font: 13px Menlo"></textarea><textarea id="sz_ta3" cols="10" rows="2" style="font: 16px Georgia; overflow: hidden"></textarea><textarea id="sz_tad"></textarea></div>
+</div>
+</body></html>

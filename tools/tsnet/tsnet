@@ -1,0 +1,4 @@
+#!/bin/sh
+# tsnet — TypeScript → C# for BdvEngine.  tools/tsnet/tsnet build <project> --out <dir> [--namespace X]
+DIR="$(cd "$(dirname "$0")" && pwd)"
+exec node "$DIR/src/cli.ts" "$@"

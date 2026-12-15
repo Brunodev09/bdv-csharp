@@ -35,13 +35,28 @@ public struct TextAnim
     public static TextAnim None => default;
 
     public static TextAnim Wave(float amplitude = 6f, float speed = 6f, float stagger = 0.08f)
-        => new() { WaveAmplitude = amplitude, WaveSpeed = speed, Stagger = stagger };
+        => new()
+        {
+            WaveAmplitude = amplitude,
+            WaveSpeed = speed,
+            Stagger = stagger
+        };
 
     public static TextAnim Pop(float amount = 0.25f, float speed = 8f, float stagger = 0.06f)
-        => new() { PopAmount = amount, PopSpeed = speed, Stagger = stagger };
+        => new()
+        {
+            PopAmount = amount,
+            PopSpeed = speed,
+            Stagger = stagger
+        };
 
     public static TextAnim Shaky(float pixels = 2f) => new() { Shake = pixels };
 
     public static TextAnim RainbowText(float speed = 3f, float stagger = 0.15f)
-        => new() { Rainbow = true, RainbowSpeed = speed, Stagger = stagger };
+        => new()
+        {
+            Rainbow = true,
+            RainbowSpeed = speed,
+            Stagger = stagger
+        };
 }

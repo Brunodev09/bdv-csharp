@@ -1,0 +1,20 @@
+<Project>
+  <!--
+    (2026-11-27) Every project's incremental build watches the engine's own project files.
+
+    An app's <app>.deps.json (the list of assemblies the .NET host may load) is regenerated only when the SDK's
+    GenerateBuildDependencyFile target sees one of its inputs change: the assets file, its cache, or $(MSBuildAllProjects).
+    The engine projects were none of these. So when BdvEngine.Core gained a plain DLL reference (JoltPhysicsSharp, a
+    HintPath <Reference>: no package flows to the app), apps built before that kept their old deps.json:
+      - tools/Live: every hosted run crashed loading Jolt;
+      - MALLEUS: Malleus.deps.json was dated 2026-11-18, so any physics code path threw FileNotFoundException.
+    The DLL sat next to the exe, but the host never loads assemblies that its deps.json doesn't list.
+
+    Adding the engine .csproj files here means that changing an engine project rebuilds what depends on it, deps.json
+    included. An engine .csproj changes rarely, so the extra rebuild is cheap.
+    (2026-12-14: the opt-in plugins BdvEngine.WebCompat and BdvEngine.Editor are engine projects too.)
+  -->
+  <PropertyGroup>
+    <MSBuildAllProjects>$(MSBuildAllProjects);$(MSBuildThisFileDirectory)src/BdvEngine.Core/BdvEngine.Core.csproj;$(MSBuildThisFileDirectory)src/BdvEngine/BdvEngine.csproj;$(MSBuildThisFileDirectory)src/BdvEngine.Steam/BdvEngine.Steam.csproj;$(MSBuildThisFileDirectory)src/BdvEngine.WebCompat/BdvEngine.WebCompat.csproj;$(MSBuildThisFileDirectory)src/BdvEngine.Editor/BdvEngine.Editor.csproj</MSBuildAllProjects>
+  </PropertyGroup>
+</Project>

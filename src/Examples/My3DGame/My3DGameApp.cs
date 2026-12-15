@@ -3,44 +3,43 @@ using BdvEngine;
 
 namespace My3DGameApp;
 
-public sealed class My3DGame : Game3D
+/// <summary>
+/// Migrated onto the unified engine (Q2 clean-cut): no more Game3D / Engine3D / hand-pumped Scene /
+/// Render override. Objects are authored through the fluent World.Add(...) API; the engine owns the
+/// loop and renders the scene. Same parent → child → grandchild hierarchy with Phong lighting.
+/// </summary>
+public sealed class My3DGame : Game
 {
-    private readonly Scene _scene = new();
+    private ObjectHandle _cube = null!;
+    private SimObject _child = null!;
+    private SimObject _grand = null!;
     private double _elapsed;
+    private int _frame;
 
     public override void Init()
     {
         MaterialManager.Register(new Material("crate", "textures/block.png", Color.White));
         MaterialManager.Register(new Material("white", "textures/block.png", new Color(200, 200, 220, 255)));
 
-        var cube = new SimObject(1, "cube");
-        cube.Transform.Position = new Vector3(0, 0.5f, 0);
-        cube.AddComponent(new MeshComponent(Mesh.Cube(), "crate"));
-        _scene.AddObject(cube);
+        Camera.Perspective(fovDegrees: 45f);   // perspective is a mode on the one Camera now
 
-        var child = new SimObject(2, "child");
-        child.Transform.Position = new Vector3(2, 0, 0);
-        child.Transform.Scale = new Vector3(0.4f);
-        child.AddComponent(new MeshComponent(Mesh.Cube(), "crate"));
-        cube.AddChild(child);
+        // Cube → child → grandchild. Top-level via the fluent API; nested nodes via AddChild.
+        _cube = World.Add(Primitives.Cube()).At(0, 0.5f, 0).Material("crate");
 
-        var grand = new SimObject(5, "grandchild");
-        grand.Transform.Position = new Vector3(1.5f, 0, 0);
-        grand.Transform.Scale = new Vector3(0.5f);
-        grand.AddComponent(new MeshComponent(Mesh.Sphere(12, 8), "white"));
-        child.AddChild(grand);
+        _child = new SimObject(2, "child");
+        _child.Transform.Position = new Vector3(2, 0, 0);
+        _child.Transform.Scale = new Vector3(0.4f);
+        _child.AddComponent(new MeshComponent(Mesh.Cube(), "crate"));
+        _cube.Object.AddChild(_child);
 
-        var sphere = new SimObject(3, "sphere");
-        sphere.Transform.Position = new Vector3(-2, 0.5f, 0);
-        sphere.AddComponent(new MeshComponent(Mesh.Sphere(24, 16), "white"));
-        _scene.AddObject(sphere);
+        _grand = new SimObject(5, "grandchild");
+        _grand.Transform.Position = new Vector3(1.5f, 0, 0);
+        _grand.Transform.Scale = new Vector3(0.5f);
+        _grand.AddComponent(new MeshComponent(Mesh.Sphere(12, 8), "white"));
+        _child.AddChild(_grand);
 
-        var ground = new SimObject(4, "ground");
-        ground.Transform.Scale = new Vector3(10, 1, 10);
-        ground.AddComponent(new MeshComponent(Mesh.Plane(1), "white"));
-        _scene.AddObject(ground);
-
-        _scene.Load();
+        World.Add(Primitives.Sphere(24, 16)).At(-2, 0.5f, 0).Material("white");
+        World.Add(Primitives.Plane(1)).At(0, 0, 0).Scale(10, 1, 10).Material("white");
 
         var panel = UI.Panel(UIAnchor.TopLeft);
         UI.Heading(panel, "BdvEngine 3D");
@@ -50,26 +49,23 @@ public sealed class My3DGame : Game3D
     public override void Update(double deltaTime)
     {
         _elapsed += deltaTime;
-        _scene.Update(deltaTime);
 
-        var cube = _scene.GetObjectByName("cube");
-        if (cube != null) cube.Transform.Rotation = new Vector3(0, (float)(_elapsed * 0.8), 0);
-
-        var child = _scene.GetObjectByName("child");
-        if (child != null) child.Transform.Rotation = new Vector3(0, (float)(_elapsed * 3), 0);
-
-        var grand = _scene.GetObjectByName("grandchild");
-        if (grand != null) grand.Transform.Rotation = new Vector3((float)(_elapsed * 2), 0, 0);
+        // Rotate via retained refs (no more per-frame GetObjectByName). The engine rebakes
+        // matrices before drawing, so these mutations are not one frame stale.
+        _cube.Object.Transform.Rotation = new Vector3(0, (float)(_elapsed * 0.8), 0);
+        _child.Transform.Rotation = new Vector3(0, (float)(_elapsed * 3), 0);
+        _grand.Transform.Rotation = new Vector3((float)(_elapsed * 2), 0, 0);
 
         float a = (float)(_elapsed * 0.3);
         Camera.Position = new Vector3(MathF.Cos(a) * 6f, 3f, MathF.Sin(a) * 6f);
-        Camera.Target = new Vector3(0, 0.5f, 0);
-    }
+        Camera.LookAt(new Vector3(0, 0.5f, 0));
 
-    private int _frame;
-    public override void Render(Shader shader)
-    {
-        _scene.Render(shader);
-        if (++_frame == 120) Screenshot.PendingPath = "/tmp/my3dgame.ppm";
+        // Headless verify hook: UNIFIED_SHOT=<path.ppm> captures a frame then exits.
+        if (System.Environment.GetEnvironmentVariable("UNIFIED_SHOT") is { } shot)
+        {
+            _frame++;
+            if (_frame == 60) Screenshot.PendingPath = shot;
+            else if (_frame == 75) System.Environment.Exit(0);
+        }
     }
 }

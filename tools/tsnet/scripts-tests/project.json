@@ -1,0 +1,14 @@
+{
+  "name": "ScriptTests",
+  "version": "0.1.0",
+  "mainScene": "res://scenes/main.scene.json",
+  "window": { "title": "tsnet script tests", "width": 640, "height": 360 },
+  "physics": { "tickRate": 60, "layers": ["world"] },
+  "autoload": [
+    { "name": "Runner", "script": "TestRunner" }
+  ],
+  "input": {
+    "go": ["Space"]
+  },
+  "scripts": { "project": "ScriptTests.csproj" }
+}

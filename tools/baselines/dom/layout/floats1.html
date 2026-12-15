@@ -1,0 +1,20 @@
+<!doctype html><!-- size 900x900 --><html><head><style>
+html { background: #fff } body { margin: 8px; font: 14px Arial; color: #111; line-height: 1.4 }
+.box { width: 340px; border: 1px solid #bbb; margin-bottom: 10px; overflow: hidden }
+.drop::first-letter { float: left; margin: 4px 6px 0 0; font: 44px/0.85 Georgia, serif; color: #a03 }
+.av { width: 28px; height: 28px; float: left; margin: 2px 10px 0 0; background: #8a6 }
+.file { float: left; margin: 2px 20px 5px 0; width: 80px; height: 60px; background: #69c }
+.r { float: right; color: #888 }
+</style></head><body>
+<div class="box" id="a"><p id="a1" class="drop" style="margin:0">Once upon a midnight dreary, while I pondered, weak and weary, over many a quaint and curious volume of forgotten lore.</p></div>
+<div class="box" id="b"><blockquote id="b1" style="margin:6px"><img id="b2" class="av" alt="">A short quote.</blockquote><p id="b3" style="margin:4px 6px">The next paragraph wraps around the avatar that overflows the quote above it, for a while.</p></div>
+<div class="box" id="c"><div id="c1" class="file"></div><div id="c2"><b id="c3">Anonymous</b> No.4471090 <span class="r" id="c4">[Reply]</span></div><blockquote id="c5" style="margin:4px 0">post text beside the file, long enough to run on for a couple of lines here and there</blockquote><div id="c6" style="clear:both">cleared footer</div></div>
+<div class="box" id="d"><h3 id="d1" style="margin:4px">Title <span class="r" id="d2">lock</span></h3><div id="d3">body text</div></div>
+<div class="box" id="e"><div id="e1" class="av" style="height:60px"></div><div id="e2" style="overflow:hidden; background:#eee">a block formatting context root sits beside the float and does not wrap under it at all</div></div>
+<div class="box" id="f" style="text-align:center"><span id="f1" class="av"></span>centred lines beside a float, enough words to wrap onto more lines for sure</div>
+<div class="box" id="g" style="text-align:justify"><span id="g1" class="r" style="width:60px;height:40px;background:#c96"></span>justified text with a right float in it that should wrap around the floated box nicely ok</div>
+<div style="display:inline-block; border:1px solid #c00; vertical-align:top" id="h"><div id="h1" class="av"></div><div id="h2" style="float:left;width:50px;height:20px;background:#fc0"></div>shrink</div>
+<div class="box" id="i"><ul id="i1" style="margin:0; padding-left:20px"><li id="i2"><span class="av" id="i3"></span>list item with float</li><li id="i4">second</li></ul></div>
+<div class="box" id="j"><span id="j1">Some words first </span><span id="j2" style="float:left;width:200px;height:20px;background:#9c9"></span><span id="j3">then the float that is too wide to fit on this line goes below</span></div>
+<div class="box" id="k"><div id="k1" style="float:left;width:100px;height:30px;background:#ddd"></div><div id="k2" style="float:right;width:100px;height:50px;background:#bbb"></div><div id="k3" style="clear:left">clear left</div><div id="k4" style="clear:right">clear right</div></div>
+</body></html>

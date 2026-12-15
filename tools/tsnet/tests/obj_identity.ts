@@ -1,0 +1,22 @@
+// reference identity, aliasing, structural copies, Object.is
+const a = { v: 1, inner: { w: 2 } };
+const b = a;
+const c = { ...a };
+const d = structuredClone(a);
+b.v = 10; c.inner.w = 20;
+console.log(a.v, c.v, a.inner.w, d.inner.w, a === b, a === c, a.inner === c.inner, a.inner === d.inner);
+console.log(Object.is(a, b), Object.is({}, {}), Object.is(NaN, 0 / 0), Object.is(0, -0), Object.is('x', 'x'));
+const list = [a, c];
+console.log(list.indexOf(b), list.indexOf(d), list.includes(c));
+const fn = (o: { v: number }) => { o.v++; o = { v: 100 }; return o.v; };
+console.log(fn(a), a.v);
+const arr = [1, 2];
+const alias = arr;
+alias.push(3);
+console.log(arr.length, arr === alias, JSON.stringify(arr) === JSON.stringify([1, 2, 3]));
+const cache = new Map<object, number>();
+const k1 = {}, k2 = {};
+cache.set(k1, 1); cache.set(k2, 2); cache.set(k1, 3);
+console.log(cache.size, cache.get(k1), cache.get({}), cache.has(k2));
+const cloned = structuredClone({ m: new Map([[1, 'one']]), s: new Set([1, 2]), arr: [1, { x: 1 }], date: 5 });
+console.log(cloned.m.get(1), cloned.s.has(2), JSON.stringify(cloned.arr), cloned.date);

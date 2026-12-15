@@ -1,0 +1,100 @@
+{
+ "what": "headless Chrome, uncapped rAF, 1600x900 dpr 1, 5000 ms warm-up after load + fonts, then 600 rAF intervals; median over runs of per-run values (ms)",
+ "url": "http://localhost:5225/?quick=dungeon&biome=gloomwood&level=1&room=combat",
+ "runs": 3,
+ "frames": 600,
+ "warmMs": 5000,
+ "chrome": "155.0.8059.80",
+ "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+ "when": "2026-10-19T20:32:33.717Z",
+ "loadavg": [
+  [
+   3.22,
+   3.64,
+   3.73
+  ],
+  [
+   3.13,
+   3.59,
+   3.71
+  ],
+  [
+   3.83,
+   3.73,
+   3.75
+  ]
+ ],
+ "frameIntervalMs": {
+  "median": 5.8,
+  "runs": [
+   5.8,
+   5.8,
+   5.8
+  ]
+ },
+ "frameIntervalP95Ms": {
+  "median": 8,
+  "runs": [
+   8,
+   7.6,
+   11.1
+  ]
+ },
+ "frameIntervalMeanMs": {
+  "median": 5.807,
+  "runs": [
+   5.807,
+   5.707,
+   6.225
+  ]
+ },
+ "rafJsMsPerFrame": {
+  "median": 5.3,
+  "runs": [
+   5.3,
+   5.4,
+   4.6
+  ]
+ },
+ "rafJsMsPerFrameMean": {
+  "median": 5.17,
+  "runs": [
+   5.264,
+   5.17,
+   4.763
+  ]
+ },
+ "cdpScriptMsPerFrame": {
+  "median": 5.108,
+  "runs": [
+   5.185,
+   5.108,
+   4.678
+  ]
+ },
+ "cdpTaskMsPerFrame": {
+  "median": 5.804,
+  "runs": [
+   5.813,
+   5.715,
+   5.804
+  ]
+ },
+ "styleLayoutMsPerFrame": {
+  "median": 0.169,
+  "runs": [
+   0.169,
+   0.164,
+   0.252
+  ]
+ },
+ "cpuAllProcessesMsPerFrame": {
+  "median": 16.326,
+  "runs": [
+   16.098,
+   16.326,
+   23.51
+  ]
+ },
+ "consoleErrors": []
+}

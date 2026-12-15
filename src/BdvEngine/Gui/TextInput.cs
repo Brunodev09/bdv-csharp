@@ -19,13 +19,13 @@ public sealed class TextInput : Element
     public Font? Font;
     public float TextScale = 0.32f;
 
-    public Color BgIdle           = new( 30,  35,  48, 255);
-    public Color BgFocused        = new( 45,  55,  78, 255);
-    public Color BorderColor      = new(100, 110, 130, 255);
-    public Color TextColor        = new(235, 240, 250, 255);
+    public Color BgIdle = new(30, 35, 48, 255);
+    public Color BgFocused = new(45, 55, 78, 255);
+    public Color BorderColor = new(100, 110, 130, 255);
+    public Color TextColor = new(235, 240, 250, 255);
     public Color PlaceholderColor = new(120, 130, 150, 255);
-    public Color CaretColor       = new(255, 240, 180, 255);
-    public Color SelectionColor   = new( 80, 110, 200, 160);
+    public Color CaretColor = new(255, 240, 180, 255);
+    public Color SelectionColor = new(80, 110, 200, 160);
 
     public Action<string>? OnChangeCallback;
     public Action<string>? OnSubmitCallback;
@@ -35,22 +35,47 @@ public sealed class TextInput : Element
 
     public TextInput(float x, float y, float w, float h, string initial = "")
     {
-        X = x; Y = y; Width = w; Height = h;
+        X = x;
+        Y = y;
+        Width = w;
+        Height = h;
         Text = initial;
         _cursor = Text.Length;
     }
 
-    public TextInput WithPlaceholder(string p) { Placeholder = p; return this; }
-    public TextInput WithFont(Font font, float scale = 0.32f) { Font = font; TextScale = scale; return this; }
-    public TextInput OnChange(Action<string> cb) { OnChangeCallback = cb; return this; }
-    public TextInput OnSubmit(Action<string> cb) { OnSubmitCallback = cb; return this; }
+    public TextInput WithPlaceholder(string p)
+    {
+        Placeholder = p;
+        return this;
+    }
+    public TextInput WithFont(Font font, float scale = 0.32f)
+    {
+        Font = font;
+        TextScale = scale;
+        return this;
+    }
+    public TextInput OnChange(Action<string> cb)
+    {
+        OnChangeCallback = cb;
+        return this;
+    }
+    public TextInput OnSubmit(Action<string> cb)
+    {
+        OnSubmitCallback = cb;
+        return this;
+    }
 
     public override void OnPointerDown(PointerEvent e)
     {
         Focused = true;
         // Position cursor at click — approximate via the font's measure.
         var font = Font;
-        if (font == null) { _cursor = Text.Length; _selStart = -1; return; }
+        if (font == null)
+        {
+            _cursor = Text.Length;
+            _selStart = -1;
+            return;
+        }
         var (ax, _, _, _) = AbsoluteRect();
         float clickX = e.X - ax - 8f;
         _cursor = NearestCharIndex(font, clickX);
@@ -60,23 +85,27 @@ public sealed class TextInput : Element
     public override void OnPointerDrag(PointerEvent e)
     {
         var font = Font;
-        if (font == null) return;
+        if (font == null)
+            return;
         var (ax, _, _, _) = AbsoluteRect();
         float dragX = e.X - ax - 8f;
         int dragCursor = NearestCharIndex(font, dragX);
-        if (_selStart < 0) _selStart = _cursor;
+        if (_selStart < 0)
+            _selStart = _cursor;
         _cursor = dragCursor;
     }
 
     private int NearestCharIndex(Font font, float relX)
     {
-        if (relX <= 0) return 0;
+        if (relX <= 0)
+            return 0;
         float w = 0;
         for (int i = 0; i < Text.Length; i++)
         {
             string s = Text.Substring(i, 1);
             float charW = font.Measure(s) * TextScale;
-            if (relX < w + charW * 0.5f) return i;
+            if (relX < w + charW * 0.5f)
+                return i;
             w += charW;
         }
         return Text.Length;
@@ -86,52 +115,91 @@ public sealed class TextInput : Element
     {
         if (Focused)
         {
-            if (ctx.MouseClicked && ctx.Hovered != this) Focused = false;
+            if (ctx.MouseClicked && ctx.Hovered != this)
+                Focused = false;
 
             bool shift = InputManager.IsKeyDown(Key.ShiftLeft) || InputManager.IsKeyDown(Key.ShiftRight);
-            bool mod   = InputManager.IsKeyDown(Key.SuperLeft) || InputManager.IsKeyDown(Key.SuperRight)
+            bool mod = InputManager.IsKeyDown(Key.SuperLeft) || InputManager.IsKeyDown(Key.SuperRight)
                       || InputManager.IsKeyDown(Key.ControlLeft) || InputManager.IsKeyDown(Key.ControlRight);
             bool changed = false;
 
             // Typed printable chars.
+            InputManager.ClaimKeyboard();   // gameplay hotkeys stand down while typing
             string typed = InputManager.ConsumeTypedString();
             foreach (char c in typed)
             {
-                if (c < 32 || c == 127) continue;
-                if (mod) continue; // ignore typed chars during mod combos (handled below)
+                if (c < 32 || c == 127)
+                    continue;
+                if (mod)
+                    continue; // ignore typed chars during mod combos (handled below)
                 ReplaceSelection(c.ToString());
                 changed = true;
             }
 
             // Cursor movement.
-            if (InputManager.WasKeyPressed(Key.Left))  { MoveCursor(_cursor - 1, shift); }
-            if (InputManager.WasKeyPressed(Key.Right)) { MoveCursor(_cursor + 1, shift); }
-            if (InputManager.WasKeyPressed(Key.Home))  { MoveCursor(0,           shift); }
-            if (InputManager.WasKeyPressed(Key.End))   { MoveCursor(Text.Length, shift); }
+            if (InputManager.WasKeyPressed(Key.Left))
+            {
+                MoveCursor(_cursor - 1, shift);
+            }
+            if (InputManager.WasKeyPressed(Key.Right))
+            {
+                MoveCursor(_cursor + 1, shift);
+            }
+            if (InputManager.WasKeyPressed(Key.Home))
+            {
+                MoveCursor(0, shift);
+            }
+            if (InputManager.WasKeyPressed(Key.End))
+            {
+                MoveCursor(Text.Length, shift);
+            }
 
             // Editing.
             if (InputManager.WasKeyPressed(Key.Backspace))
             {
-                if (HasSelection()) { ReplaceSelection(""); changed = true; }
-                else if (_cursor > 0) { Text = Text.Remove(_cursor - 1, 1); _cursor--; changed = true; }
+                if (HasSelection())
+                {
+                    ReplaceSelection("");
+                    changed = true;
+                }
+                else if (_cursor > 0)
+                {
+                    Text = Text.Remove(_cursor - 1, 1);
+                    _cursor--;
+                    changed = true;
+                }
             }
             if (InputManager.WasKeyPressed(Key.Delete))
             {
-                if (HasSelection()) { ReplaceSelection(""); changed = true; }
-                else if (_cursor < Text.Length) { Text = Text.Remove(_cursor, 1); changed = true; }
+                if (HasSelection())
+                {
+                    ReplaceSelection("");
+                    changed = true;
+                }
+                else if (_cursor < Text.Length)
+                {
+                    Text = Text.Remove(_cursor, 1);
+                    changed = true;
+                }
             }
             if (InputManager.WasKeyPressed(Key.Enter) || InputManager.WasKeyPressed(Key.KeypadEnter))
             {
                 OnSubmitCallback?.Invoke(Text);
                 Focused = false;
             }
-            if (InputManager.WasKeyPressed(Key.Escape)) Focused = false;
+            if (InputManager.WasKeyPressed(Key.Escape))
+                Focused = false;
 
             // Clipboard / select-all.
             if (mod)
             {
-                if (InputManager.WasKeyPressed(Key.A)) { _selStart = 0; _cursor = Text.Length; }
-                if (InputManager.WasKeyPressed(Key.C)) Clipboard.SetText(GetSelectedText());
+                if (InputManager.WasKeyPressed(Key.A))
+                {
+                    _selStart = 0;
+                    _cursor = Text.Length;
+                }
+                if (InputManager.WasKeyPressed(Key.C))
+                    Clipboard.SetText(GetSelectedText());
                 if (InputManager.WasKeyPressed(Key.X) && HasSelection())
                 {
                     Clipboard.SetText(GetSelectedText());
@@ -151,7 +219,8 @@ public sealed class TextInput : Element
                 }
             }
 
-            if (changed) OnChangeCallback?.Invoke(Text);
+            if (changed)
+                OnChangeCallback?.Invoke(Text);
         }
         base.Update(ctx);
     }
@@ -159,8 +228,13 @@ public sealed class TextInput : Element
     private void MoveCursor(int target, bool extendSelection)
     {
         target = Math.Clamp(target, 0, Text.Length);
-        if (extendSelection) { if (_selStart < 0) _selStart = _cursor; }
-        else _selStart = -1;
+        if (extendSelection)
+        {
+            if (_selStart < 0)
+                _selStart = _cursor;
+        }
+        else
+            _selStart = -1;
         _cursor = target;
     }
 
@@ -168,7 +242,8 @@ public sealed class TextInput : Element
 
     private string GetSelectedText()
     {
-        if (!HasSelection()) return "";
+        if (!HasSelection())
+            return "";
         int a = Math.Min(_selStart, _cursor), b = Math.Max(_selStart, _cursor);
         return Text.Substring(a, b - a);
     }
@@ -184,7 +259,8 @@ public sealed class TextInput : Element
         }
         else
         {
-            if (Text.Length + with.Length > MaxLength) with = with.Substring(0, Math.Max(0, MaxLength - Text.Length));
+            if (Text.Length + with.Length > MaxLength)
+                with = with.Substring(0, Math.Max(0, MaxLength - Text.Length));
             Text = Text.Insert(_cursor, with);
             _cursor += with.Length;
         }
@@ -193,7 +269,8 @@ public sealed class TextInput : Element
 
     public override void Render(Context ctx)
     {
-        if (!Visible) return;
+        if (!Visible)
+            return;
         var (rx, ry, rw, rh) = AbsoluteRect();
         float a = EffectiveAlpha;
         float ws = ctx.WorldScale;
@@ -203,7 +280,11 @@ public sealed class TextInput : Element
         Draw.RectOutline(w.X, w.Y, rw * ws, rh * ws, GuiHelpers.Mul(BorderColor, a));
 
         var font = Font ?? ctx.DefaultFont;
-        if (font == null) { base.Render(ctx); return; }
+        if (font == null)
+        {
+            base.Render(ctx);
+            return;
+        }
 
         float baseline = ry + rh * 0.5f + font.Ascent * TextScale * 0.32f;
         string display = Text.Length > 0 ? Text : Placeholder;
@@ -214,8 +295,8 @@ public sealed class TextInput : Element
         {
             int a1 = Math.Min(_selStart, _cursor);
             int b1 = Math.Max(_selStart, _cursor);
-            float xPre  = font.Measure(Text.Substring(0, a1)) * TextScale;
-            float xSel  = font.Measure(Text.Substring(a1, b1 - a1)) * TextScale;
+            float xPre = font.Measure(Text.Substring(0, a1)) * TextScale;
+            float xSel = font.Measure(Text.Substring(a1, b1 - a1)) * TextScale;
             var swA = ctx.ToWorld(rx + 8f + xPre, ry + 4f);
             SpriteBatcher.DrawSolid(swA.X, swA.Y, xSel * ws, (rh - 8f) * ws,
                 GuiHelpers.Mul(SelectionColor, a), SpriteLayer.UIBack);

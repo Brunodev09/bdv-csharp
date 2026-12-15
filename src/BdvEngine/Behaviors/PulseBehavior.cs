@@ -13,11 +13,16 @@ public sealed class PulseBehaviorData : IBehaviorData
 
     public void SetFromJson(JsonElement json)
     {
-        if (json.TryGetProperty("name", out var n))   Name = n.GetString() ?? Name;
-        if (json.TryGetProperty("min", out var mn))   Min = mn.GetSingle();
-        if (json.TryGetProperty("max", out var mx))   Max = mx.GetSingle();
-        if (json.TryGetProperty("period", out var p)) Period = p.GetSingle();
-        if (json.TryGetProperty("phase", out var ph)) Phase = ph.GetSingle();
+        if (json.TryGetProperty("name", out var n))
+            Name = n.GetString() ?? Name;
+        if (json.TryGetProperty("min", out var mn))
+            Min = mn.GetSingle();
+        if (json.TryGetProperty("max", out var mx))
+            Max = mx.GetSingle();
+        if (json.TryGetProperty("period", out var p))
+            Period = p.GetSingle();
+        if (json.TryGetProperty("phase", out var ph))
+            Phase = ph.GetSingle();
     }
 }
 
@@ -52,7 +57,10 @@ public sealed class PulseBehavior : BaseBehavior
 
     public PulseBehavior(PulseBehaviorData data) : base(data)
     {
-        _min = data.Min; _max = data.Max; _period = data.Period; _phase = data.Phase;
+        _min = data.Min;
+        _max = data.Max;
+        _period = data.Period;
+        _phase = data.Phase;
     }
 
     public PulseBehavior(float min = 0.9f, float max = 1.1f, float period = 1.2f, float phase = 0f)
@@ -60,8 +68,17 @@ public sealed class PulseBehavior : BaseBehavior
 
     public override void Update(double deltaTime)
     {
-        if (!_captured) { _baseScale = _owner.Transform.Scale; _captured = true; }
-        if (!Enabled) { _owner.Transform.Scale = _baseScale; base.Update(deltaTime); return; }
+        if (!_captured)
+        {
+            _baseScale = _owner.Transform.Scale;
+            _captured = true;
+        }
+        if (!Enabled)
+        {
+            _owner.Transform.Scale = _baseScale;
+            base.Update(deltaTime);
+            return;
+        }
         float k = Anim.Pulse(_min, _max, _period, _phase);
         _owner.Transform.Scale = _baseScale * k;
         base.Update(deltaTime);

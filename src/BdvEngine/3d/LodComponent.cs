@@ -86,7 +86,8 @@ public sealed class LodComponent : BaseComponent
     {
         mesh = null!;
         material = null!;
-        if (_levels.Count == 0) return false;
+        if (_levels.Count == 0)
+            return false;
 
         if (CullDistance > 0f && distance > CullDistance * scale)
         {
@@ -99,7 +100,8 @@ public sealed class LodComponent : BaseComponent
             float limit = _levels[i].Within * scale;
             // Stretch the boundary for the level we are already on, so crossing back and forth
             // needs real movement rather than floating-point noise.
-            if (i == CurrentLevel) limit *= 1f + Hysteresis;
+            if (i == CurrentLevel)
+                limit *= 1f + Hysteresis;
             if (distance <= limit)
             {
                 CurrentLevel = i;
@@ -120,6 +122,8 @@ public sealed class LodComponent : BaseComponent
     private sealed class LodData : IComponentData
     {
         public string Name { get; set; } = "lod";
-        public void SetFromJson(System.Text.Json.JsonElement json) { }
+        public void SetFromJson(System.Text.Json.JsonElement json)
+        {
+        }
     }
 }

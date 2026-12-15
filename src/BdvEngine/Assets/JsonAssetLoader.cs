@@ -4,8 +4,14 @@ namespace BdvEngine;
 
 public sealed class JsonAsset : IAsset
 {
-    public string Name { get; }
-    public JsonDocument Document { get; }
+    public string Name
+    {
+        get;
+    }
+    public JsonDocument Document
+    {
+        get;
+    }
     public JsonElement Root => Document.RootElement;
 
     public JsonAsset(string name, JsonDocument document)

@@ -7,12 +7,16 @@ namespace BdvEngine;
 /// collider can produce one cheaply, and rejecting a pair on AABB overlap is far cheaper than any
 /// exact shape test.
 /// </summary>
-public readonly struct Bounds
+public readonly struct Bounds : IEquatable<Bounds>
 {
     public readonly Vector3 Min;
     public readonly Vector3 Max;
 
-    public Bounds(Vector3 min, Vector3 max) { Min = min; Max = max; }
+    public Bounds(Vector3 min, Vector3 max)
+    {
+        Min = min;
+        Max = max;
+    }
 
     public static Bounds FromCenterExtents(Vector3 center, Vector3 extents)
         => new(center - extents, center + extents);
@@ -42,6 +46,12 @@ public readonly struct Bounds
     /// <summary>Nearest point on (or in) the box to <paramref name="p"/>. The workhorse of
     /// sphere-vs-box and capsule-vs-box: both reduce to "how far is the nearest box point".</summary>
     public Vector3 ClosestPoint(Vector3 p) => Vector3.Clamp(p, Min, Max);
+
+    public bool Equals(Bounds o) => Min == o.Min && Max == o.Max;
+    public override bool Equals(object? obj) => obj is Bounds b && Equals(b);
+    public override int GetHashCode() => HashCode.Combine(Min, Max);
+    public static bool operator ==(Bounds a, Bounds b) => a.Equals(b);
+    public static bool operator !=(Bounds a, Bounds b) => !a.Equals(b);
 
     public override string ToString() => $"[{Min:F2} .. {Max:F2}]";
 }

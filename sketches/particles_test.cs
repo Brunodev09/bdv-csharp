@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // 3D particle gate.
 //
 //   dotnet run sketches/particles_test.cs -- --shot /tmp/particles.png --frames 90

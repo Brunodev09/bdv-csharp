@@ -5,19 +5,23 @@ namespace BdvEngine;
 public static class Screenshot
 {
     /// <summary>Set this from anywhere; the engine will capture and clear after the frame finishes rendering.</summary>
-    public static string? PendingPath { get; set; }
+    public static string? PendingPath
+    {
+        get; set;
+    }
 
     public static unsafe void CaptureFullPpm(string path)
     {
-        var gl = Gfx.Gl;
+        var gl = Gfx.Ctx;
         Span<int> vp = stackalloc int[4];
-        fixed (int* p = vp) gl.GetInteger(GetPName.Viewport, p);
+        fixed (int* p = vp)
+            gl.GetInteger(GetPName.Viewport, p);
         CapturePpm(path, vp[0], vp[1], vp[2], vp[3]);
     }
 
     public static unsafe void CapturePpm(string path, int x, int y, int width, int height)
     {
-        var gl = Gfx.Gl;
+        var gl = Gfx.Ctx;
         var bytes = new byte[width * height * 3];
         fixed (byte* p = bytes)
             gl.ReadPixels(x, y, (uint)width, (uint)height, PixelFormat.Rgb, PixelType.UnsignedByte, p);
@@ -35,11 +39,13 @@ public static class Screenshot
     /// the result directly.</summary>
     public static unsafe void CapturePng(string path)
     {
-        var gl = Gfx.Gl;
+        var gl = Gfx.Ctx;
         Span<int> vp = stackalloc int[4];
-        fixed (int* p = vp) gl.GetInteger(GetPName.Viewport, p);
+        fixed (int* p = vp)
+            gl.GetInteger(GetPName.Viewport, p);
         int w = vp[2], h = vp[3];
-        if (w <= 0 || h <= 0) return;
+        if (w <= 0 || h <= 0)
+            return;
 
         var rgba = new byte[w * h * 4];
         fixed (byte* p = rgba)
@@ -51,6 +57,6 @@ public static class Screenshot
         for (int row = 0; row < h; row++)
             Array.Copy(rgba, (h - 1 - row) * stride, flipped, row * stride, stride);
 
-        PngWriter.SavePng(path, w, h, flipped);
+        PngWriter.SavePng(path, w, h, PngWriter.Opaque(flipped));   // [malleus-environment] the window is composited opaque
     }
 }

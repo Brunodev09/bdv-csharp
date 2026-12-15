@@ -1,0 +1,89 @@
+{
+ "run": 2,
+ "url": "http://localhost:5200/?quick=1&seed=7",
+ "when": "2026-10-06T07:00:15.482Z",
+ "loadavg": [
+  4.5927734375,
+  3.56396484375,
+  3.39697265625
+ ],
+ "chrome": "154.0.8037.98",
+ "load": {
+  "readyAt": 2934.5,
+  "loadingAt": 495,
+  "fontsAt": 11.200000002980232,
+  "domContentLoaded": 493,
+  "loadEvent": 925.1000000014901
+ },
+ "gpuInfo": {
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+  "pixelRatio": 1,
+  "size": [
+   1600,
+   900
+  ]
+ },
+ "frames": 600,
+ "wrapped": {
+  "sim": true,
+  "views": true,
+  "terrain": true,
+  "vfx": true,
+  "hud": true,
+  "render": true,
+  "cam": true
+ },
+ "interval.med": 6.799999997019768,
+ "interval.mean": 6.951166666665425,
+ "cpu.med": 6.399999998509884,
+ "cpu.mean": 6.4986666666716335,
+ "calls.med": 1462,
+ "calls.mean": 1462.4016666666666,
+ "tris.med": 952527,
+ "tris.mean": 952620.94,
+ "cam.med": 0,
+ "cam.mean": 0.0011666666778425375,
+ "sim.med": 0.19999999925494194,
+ "sim.mean": 0.2168333333109816,
+ "views.med": 0.5,
+ "views.mean": 0.5444999999366701,
+ "terrain.med": 0,
+ "terrain.mean": 0.0016666666728754839,
+ "vfx.med": 0,
+ "vfx.mean": 0.022333333281179268,
+ "hud.med": 0.09999999776482582,
+ "hud.mean": 0.09083333340783914,
+ "three.render.med": 5.400000002235174,
+ "three.render.mean": 5.548666666653007,
+ "render.med": 5.5,
+ "render.mean": 5.588499999996275,
+ "interval.p95": 7.800000000745058,
+ "interval.p99": 8.699999999254942,
+ "cpu.p95": 7.299999997019768,
+ "allocKBPerFrame": 328.14086263020835,
+ "heapMB": 294.8961715698242,
+ "programs": 46,
+ "geometries": 736,
+ "textures": 90,
+ "gameMinutesDuringRun": 16.689200000003495,
+ "chars": 109,
+ "cdp": {
+  "TaskDuration.msPerFrame": 6.9628066666666655,
+  "ScriptDuration.msPerFrame": 6.555553333333335,
+  "LayoutDuration.msPerFrame": 0.009294999999999998,
+  "RecalcStyleDuration.msPerFrame": 0.07174333333333333,
+  "TaskOtherDuration.msPerFrame": 0.324875,
+  "wallSecs": 4.185055000001739,
+  "procCpuMsPerFrame": {
+   "browser": 2.617931666666667,
+   "renderer": 7.343315000000001,
+   "GPU": 11.736586666666668,
+   "network.mojom.NetworkService": 0.0015583333333333653,
+   "storage.mojom.StorageService": 0.0001383333333333329
+  }
+ },
+ "logs": [
+  "[warning] THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.",
+  "[warning] THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed."
+ ]
+}

@@ -1,0 +1,26 @@
+// evaluation order: operands left-to-right, args before call, assignment targets, ?. short-circuit counts, ?? chains
+const log: string[] = [];
+const v = <T,>(name: string, x: T): T => { log.push(name); return x; };
+const r1 = v('a', 1) + v('b', 2) * v('c', 3);
+const r2 = v('f', (x: number, y: number) => x - y)(v('x', 10), v('y', 4));
+const obj: { [k: string]: number } = {};
+obj[v('key', 'k')] = v('val', 5);
+const arr = [0, 0, 0];
+let i = 0;
+arr[i++] = i++;
+console.log(r1, r2, JSON.stringify(obj), arr.join(), i, log.join(' ')); log.length = 0;
+const maybe: { f?: (n: number) => number } | undefined = Math.PI > 4 ? { f: n => n } : undefined;
+const r3 = maybe?.f?.(v('arg', 1));
+const r4 = v('l', null) ?? v('m', undefined) ?? v('n', 0) ?? v('o', 9);
+const r5 = v('p', 0) || v('q', '') || v('r', 'last');
+const r6 = v('s', 1) && v('t', 0) && v('u', 2);
+console.log(r3, r4, r5, r6, log.join(' ')); log.length = 0;
+let x = 1;
+const r7 = x + (x = 10) + x;
+let y = 1;
+y += (y = 5) * 2;
+console.log(r7, x, y);
+const ternary = v('cond', 0) ? v('then', 'T') : v('else', 'E');
+const tmpl = `${v('t1', 'A')}-${v('t2', 'B')}`;
+const spread = [...v('s1', [1]), ...v('s2', [2])];
+console.log(ternary, tmpl, spread.join(), log.join(' '));

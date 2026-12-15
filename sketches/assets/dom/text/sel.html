@@ -1,0 +1,26 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+html, body { margin: 0; background: #f4f1ea; color: #15171a; font: 16px/1.5 Georgia, serif; }
+body { padding: 12px 20px; width: 700px; }
+p { margin: 0 0 10px; }
+#a { font-size: 16px; line-height: 24px; }
+#b { font: 14px/1.4 Helvetica, sans-serif; }
+#c { font-size: 15px; line-height: 30px; }
+.ml-hidden { color: transparent !important; text-shadow: none !important; }
+.ml-hidden::selection { color: #111 !important; background: #ffe066 !important; }
+.red::selection { color: #c00; }
+.bg::selection { background: rgba(40, 120, 255, .35); }
+#none { user-select: none; background: #e2dccf; padding: 4px; margin-bottom: 10px; }
+#none .txt { user-select: text; }
+#all { user-select: all; font-family: 'Courier New', monospace; background: #fffaf0; border: 1px dashed #b59b66; padding: 1px 6px; }
+#dark { background: #0b0f14; color: #d8e2ea; padding: 6px 10px; font: 13px/1.45 Helvetica, sans-serif; }
+#dark::selection, #dark *::selection { background: #3a5a8a; color: #fff; }
+</style></head><body>
+<p id="a">The <b id="ab">quick brown</b> fox jumps over the lazy dog. Underpass rules: <span class="ml-hidden" data-hid="r1" id="h1">nobody talks about the tunnel</span> and then the visible text continues on this long line so that it wraps.</p>
+<p id="b">Second paragraph in Helvetica with <i id="bi">italic words</i> and <span class="red" id="rd">red selected text</span> and <span class="bg" id="bgs">a blue background</span> to end.</p>
+<p id="c">Line height thirty: <span class="ml-hidden" data-hid="r2" id="h2">ASK FOR KESTREL</span> — copy me.</p>
+<div id="none">Not selectable chrome <span class="txt" id="nt">but this span is selectable</span> and more chrome.</div>
+<p id="d">Wallet: <code id="all">bc1q7x9w0lmh4kd</code> click to select all.</p>
+<div id="dark">Dark panel: the hitmen board, intel view and casefile notes.</div>
+</body></html>

@@ -4,9 +4,18 @@ namespace BdvEngine;
 
 public sealed class TileSet
 {
-    public Material Material { get; }
-    public int TileWidth { get; }
-    public int TileHeight { get; }
+    public Material Material
+    {
+        get;
+    }
+    public int TileWidth
+    {
+        get;
+    }
+    public int TileHeight
+    {
+        get;
+    }
 
     private (float U0, float V0, float U1, float V1)[] _uvs = Array.Empty<(float, float, float, float)>();
     private bool _ready;
@@ -22,22 +31,24 @@ public sealed class TileSet
 
     public bool ComputeUVs()
     {
-        if (_ready) return true;
+        if (_ready)
+            return true;
         var tex = Material.DiffuseTexture;
-        if (tex == null || !tex.IsLoaded) return false;
+        if (tex == null || !tex.IsLoaded)
+            return false;
 
         _cols = tex.Width / TileWidth;
         int rows = tex.Height / TileHeight;
         var list = new List<(float, float, float, float)>(_cols * rows);
         for (int r = 0; r < rows; r++)
-        for (int c = 0; c < _cols; c++)
-        {
-            float u0 = c * TileWidth / (float)tex.Width;
-            float v0 = r * TileHeight / (float)tex.Height;
-            float u1 = (c + 1) * TileWidth / (float)tex.Width;
-            float v1 = (r + 1) * TileHeight / (float)tex.Height;
-            list.Add((u0, v0, u1, v1));
-        }
+            for (int c = 0; c < _cols; c++)
+            {
+                float u0 = c * TileWidth / (float)tex.Width;
+                float v0 = r * TileHeight / (float)tex.Height;
+                float u1 = (c + 1) * TileWidth / (float)tex.Width;
+                float v1 = (r + 1) * TileHeight / (float)tex.Height;
+                list.Add((u0, v0, u1, v1));
+            }
         _uvs = list.ToArray();
         _ready = true;
         return true;
@@ -52,7 +63,11 @@ public sealed class TileSet
 
     public bool TryGetTileGrid(int index, out int col, out int row)
     {
-        if (index < 0 || index >= _uvs.Length || _cols == 0) { col = row = 0; return false; }
+        if (index < 0 || index >= _uvs.Length || _cols == 0)
+        {
+            col = row = 0;
+            return false;
+        }
         col = index % _cols;
         row = index / _cols;
         return true;
@@ -68,10 +83,22 @@ public sealed class TileMap : IDisposable
 {
     public const int CHUNK_SIZE = 64;
 
-    public TileSet TileSet { get; }
-    public int Width { get; }
-    public int Height { get; }
-    public int TileSize { get; }
+    public TileSet TileSet
+    {
+        get;
+    }
+    public int Width
+    {
+        get;
+    }
+    public int Height
+    {
+        get;
+    }
+    public int TileSize
+    {
+        get;
+    }
     public TileSet? LodTileSet;
     public float LodThreshold = 6f;
 
@@ -83,21 +110,24 @@ public sealed class TileMap : IDisposable
     public TileMap(TileSet tileSet, int width, int height, int tileSize)
     {
         TileSet = tileSet;
-        Width = width; Height = height; TileSize = tileSize;
+        Width = width;
+        Height = height;
+        TileSize = tileSize;
         _tiles = new short[width * height];
         Array.Fill(_tiles, (short)-1);
 
-        _chunksX = (width  + CHUNK_SIZE - 1) / CHUNK_SIZE;
+        _chunksX = (width + CHUNK_SIZE - 1) / CHUNK_SIZE;
         _chunksY = (height + CHUNK_SIZE - 1) / CHUNK_SIZE;
         _chunks = new TileChunk[_chunksX * _chunksY];
         for (int cy = 0; cy < _chunksY; cy++)
-        for (int cx = 0; cx < _chunksX; cx++)
-            _chunks[cy * _chunksX + cx] = new TileChunk(cx, cy);
+            for (int cx = 0; cx < _chunksX; cx++)
+                _chunks[cy * _chunksX + cx] = new TileChunk(cx, cy);
     }
 
     public void SetTile(int x, int y, int idx)
     {
-        if ((uint)x >= Width || (uint)y >= Height) return;
+        if ((uint)x >= Width || (uint)y >= Height)
+            return;
         _tiles[y * Width + x] = (short)idx;
         int cx = x / CHUNK_SIZE, cy = y / CHUNK_SIZE;
         _chunks[cy * _chunksX + cx].MarkDirty();
@@ -106,20 +136,25 @@ public sealed class TileMap : IDisposable
 
     public int GetTile(int x, int y)
     {
-        if ((uint)x >= Width || (uint)y >= Height) return -1;
+        if ((uint)x >= Width || (uint)y >= Height)
+            return -1;
         return _tiles[y * Width + x];
     }
 
     public void Fill(int idx)
     {
         Array.Fill(_tiles, (short)idx);
-        foreach (var c in _chunks) c.MarkDirty();
-        if (_lodChunks != null) foreach (var c in _lodChunks) c.MarkDirty();
+        foreach (var c in _chunks)
+            c.MarkDirty();
+        if (_lodChunks != null)
+        foreach (var c in _lodChunks)
+            c.MarkDirty();
     }
 
     public void Render(Camera camera, int viewportW, int viewportH)
     {
-        if (!TileSet.ComputeUVs()) return;
+        if (!TileSet.ComputeUVs())
+            return;
 
         float ts = TileSize;
         float zoom = camera.Zoom;
@@ -149,7 +184,7 @@ public sealed class TileMap : IDisposable
         // (Caller controls overall layer order; this is just a safety: tilemap draws
         // immediately, sprites queued before this point already dispatched separately.)
 
-        var gl = Gfx.Gl;
+        var gl = Gfx.Ctx;
         var shader = TileChunk.GetShader();
         shader.Use();
         shader.SetUniform("u_proj", Draw.Projection);
@@ -157,12 +192,13 @@ public sealed class TileMap : IDisposable
         activeSet.Material.DiffuseTexture!.Activate(0);
 
         for (int cy = cMinY; cy < cMaxY; cy++)
-        for (int cx = cMinX; cx < cMaxX; cx++)
-        {
-            var chunk = activeChunks[cy * _chunksX + cx];
-            if (chunk.Dirty) chunk.Bake(_tiles, Width, Height, TileSize, activeSet);
-            chunk.Draw(gl);
-        }
+            for (int cx = cMinX; cx < cMaxX; cx++)
+            {
+                var chunk = activeChunks[cy * _chunksX + cx];
+                if (chunk.Dirty)
+                    chunk.Bake(_tiles, Width, Height, TileSize, activeSet);
+                chunk.Draw(gl);
+            }
 
         gl.BindVertexArray(0);
     }
@@ -171,15 +207,18 @@ public sealed class TileMap : IDisposable
     {
         var arr = new TileChunk[_chunksX * _chunksY];
         for (int cy = 0; cy < _chunksY; cy++)
-        for (int cx = 0; cx < _chunksX; cx++)
-            arr[cy * _chunksX + cx] = new TileChunk(cx, cy);
+            for (int cx = 0; cx < _chunksX; cx++)
+                arr[cy * _chunksX + cx] = new TileChunk(cx, cy);
         return arr;
     }
 
     public void Dispose()
     {
-        foreach (var c in _chunks) c.Dispose();
-        if (_lodChunks != null) foreach (var c in _lodChunks) c.Dispose();
+        foreach (var c in _chunks)
+            c.Dispose();
+        if (_lodChunks != null)
+        foreach (var c in _lodChunks)
+            c.Dispose();
     }
 }
 
@@ -194,13 +233,17 @@ internal sealed class TileChunk
     private static BatchSpriteShader? _shader;
     public static BatchSpriteShader GetShader() => _shader ??= new BatchSpriteShader();
 
-    public TileChunk(int cx, int cy) { _chunkX = cx; _chunkY = cy; }
+    public TileChunk(int cx, int cy)
+    {
+        _chunkX = cx;
+        _chunkY = cy;
+    }
 
     public void MarkDirty() => Dirty = true;
 
     public unsafe void Bake(short[] tiles, int mapW, int mapH, int tileSize, TileSet set)
     {
-        var gl = Gfx.Gl;
+        var gl = Gfx.Ctx;
         if (!_initialized)
         {
             _vao = gl.GenVertexArray();
@@ -231,25 +274,63 @@ internal sealed class TileChunk
         const float r = 1f, g = 1f, b = 1f, a = 1f;
 
         for (int y = baseY; y < endY; y++)
-        for (int x = baseX; x < endX; x++)
-        {
-            int tileIdx = tiles[y * mapW + x];
-            if (tileIdx < 0) continue;
-            if (tileIdx >= set.TileCount) continue;
-            var (u0, v0, u1, v1) = set.GetUV(tileIdx);
-            float x1 = x * tileSize, y1 = y * tileSize;
-            float x2 = x1 + tileSize, y2 = y1 + tileSize;
+            for (int x = baseX; x < endX; x++)
+            {
+                int tileIdx = tiles[y * mapW + x];
+                if (tileIdx < 0)
+                    continue;
+                if (tileIdx >= set.TileCount)
+                    continue;
+                var (u0, v0, u1, v1) = set.GetUV(tileIdx);
+                float x1 = x * tileSize, y1 = y * tileSize;
+                float x2 = x1 + tileSize, y2 = y1 + tileSize;
 
-            verts.Add(x1); verts.Add(y1); verts.Add(0); verts.Add(u0); verts.Add(v0); verts.Add(r); verts.Add(g); verts.Add(b); verts.Add(a);
-            verts.Add(x1); verts.Add(y2); verts.Add(0); verts.Add(u0); verts.Add(v1); verts.Add(r); verts.Add(g); verts.Add(b); verts.Add(a);
-            verts.Add(x2); verts.Add(y2); verts.Add(0); verts.Add(u1); verts.Add(v1); verts.Add(r); verts.Add(g); verts.Add(b); verts.Add(a);
-            verts.Add(x2); verts.Add(y1); verts.Add(0); verts.Add(u1); verts.Add(v0); verts.Add(r); verts.Add(g); verts.Add(b); verts.Add(a);
+                verts.Add(x1);
+                verts.Add(y1);
+                verts.Add(0);
+                verts.Add(u0);
+                verts.Add(v0);
+                verts.Add(r);
+                verts.Add(g);
+                verts.Add(b);
+                verts.Add(a);
+                verts.Add(x1);
+                verts.Add(y2);
+                verts.Add(0);
+                verts.Add(u0);
+                verts.Add(v1);
+                verts.Add(r);
+                verts.Add(g);
+                verts.Add(b);
+                verts.Add(a);
+                verts.Add(x2);
+                verts.Add(y2);
+                verts.Add(0);
+                verts.Add(u1);
+                verts.Add(v1);
+                verts.Add(r);
+                verts.Add(g);
+                verts.Add(b);
+                verts.Add(a);
+                verts.Add(x2);
+                verts.Add(y1);
+                verts.Add(0);
+                verts.Add(u1);
+                verts.Add(v0);
+                verts.Add(r);
+                verts.Add(g);
+                verts.Add(b);
+                verts.Add(a);
 
-            uint v0i = quad * 4;
-            idx.Add(v0i + 0); idx.Add(v0i + 1); idx.Add(v0i + 2);
-            idx.Add(v0i + 2); idx.Add(v0i + 3); idx.Add(v0i + 0);
-            quad++;
-        }
+                uint v0i = quad * 4;
+                idx.Add(v0i + 0);
+                idx.Add(v0i + 1);
+                idx.Add(v0i + 2);
+                idx.Add(v0i + 2);
+                idx.Add(v0i + 3);
+                idx.Add(v0i + 0);
+                quad++;
+            }
 
         _indexCount = idx.Count;
         gl.BindVertexArray(_vao);
@@ -267,9 +348,10 @@ internal sealed class TileChunk
         Dirty = false;
     }
 
-    public unsafe void Draw(GL gl)
+    public unsafe void Draw(GfxContext gl)
     {
-        if (_indexCount == 0 || !_initialized) return;
+        if (_indexCount == 0 || !_initialized)
+            return;
         gl.BindVertexArray(_vao);
         gl.DrawElements(PrimitiveType.Triangles, (uint)_indexCount, DrawElementsType.UnsignedInt, (void*)0);
         GLStats.IncDrawCalls(_indexCount * 2 / 3); // ~vertex count for stats
@@ -278,8 +360,9 @@ internal sealed class TileChunk
 
     public void Dispose()
     {
-        if (!_initialized) return;
-        var gl = Gfx.Gl;
+        if (!_initialized)
+            return;
+        var gl = Gfx.Ctx;
         gl.DeleteBuffer(_vbo);
         gl.DeleteBuffer(_ebo);
         gl.DeleteVertexArray(_vao);

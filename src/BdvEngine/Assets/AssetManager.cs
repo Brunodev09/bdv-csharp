@@ -7,12 +7,16 @@ public static class AssetManager
     private static readonly List<IAssetLoader> _loaders = new();
     private static readonly Dictionary<string, IAsset> _pool = new();
 
-    public static string BasePath { get; set; } =
+    public static string BasePath
+    {
+        get; set;
+    } =
         Path.Combine(AppContext.BaseDirectory, "assets");
 
     public static void Init()
     {
-        if (_loaders.Count > 0) return;
+        if (_loaders.Count > 0)
+            return;
         _loaders.Add(new ImageAssetLoader());
         _loaders.Add(new JsonAssetLoader());
     }
@@ -43,7 +47,8 @@ public static class AssetManager
 
     public static IAsset? Get(string assetName)
     {
-        if (_pool.TryGetValue(assetName, out var a)) return a;
+        if (_pool.TryGetValue(assetName, out var a))
+            return a;
         LoadAsset(assetName);
         return _pool.TryGetValue(assetName, out a) ? a : null;
     }

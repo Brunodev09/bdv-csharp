@@ -39,6 +39,18 @@ public readonly struct Frustum
         _f = Normalize(cw - cz);
     }
 
+    /// <summary>[wave 3 perf] The six planes (left, right, bottom, top, near, far) as <see cref="Intersects"/> uses them —
+    /// for GPU culling that must agree with this test (MeshRenderer's GPU scene on WebGPU).</summary>
+    internal void CopyPlanes(Span<Vector4> dst)
+    {
+        dst[0] = _l;
+        dst[1] = _r;
+        dst[2] = _b;
+        dst[3] = _t;
+        dst[4] = _n;
+        dst[5] = _f;
+    }
+
     private static Vector4 Normalize(Vector4 p)
     {
         float len = new Vector3(p.X, p.Y, p.Z).Length();

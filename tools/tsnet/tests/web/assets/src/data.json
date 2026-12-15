@@ -1,0 +1,1 @@
+{ "title": "Assets fixture", "items": [ { "name": "first", "n": 1 }, { "name": "second", "n": 2 }, { "name": "third", "n": 3 } ], "nested": { "deep": { "ok": true } } }

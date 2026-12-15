@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // Skinned glTF animation gate.
 //
 //   python3 tools/make_test_rig.py sketches/assets/bendy.glb

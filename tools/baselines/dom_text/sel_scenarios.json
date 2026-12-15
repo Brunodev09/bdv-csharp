@@ -1,0 +1,15 @@
+[
+  { "name": "drag-hidden", "steps": [["move", 22, 23], ["down"], ["moveTo", 548, 23, 8], ["up"]] },
+  { "name": "drag-2para", "steps": [["move", 160, 23], ["down"], ["moveTo", 368, 79, 6], ["up"]] },
+  { "name": "drag-back", "steps": [["move", 300, 47], ["down"], ["moveTo", 100, 23, 5], ["up"]] },
+  { "name": "drag-past-end", "steps": [["move", 600, 47], ["down"], ["moveTo", 740, 47, 3], ["up"]] },
+  { "name": "drag-h2", "steps": [["move", 140, 114], ["down"], ["moveTo", 285, 114, 5], ["up"]] },
+  { "name": "dblclick", "steps": [["click", 100, 23, 1], ["click", 100, 23, 2]] },
+  { "name": "tripleclick", "steps": [["click", 100, 79, 1], ["click", 100, 79, 2], ["click", 100, 79, 3]] },
+  { "name": "shiftclick", "steps": [["click", 60, 23, 1], ["shift-click", 220, 79]] },
+  { "name": "none-start", "steps": [["move", 57, 155], ["down"], ["moveTo", 300, 155, 4], ["up"]] },
+  { "name": "none-into-text", "steps": [["move", 214, 155], ["down"], ["moveTo", 330, 155, 4], ["up"]] },
+  { "name": "user-select-all", "steps": [["click", 113, 194, 1]] },
+  { "name": "click-clears", "steps": [["move", 22, 23], ["down"], ["moveTo", 200, 23, 3], ["up"], ["click", 400, 300, 1]] },
+  { "name": "drag-dark", "steps": [["move", 30, 231], ["down"], ["moveTo", 250, 231, 4], ["up"]] }
+]

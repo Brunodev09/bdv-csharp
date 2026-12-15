@@ -36,6 +36,44 @@ public static class Materials
         return m.Name;
     }
 
+    /// <summary>A new material OBJECT for fluent configuration — the three.js way:
+    /// <c>Materials.New("rock").WithPbr(0, 0.9f).WithMaps(map: albedo, normal: nrm)</c>. Registered under
+    /// <paramref name="name"/> (auto-named when null); pass it to <c>World.Add(mesh, material)</c> or
+    /// <c>ObjectHandle.Material(material)</c>. Defaults to PBR shading (metal 0, roughness 0.6).</summary>
+    public static Material New(string? name = null, Color? color = null)
+    {
+        name ??= $"__mat_{_auto++}";
+        if (MaterialManager.TryPeek(name, out var existing))
+            return existing;
+        Materials3D.EnsureWhiteTexture();
+        var m = new Material(name, Materials3D.WhiteTexture, color ?? Color.White)
+        {
+            Shading = MaterialShading.Pbr,
+            Metallic = 0f,
+            Roughness = 0.6f,
+        };
+        MaterialManager.Register(m);
+        return m;
+    }
+
+    /// <summary>A custom-GLSL material (three.js ShaderMaterial). See <see cref="GlslMeshShader"/>
+    /// for everything the engine provides to your code.</summary>
+    public static Material Shader(string name, string fragment, string? vertex = null,
+                                  BlendMode blend = BlendMode.Opaque, bool doubleSided = false)
+    {
+        if (MaterialManager.TryPeek(name, out var existing))
+            return existing;
+        Materials3D.EnsureWhiteTexture();
+        var m = new Material(name, Materials3D.WhiteTexture, Color.White, new GlslMeshShader(name, fragment, vertex))
+        {
+            Blend = blend,
+            DoubleSided = doubleSided,
+        };
+        m.CastShadows = !m.IsTransparent;
+        MaterialManager.Register(m);
+        return m;
+    }
+
     // Registers a coloured material (via the shared white texture) and returns the Material so the
     // shading family / PBR params can be set on it.
     private static Material Make(string name, Color color)

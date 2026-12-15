@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "name": "Main",
+  "nodes": [
+    { "name": "Floor", "position": { "x": 0, "y": 0, "z": -1 }, "scale": { "x": 30, "y": 16, "z": 0.1 }, "mesh": { "primitive": "cube" }, "material": "res://resources/materials/floor.material.json" },
+    {
+      "name": "Walls",
+      "children": [
+        { "name": "Block1", "position": { "x": -4, "y": 2, "z": 0 }, "scale": { "x": 2, "y": 2, "z": 1 }, "mesh": { "primitive": "cube" }, "material": "res://resources/materials/wall.material.json" },
+        { "name": "Block2", "position": { "x": 5, "y": -2, "z": 0 }, "scale": { "x": 3, "y": 1, "z": 1 }, "mesh": { "primitive": "cube" }, "material": "res://resources/materials/wall.material.json" }
+      ]
+    },
+    {
+      "name": "Stars",
+      "children": [
+        { "name": "Star1", "scene": "res://scenes/star.scene.json", "position": { "x": -8, "y": 4, "z": 0 } },
+        { "name": "Star2", "scene": "res://scenes/star.scene.json", "position": { "x": 8, "y": 3, "z": 0 } },
+        { "name": "Star3", "scene": "res://scenes/star.scene.json", "position": { "x": 2, "y": -5, "z": 0 } },
+        { "name": "Star4", "scene": "res://scenes/star.scene.json", "position": { "x": -6, "y": -4, "z": 0 }, "script": { "value": 3 }, "scale": { "x": 1.5, "y": 1.5, "z": 1 } }
+      ]
+    },
+    { "name": "Player", "scene": "res://scenes/player.scene.json" },
+    { "name": "Camera", "position": { "x": 0, "y": 0, "z": 20 }, "script": { "type": "Camera3D", "orthographic": true, "orthoSize": 18 } },
+    { "name": "Hud", "processMode": "Always", "script": { "type": "Hud" } }
+  ]
+}

@@ -1,6 +1,9 @@
 namespace BdvEngine;
 
-public enum ParticleShape { Rect, Circle }
+public enum ParticleShape
+{
+    Rect, Circle
+}
 
 public sealed class ParticleConfig
 {
@@ -43,14 +46,16 @@ public sealed class ParticleEmitter
 
     public ParticleEmitter(float x, float y, ParticleConfig? config = null)
     {
-        X = x; Y = y;
+        X = x;
+        Y = y;
         _cfg = config ?? new ParticleConfig();
         Emitting = _cfg.Emitting;
     }
 
     public void Burst(int count)
     {
-        for (int i = 0; i < count; i++) Spawn();
+        for (int i = 0; i < count; i++)
+            Spawn();
     }
 
     public void Update(double deltaTime)
@@ -104,12 +109,14 @@ public sealed class ParticleEmitter
 
     private void Spawn()
     {
-        if (_particles.Count >= _cfg.MaxParticles) return;
+        if (_particles.Count >= _cfg.MaxParticles)
+            return;
         float angle = _cfg.Direction + ((float)_rng.NextDouble() - 0.5f) * _cfg.Spread;
         float speed = Lerp(_cfg.SpeedMin, _cfg.SpeedMax, (float)_rng.NextDouble());
         _particles.Add(new Particle
         {
-            X = X, Y = Y,
+            X = X,
+            Y = Y,
             Vx = MathF.Cos(angle) * speed,
             Vy = MathF.Sin(angle) * speed,
             Size = Lerp(_cfg.SizeMin, _cfg.SizeMax, (float)_rng.NextDouble()),

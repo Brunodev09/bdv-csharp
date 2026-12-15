@@ -1,0 +1,2 @@
+dpr 1: 11.56 ms per drawn frame (rAF median 1.30 ms, 0.11 draws per rAF; without fx 0.20 ms, 0.57)
+dpr 2: 12.24 ms per drawn frame (rAF median 1.30 ms, 0.11 draws per rAF; without fx 0.20 ms, 0.75)

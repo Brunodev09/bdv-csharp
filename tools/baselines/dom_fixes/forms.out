@@ -1,0 +1,369 @@
+== click-button-default
+pointerdown #fa_b
+mousedown #fa_b
+focus #fa_b nobubble nocancel
+pointerup #fa_b
+mouseup #fa_b
+click #fa_b detail=1 PointerEvent
+submit #fa submitter=#fa_b SubmitEvent
+== click-button-type-button
+pointerdown #fa_bb
+mousedown #fa_bb
+focus #fa_bb nobubble nocancel
+pointerup #fa_bb
+mouseup #fa_bb
+click #fa_bb detail=1 PointerEvent
+== click-input-submit
+pointerdown #fa_s
+mousedown #fa_s
+focus #fa_s nobubble nocancel
+pointerup #fa_s
+mouseup #fa_s
+click #fa_s detail=1 PointerEvent
+submit #fa submitter=#fa_s SubmitEvent
+== click-input-image
+pointerdown #fa_i
+mousedown #fa_i
+focus #fa_i nobubble nocancel
+pointerup #fa_i
+mouseup #fa_i
+click #fa_i detail=1 PointerEvent
+submit #fa submitter=#fa_i SubmitEvent
+== enter-with-default-button
+focus #fa_t1 nobubble nocancel
+keydown #fa_t1 key="Enter"
+keypress #fa_t1 key="Enter" charCode=13
+beforeinput #fa_t1 insertLineBreak data=null
+click #fa_b detail=0 PointerEvent
+submit #fa submitter=#fa_b SubmitEvent
+keyup #fa_t1 key="Enter"
+== enter-single-field
+focus #fb_t1 nobubble nocancel
+keydown #fb_t1 key="Enter"
+keypress #fb_t1 key="Enter" charCode=13
+beforeinput #fb_t1 insertLineBreak data=null
+submit #fb submitter=null SubmitEvent
+keyup #fb_t1 key="Enter"
+== enter-two-fields
+focus #fc_t1 nobubble nocancel
+keydown #fc_t1 key="Enter"
+keypress #fc_t1 key="Enter" charCode=13
+beforeinput #fc_t1 insertLineBreak data=null
+keyup #fc_t1 key="Enter"
+== enter-disabled-default
+focus #fd_t1 nobubble nocancel
+keydown #fd_t1 key="Enter"
+keypress #fd_t1 key="Enter" charCode=13
+beforeinput #fd_t1 insertLineBreak data=null
+keyup #fd_t1 key="Enter"
+== type-then-enter
+focus #fb_t1 nobubble nocancel
+keydown #fb_t1 key="a"
+keypress #fb_t1 key="a" charCode=97
+beforeinput #fb_t1 insertText data="a"
+input #fb_t1 value="a" nocancel
+keyup #fb_t1 key="a"
+keydown #fb_t1 key="b"
+keypress #fb_t1 key="b" charCode=98
+beforeinput #fb_t1 insertText data="b"
+input #fb_t1 value="ab" nocancel
+keyup #fb_t1 key="b"
+keydown #fb_t1 key="Enter"
+keypress #fb_t1 key="Enter" charCode=13
+beforeinput #fb_t1 insertLineBreak data=null
+change #fb_t1 value="ab" nocancel
+submit #fb submitter=null SubmitEvent
+keyup #fb_t1 key="Enter"
+== reset-button
+focus #fe_t1 nobubble nocancel
+keydown #fe_t1 key="z"
+keypress #fe_t1 key="z" charCode=122
+beforeinput #fe_t1 insertText data="z"
+input #fe_t1 value="zdef" nocancel
+keyup #fe_t1 key="z"
+keydown #fe_t1 key="z"
+keypress #fe_t1 key="z" charCode=122
+beforeinput #fe_t1 insertText data="z"
+input #fe_t1 value="zzdef" nocancel
+keyup #fe_t1 key="z"
+pointerdown #fe_c
+mousedown #fe_c
+change #fe_t1 value="zzdef" nocancel
+blur #fe_t1 nobubble nocancel
+focus #fe_c nobubble nocancel
+pointerup #fe_c
+mouseup #fe_c
+click #fe_c detail=1 PointerEvent
+input #fe_c value="on" checked=false nocancel
+change #fe_c value="on" checked=false nocancel
+pointerdown #fe_r1
+mousedown #fe_r1
+blur #fe_c nobubble nocancel
+focus #fe_r1 nobubble nocancel
+pointerup #fe_r1
+mouseup #fe_r1
+click #fe_r1 detail=1 PointerEvent
+input #fe_r1 value="1" checked=true nocancel
+change #fe_r1 value="1" checked=true nocancel
+blur #fe_r1 nobubble nocancel
+focus #fe_ta nobubble nocancel
+keydown #fe_ta key="q"
+keypress #fe_ta key="q" charCode=113
+beforeinput #fe_ta insertText data="q"
+input #fe_ta value="qtext" nocancel
+keyup #fe_ta key="q"
+state #fe t="zzdef" c=false r=true r=false sel="c" ta="qtext"
+pointerdown #fe_rst
+mousedown #fe_rst
+change #fe_ta value="qtext" nocancel
+blur #fe_ta nobubble nocancel
+focus #fe_rst nobubble nocancel
+pointerup #fe_rst
+mouseup #fe_rst
+click #fe_rst detail=1 PointerEvent
+reset #fe
+state #fe t="def" c=true r=false r=true sel="b" ta="text"
+== reset-api
+focus #fe_t1 nobubble nocancel
+keydown #fe_t1 key="y"
+keypress #fe_t1 key="y" charCode=121
+beforeinput #fe_t1 insertText data="y"
+input #fe_t1 value="defy" nocancel
+keyup #fe_t1 key="y"
+reset #fe
+state #fe t="def" c=true r=false r=true sel="b" ta="text"
+== reset-input-type-reset
+pointerdown #fe_c
+mousedown #fe_c
+focus #fe_c nobubble nocancel
+pointerup #fe_c
+mouseup #fe_c
+click #fe_c detail=1 PointerEvent
+input #fe_c value="on" checked=false nocancel
+change #fe_c value="on" checked=false nocancel
+pointerdown #fe_rst2
+mousedown #fe_rst2
+blur #fe_c nobubble nocancel
+focus #fe_rst2 nobubble nocancel
+pointerup #fe_rst2
+mouseup #fe_rst2
+click #fe_rst2 detail=1 PointerEvent
+reset #fe
+state #fe t="def" c=true r=false r=true sel="b" ta="text"
+== reset-cancelled
+pointerdown #fe_c
+mousedown #fe_c
+focus #fe_c nobubble nocancel
+pointerup #fe_c
+mouseup #fe_c
+click #fe_c detail=1 PointerEvent
+input #fe_c value="on" checked=false nocancel
+change #fe_c value="on" checked=false nocancel
+pointerdown #fe_rst
+mousedown #fe_rst
+blur #fe_c nobubble nocancel
+focus #fe_rst nobubble nocancel
+pointerup #fe_rst
+mouseup #fe_rst
+click #fe_rst detail=1 PointerEvent
+reset #fe
+  (prevented reset)
+state #fe t="def" c=false r=false r=true sel="b" ta="text"
+pointerdown #fe_c
+mousedown #fe_c
+blur #fe_rst nobubble nocancel
+focus #fe_c nobubble nocancel
+pointerup #fe_c
+mouseup #fe_c
+click #fe_c detail=1 PointerEvent
+input #fe_c value="on" checked=true nocancel
+change #fe_c value="on" checked=true nocancel
+== required-blocks
+pointerdown #ff_b
+mousedown #ff_b
+focus #ff_b nobubble nocancel
+pointerup #ff_b
+mouseup #ff_b
+click #ff_b detail=1 PointerEvent
+invalid #ff_t1 nobubble
+blur #ff_b nobubble nocancel
+focus #ff_t1 nobubble nocancel
+== novalidate
+pointerdown #fg_b
+mousedown #fg_b
+focus #fg_b nobubble nocancel
+pointerup #fg_b
+mouseup #fg_b
+click #fg_b detail=1 PointerEvent
+submit #fg submitter=#fg_b SubmitEvent
+== enter-on-checkbox-single-field
+focus #fh_c nobubble nocancel
+keydown #fh_c key="Enter"
+keypress #fh_c key="Enter" charCode=13
+keyup #fh_c key="Enter"
+== enter-on-checkbox-with-button
+focus #fi_c nobubble nocancel
+keydown #fi_c key="Enter"
+keypress #fi_c key="Enter" charCode=13
+click #fi_b detail=0 PointerEvent
+submit #fi submitter=#fi_b SubmitEvent
+keyup #fi_c key="Enter"
+== form-attribute-button
+pointerdown #out_b
+mousedown #out_b
+focus #out_b nobubble nocancel
+pointerup #out_b
+mouseup #out_b
+click #out_b detail=1 PointerEvent
+submit #fj submitter=#out_b SubmitEvent
+== form-attribute-enter
+focus #fj_t1 nobubble nocancel
+keydown #fj_t1 key="Enter"
+keypress #fj_t1 key="Enter" charCode=13
+beforeinput #fj_t1 insertLineBreak data=null
+click #out_b detail=0 PointerEvent
+submit #fj submitter=#out_b SubmitEvent
+keyup #fj_t1 key="Enter"
+== form-owner
+form of #out_t = #fj
+form of #fa_t1 = #fa
+form of #fk_t2 = #fk
+form of #fk_fs = #fk
+form of #fk_o = #fk
+== elements
+elements #fk length=7 form.length=7 HTMLFormControlsCollection [#fk_t1 #fk_hid #fk_dis #fk_fs #fk_t2 #fk_o #fk_obj]
+  namedItem(k) = RadioNodeList[#fk_t1 #fk_t2] value=""
+  namedItem(q) = null
+  namedItem(dis) = #fk_dis
+  namedItem(j1) = null
+  namedItem(outside) = null
+  namedItem(ob) = null
+  namedItem(fs) = #fk_fs
+  namedItem(missing) = null
+  item(0)=#fk_t1 [1]=#fk_hid item(99)=null
+elements #fj length=3 form.length=3 HTMLFormControlsCollection [#fj_t1 #out_t #out_b]
+  namedItem(k) = null
+  namedItem(q) = null
+  namedItem(dis) = null
+  namedItem(j1) = #fj_t1
+  namedItem(outside) = #out_t
+  namedItem(ob) = #out_b
+  namedItem(fs) = null
+  namedItem(missing) = null
+  item(0)=#fj_t1 [1]=#out_t item(99)=null
+elements #fa length=4 form.length=4 HTMLFormControlsCollection [#fa_t1 #fa_b #fa_bb #fa_s]
+  namedItem(k) = null
+  namedItem(q) = #fa_t1
+  namedItem(dis) = null
+  namedItem(j1) = null
+  namedItem(outside) = null
+  namedItem(ob) = null
+  namedItem(fs) = null
+  namedItem(missing) = null
+  item(0)=#fa_t1 [1]=#fa_b item(99)=null
+== formdata
+formdata #fk ["k=","hid=h","k="] FormDataEvent nocancel
+FormData #fk ["k=","hid=h","k="] get(k)="" getAll(k)=["",""] has(dis)=false
+formdata #fe ["t=def","c=on","r=2","sel=b","ta=text"] FormDataEvent nocancel
+FormData #fe ["t=def","c=on","r=2","sel=b","ta=text"] get(k)=null getAll(k)=[] has(dis)=false
+formdata #fj ["j1=","outside=o"] FormDataEvent nocancel
+FormData #fj ["j1=","outside=o"] get(k)=null getAll(k)=[] has(dis)=false
+== request-submit
+submit #fa submitter=null SubmitEvent
+requestSubmit() returned
+submit #fa submitter=#fa_s SubmitEvent
+requestSubmit(#fa_s) returned
+requestSubmit threw TypeError: Failed to execute 'requestSubmit' on 'HTMLFormElement': The specified element is not a submit button.
+requestSubmit threw TypeError: Failed to execute 'requestSubmit' on 'HTMLFormElement': The specified element is not a submit button.
+requestSubmit threw NotFoundError: Failed to execute 'requestSubmit' on 'HTMLFormElement': The specified element is not owned by this form element.
+invalid #ff_t1 nobubble
+focus #ff_t1 nobubble nocancel
+requestSubmit() returned
+== space-on-submit
+focus #fa_s nobubble nocancel
+keydown #fa_s key=" "
+keypress #fa_s key=" " charCode=32
+keyup #fa_s key=" "
+click #fa_s detail=0 PointerEvent
+submit #fa submitter=#fa_s SubmitEvent
+== enter-on-button-type-button
+focus #fa_bb nobubble nocancel
+keydown #fa_bb key="Enter"
+keypress #fa_bb key="Enter" charCode=13
+click #fa_bb detail=0 PointerEvent
+keyup #fa_bb key="Enter"
+== enter-on-submit-button
+focus #fa_b nobubble nocancel
+keydown #fa_b key="Enter"
+keypress #fa_b key="Enter" charCode=13
+click #fa_b detail=0 PointerEvent
+submit #fa submitter=#fa_b SubmitEvent
+keyup #fa_b key="Enter"
+== click-cancelled
+pointerdown #fa_b
+mousedown #fa_b
+focus #fa_b nobubble nocancel
+pointerup #fa_b
+mouseup #fa_b
+click #fa_b detail=1 PointerEvent
+  (prevented click)
+== keydown-cancelled
+focus #fa_t1 nobubble nocancel
+keydown #fa_t1 key="Enter"
+  (prevented keydown)
+keyup #fa_t1 key="Enter"
+== keypress-cancelled
+focus #fa_t1 nobubble nocancel
+keydown #fa_t1 key="Enter"
+keypress #fa_t1 key="Enter" charCode=13
+  (prevented keypress)
+keyup #fa_t1 key="Enter"
+== enter-in-textarea
+focus #fe_ta nobubble nocancel
+keydown #fe_ta key="Enter"
+keypress #fe_ta key="Enter" charCode=13
+beforeinput #fe_ta insertLineBreak data=null
+input #fe_ta value="text\n" nocancel
+keyup #fe_ta key="Enter"
+== type-then-enter-with-button
+focus #fa_t1 nobubble nocancel
+keydown #fa_t1 key="x"
+keypress #fa_t1 key="x" charCode=120
+beforeinput #fa_t1 insertText data="x"
+input #fa_t1 value="xa1" nocancel
+keyup #fa_t1 key="x"
+keydown #fa_t1 key="Enter"
+keypress #fa_t1 key="Enter" charCode=13
+beforeinput #fa_t1 insertLineBreak data=null
+change #fa_t1 value="xa1" nocancel
+click #fa_b detail=0 PointerEvent
+submit #fa submitter=#fa_b SubmitEvent
+keyup #fa_t1 key="Enter"
+== beforeinput-cancelled
+focus #fa_t1 nobubble nocancel
+keydown #fa_t1 key="Enter"
+keypress #fa_t1 key="Enter" charCode=13
+beforeinput #fa_t1 insertLineBreak data=null
+  (prevented beforeinput)
+keyup #fa_t1 key="Enter"
+== fieldset-disabled
+pointerdown #fl_b
+pointerup #fl_b
+formdata #fl ["lg=L","b=2"] FormDataEvent nocancel
+FormData #fl ["lg=L","b=2"] get(k)=null getAll(k)=[] has(dis)=false
+focus #fl_t2 nobubble nocancel
+keydown #fl_t2 key="Enter"
+keypress #fl_t2 key="Enter" charCode=13
+beforeinput #fl_t2 insertLineBreak data=null
+keyup #fl_t2 key="Enter"
+disabled #fl_t1 true willValidate=false
+disabled #fl_lg false willValidate=true
+disabled #fl_b true willValidate=false
+== submit-not-cancelled
+submit #fk submitter=null SubmitEvent
+  (submit default not prevented)
+formdata #fk ["k=","hid=h","k="] FormDataEvent nocancel
+requestSubmit() returned
+== submit-method
+formdata #fk ["k=","hid=h","k="] FormDataEvent nocancel
+submit() returned

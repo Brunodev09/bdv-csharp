@@ -1,0 +1,54 @@
+#!/bin/bash
+# BdvEngine live host — hot reload + screenshot server (AGENTS.md "Live reload").
+#
+#   tools/bdv-live sketches/foo.cs [--offscreen] [--port 5320] [-- app args]
+#   tools/bdv-live src/Examples/Netherreign --offscreen -- --view nature
+#   tools/bdv-live status | stop [--port P | <target>]
+#   tools/bdv-live sketches/foo.cs -- --gl                       runs on OpenGL (or BDV_BACKEND=gl); WebGPU is the default
+#
+# Runs the prebuilt tools/Live binary directly (no `dotnet run` build step on every call). Rebuilds it first
+# when tools/Live or the engine sources are newer than the binary (running hosts then pick the new engine up
+# on their next reload); if that build fails (someone is mid-edit) the previous binary is used. Exit code 75
+# from the host means "restart me" (memory valve) — handled here.
+set -u
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+OUT="$ROOT/tools/Live/bin/Release/net10.0"
+BIN="$OUT/Live"
+DLL="$OUT/Live.dll"
+LOCK="$ROOT/tools/Live/obj/.bdv-live-build.lock"
+
+needs_build() {
+  [ -f "$DLL" ] || return 0
+  [ -n "$(find "$ROOT/tools/Live" "$ROOT/src/BdvEngine" \( -name '*.cs' -o -name '*.csproj' \) -not -path '*/bin/*' -not -path '*/obj/*' -newer "$DLL" -print -quit 2>/dev/null)" ]
+}
+
+if needs_build; then
+  mkdir -p "$ROOT/tools/Live/obj"
+  # one build at a time (several agents may call this together); a lock older than 10 min is stale
+  until mkdir "$LOCK" 2>/dev/null; do
+    if [ -n "$(find "$LOCK" -maxdepth 0 -mmin +10 2>/dev/null)" ]; then rmdir "$LOCK" 2>/dev/null; fi
+    sleep 0.5
+  done
+  trap 'rmdir "$LOCK" 2>/dev/null' EXIT
+  if needs_build; then
+    echo "[bdv-live] building tools/Live (Release)..." >&2
+    if dotnet build "$ROOT/tools/Live" -c Release -v q --nologo >&2; then
+      touch "$DLL"   # an up-to-date build may not rewrite it; mark it fresh so the next call skips the build
+    else
+      if [ -f "$DLL" ]; then echo "[bdv-live] build failed — using the previous binary" >&2
+      else echo "[bdv-live] build failed" >&2; exit 2; fi
+    fi
+  fi
+  rmdir "$LOCK" 2>/dev/null; trap - EXIT
+fi
+
+case "${1:-}" in
+  shot|status|stop|bench|leaktest|help|-h|--help) exec "$BIN" "$@" ;;
+esac
+
+while true; do
+  "$BIN" "$@"
+  rc=$?
+  [ $rc -eq 75 ] || exit $rc
+  echo "[bdv-live] restarting the host (memory valve)" >&2
+done

@@ -1,0 +1,70 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+  body { margin: 0; background: #f4f1ea; font: 12px Arial, sans-serif; }
+  .grid { position: absolute; left: 10px; top: 10px; display: grid; grid-template-columns: repeat(8, 116px); grid-auto-rows: 96px; gap: 6px; }
+  .cell { position: relative; }
+  .c { position: absolute; left: 8px; top: 6px; width: 100px; height: 72px; border-radius: 10px;
+       background: linear-gradient(135deg, #d8343a 0%, #f2c12e 45%, #2f9e72 100%); }
+  .c::before { content: ''; position: absolute; left: 14px; top: 14px; width: 30px; height: 30px; border-radius: 50%; background: #1d2b6b; }
+  .c::after { content: ''; position: absolute; right: 10px; bottom: 10px; width: 34px; height: 18px; background: rgba(255, 255, 255, .55); border: 2px solid #222; }
+  .c b { position: absolute; left: 52px; top: 10px; font: bold 22px Arial, sans-serif; color: #fff; }
+  .lbl { position: absolute; left: 4px; bottom: 0; font: 10px Arial, sans-serif; color: #333; white-space: nowrap; }
+
+  .grid { grid-template-columns: repeat(6, 150px); grid-auto-rows: 120px; gap: 10px; }
+  .c { left: 20px; top: 16px; }
+  .big .c { left: 10px; top: 8px; width: 120px; height: 90px; }
+  .kid { position: absolute; left: 70px; top: 50px; width: 50px; height: 34px; background: #6a2; }
+  .scaled { transform: scale(1.25); transform-origin: 0 0; }
+  .fade { opacity: .6; }
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<filter id="u_blur3"><feGaussianBlur stdDeviation="1.5"/></filter>
+<clipPath id="u_clip"><circle cx="30" cy="30" r="26"/><rect x="50" y="40" width="46" height="26" rx="6"/></clipPath>
+<clipPath id="u_clipo" clipPathUnits="objectBoundingBox"><polygon points="0.5,0 1,0.8 0.2,1 0,0.3"/></clipPath>
+<linearGradient id="u_mg" x1="0" x2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+<mask id="u_mask"><rect x="0" y="0" width="100" height="72" fill="url(#u_mg)"/><circle cx="70" cy="36" r="14" fill="#fff"/></mask>
+<filter id="u_def" ><feOffset dx="14" dy="10"/></filter>
+<filter id="u_reg" x="0" y="0" width="1" height="1"><feOffset dx="10" dy="8"/></filter>
+<filter id="u_regp" x="-20%" y="10%" width="80%" height="110%"><feFlood flood-color="#36c" flood-opacity=".5" result="f"/><feMerge><feMergeNode in="f"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="u_regu" filterUnits="userSpaceOnUse" x="-10" y="20" width="90" height="70"><feFlood flood-color="#c36" flood-opacity=".6" result="f"/><feMerge><feMergeNode in="f"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="u_pobb" primitiveUnits="objectBoundingBox"><feOffset dx=".1" dy=".05" result="o"/><feFlood flood-color="#0a8" x=".5" y=".25" width=".4" height=".5"/><feMerge><feMergeNode/><feMergeNode in="o"/></feMerge></filter>
+<filter id="u_psub" primitiveUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="3" x="10" y="10" width="60" height="40"/></filter>
+<filter id="u_psubd" primitiveUnits="userSpaceOnUse"><feFlood flood-color="#ec4" x="40" y="5" width="40" height="40" result="a"/><feOffset in="a" dx="10" dy="20" result="b"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="b"/></feMerge></filter>
+<filter id="u_empty" ></filter>
+<filter id="u_chain1" ><feColorMatrix type="hueRotate" values="90"/></filter>
+<filter id="u_chain2" ><feComponentTransfer><feFuncA type="discrete" tableValues="0 1"/></feComponentTransfer></filter>
+<filter id="u_chain3" ><feOffset dx="6" dy="4"/></filter>
+<filter id="u_chain4" x="0" y="0" width="1" height="1"><feMorphology operator="dilate" radius="2"/></filter>
+<filter id="u_nest" ><feColorMatrix type="saturate" values="0"/></filter>
+<filter id="u_kids" ><feOffset dx="0" dy="0"/></filter>
+<filter id="u_scaled" ><feOffset dx="5" dy="5" result="o"/><feGaussianBlur in="o" stdDeviation="2"/></filter>
+<filter id="u_fade" ><feColorMatrix type="hueRotate" values="200"/></filter>
+<filter id="u_srcalpha" ><feFlood flood-color="#08c"/><feComposite in2="SourceAlpha" operator="in" result="s"/><feOffset dx="5" dy="5"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="u_linblur" ><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter>
+<filter id="u_lingray" ><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter>
+</defs></svg>
+<div class="grid">
+<div class="cell"><div class="c" id="def" style="filter:url(#u_def)"><b>Ag</b></div><span class="lbl">default region</span></div>
+<div class="cell"><div class="c" id="reg" style="filter:url(#u_reg)"><b>Ag</b></div><span class="lbl">region obb</span></div>
+<div class="cell"><div class="c" id="regp" style="filter:url(#u_regp)"><b>Ag</b></div><span class="lbl">region %</span></div>
+<div class="cell"><div class="c" id="regu" style="filter:url(#u_regu)"><b>Ag</b></div><span class="lbl">region user</span></div>
+<div class="cell"><div class="c" id="pobb" style="filter:url(#u_pobb)"><b>Ag</b></div><span class="lbl">primitiveUnits obb</span></div>
+<div class="cell"><div class="c" id="psub" style="filter:url(#u_psub)"><b>Ag</b></div><span class="lbl">subregion clip</span></div>
+<div class="cell"><div class="c" id="psubd" style="filter:url(#u_psubd)"><b>Ag</b></div><span class="lbl">default subregion</span></div>
+<div class="cell"><div class="c" id="empty" style="filter:url(#u_empty)"><b>Ag</b></div><span class="lbl">empty filter</span></div>
+<div class="cell"><div class="c" id="missing" style="filter:url(#u_nothere) blur(3px)"><b>Ag</b></div><span class="lbl">missing url</span></div>
+<div class="cell"><div class="c" id="chain1" style="filter:url(#u_chain1) blur(2px)"><b>Ag</b></div><span class="lbl">url() blur(2px)</span></div>
+<div class="cell"><div class="c" id="chain2" style="filter:blur(2px) url(#u_chain2)"><b>Ag</b></div><span class="lbl">blur(2px) url()</span></div>
+<div class="cell"><div class="c" id="chain3" style="filter:url(#u_chain3) grayscale(1) url(#u_blur3)"><b>Ag</b></div><span class="lbl">url() grayscale url()</span></div>
+<div class="cell"><div class="c" id="chain4" style="filter:url(#u_chain4) drop-shadow(3px 4px 2px rgba(0,0,80,.7))"><b>Ag</b></div><span class="lbl">url() drop-shadow()</span></div>
+<div class="cell"><div class="c" id="nest" style="filter:url(#u_nest)"><b>Ag</b><div class="kid" style="filter:url(#u_blur3)"></div></div><span class="lbl">nested filters</span></div>
+<div class="cell"><div class="c" id="kids" style="filter:url(#u_kids)"><b>Ag</b><div class="kid"></div></div><span class="lbl">overflowing child</span></div>
+<div class="cell"><div class="scaled"><div class="c" id="scaled" style="filter:url(#u_scaled)"><b>Ag</b></div></div><span class="lbl">transformed parent</span></div>
+<div class="cell"><div class="fade"><div class="c" id="fade" style="filter:url(#u_fade)"><b>Ag</b></div></div><span class="lbl">opacity parent</span></div>
+<div class="cell"><div class="c" id="srcalpha" style="filter:url(#u_srcalpha)"><b>Ag</b></div><span class="lbl">SourceAlpha</span></div>
+<div class="cell"><div class="c" id="linblur" style="filter:url(#u_linblur) blur(4px)"><b>Ag</b></div><span class="lbl">linear url() blur()</span></div>
+<div class="cell"><div class="c" id="lingray" style="filter:url(#u_lingray) grayscale(1)"><b>Ag</b></div><span class="lbl">linear url() grayscale()</span></div>
+<div class="cell"><div class="c" id="clipu" style="clip-path:url(#u_clip)"><b>Ag</b></div><span class="lbl">clip-path: url()</span></div>
+<div class="cell"><div class="c" id="clipo" style="clip-path:url('#u_clipo')"><b>Ag</b></div><span class="lbl">clip-path obb</span></div>
+<div class="cell"><div class="c" id="masku" style="mask:url(#u_mask)"><b>Ag</b></div><span class="lbl">mask: url()</span></div>
+</div>
+</body></html>

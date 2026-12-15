@@ -51,7 +51,7 @@ return Gate.Report("AVOIDANCE PASS — a crowd crosses itself without touching o
 
 static string Run(string name, params string[] extra)
 {
-    var args = new List<string> { "--shot", $"/tmp/avoidgate_{name}.png", "--frames", "30" };
+    var args = new List<string> { "--shot", Gate.TempFile($"avoidgate_{name}.png"), "--frames", "30" };
     args.AddRange(extra);
     string output = Gate.RunSketch("sketches/avoidance_test.cs", args.ToArray());
     if (!Gate.Has(output, "AVOID STEPS="))

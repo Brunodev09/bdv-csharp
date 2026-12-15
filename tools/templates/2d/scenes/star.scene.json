@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "name": "Star",
+  "script": { "type": "Coin" },
+  "nodes": [
+    { "name": "Gem", "rotation": { "x": 1.5708, "y": 0, "z": 0 }, "scale": { "x": 0.8, "y": 0.2, "z": 0.8 }, "mesh": { "primitive": "cylinder", "radialSegments": 5 }, "material": "res://resources/materials/star.material.json" },
+    { "name": "Area", "collider": { "shape": "sphere", "radius": 0.7, "isTrigger": true, "layer": 4 }, "script": { "type": "Area3D", "group": "player" } }
+  ],
+  "connections": [
+    { "from": "Area", "signal": "BodyEntered", "to": ".", "method": "OnBodyEntered" }
+  ]
+}

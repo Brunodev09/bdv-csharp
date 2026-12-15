@@ -6,20 +6,35 @@ namespace BdvEngine;
 public interface IAvoidanceAgent
 {
     /// <summary>World position. Only X and Z are used.</summary>
-    Vector3 AvoidancePosition { get; }
+    Vector3 AvoidancePosition
+    {
+        get;
+    }
 
     /// <summary>Current world velocity, for predicting where this agent is going.</summary>
-    Vector3 AvoidanceVelocity { get; }
+    Vector3 AvoidanceVelocity
+    {
+        get;
+    }
 
-    float AvoidanceRadius { get; }
+    float AvoidanceRadius
+    {
+        get;
+    }
 
     /// <summary>False while this agent should be ignored — asleep, dead, mid-jump, or simply
     /// switched off.</summary>
-    bool AvoidanceActive { get; }
+    bool AvoidanceActive
+    {
+        get;
+    }
 
     /// <summary>False for anything that will not yield: a scripted mover, a player, a boulder.
     /// Others then take the full correction rather than assuming this one takes half.</summary>
-    bool AvoidanceReciprocal { get; }
+    bool AvoidanceReciprocal
+    {
+        get;
+    }
 }
 
 /// <summary>
@@ -66,7 +81,11 @@ public static class AvoidanceWorld
 
     public static IReadOnlyList<IAvoidanceAgent> Agents => _agents;
 
-    public static void Register(IAvoidanceAgent a) { if (!_agents.Contains(a)) _agents.Add(a); }
+    public static void Register(IAvoidanceAgent a)
+    {
+        if (!_agents.Contains(a))
+            _agents.Add(a);
+    }
 
     public static void Unregister(IAvoidanceAgent a) => _agents.Remove(a);
 
@@ -82,7 +101,8 @@ public static class AvoidanceWorld
                                 List<OrcaNeighbour> neighbourScratch, List<OrcaLine> lineScratch)
     {
         neighbourScratch.Clear();
-        if (_agents.Count < 2) return preferred;
+        if (_agents.Count < 2)
+            return preferred;
 
         var selfPos = Flatten(self.AvoidancePosition);
         float range = MathF.Max(NeighbourDistance, 0.01f);
@@ -91,16 +111,19 @@ public static class AvoidanceWorld
         for (int i = 0; i < _agents.Count; i++)
         {
             var other = _agents[i];
-            if (ReferenceEquals(other, self) || !other.AvoidanceActive) continue;
+            if (ReferenceEquals(other, self) || !other.AvoidanceActive)
+                continue;
 
             var otherPos = Flatten(other.AvoidancePosition);
-            if (Vector2.DistanceSquared(selfPos, otherPos) > rangeSq) continue;
+            if (Vector2.DistanceSquared(selfPos, otherPos) > rangeSq)
+                continue;
 
             neighbourScratch.Add(new OrcaNeighbour(otherPos, Flatten(other.AvoidanceVelocity),
                                                    other.AvoidanceRadius, other.AvoidanceReciprocal));
         }
 
-        if (neighbourScratch.Count == 0) return preferred;
+        if (neighbourScratch.Count == 0)
+            return preferred;
 
         var goal = Flatten(preferred);
         if (SymmetryBreaking > 0f)

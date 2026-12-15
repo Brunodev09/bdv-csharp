@@ -23,109 +23,90 @@ public abstract class InstancedMeshShader : MeshShader
 
     /// <summary>Positions/normals/uvs as usual, plus the model matrix at locations 5-8 and the
     /// normal matrix at 9-11.</summary>
-    protected const string InstancedVert = @"#version 410 core
-layout(location = 0) in vec3 a_pos;
-layout(location = 1) in vec3 a_normal;
-layout(location = 2) in vec2 a_uv;
-layout(location = 5) in mat4 i_model;      // consumes 5,6,7,8
-layout(location = 9) in mat3 i_normal;     // consumes 9,10,11
-uniform mat4 u_proj, u_view;
-out vec3 v_normal; out vec2 v_uv; out vec3 v_fragPos;
-void main() {
-    vec4 world = i_model * vec4(a_pos, 1.0);
-    gl_Position = u_proj * u_view * world;
-    v_fragPos = world.xyz;
-    v_normal = i_normal * a_normal;
-    v_uv = a_uv;
-}";
+    protected static readonly string InstancedVert = SurfaceGlsl.InstancedVert;
 }
 
 /// <summary>Instanced twin of <see cref="LitMeshShader"/>.</summary>
 public sealed class InstancedLitMeshShader : InstancedMeshShader
 {
-    public InstancedLitMeshShader() : base("mesh_inst_lit") => Load(InstancedVert, LitMeshShader.Frag);
+    public InstancedLitMeshShader() : this(SurfaceFrame.Legacy) { }
+    internal InstancedLitMeshShader(int frameKey) : base("mesh_inst_lit") { SurfacePrograms.Tag(this, frameKey); Load(InstancedVert, LitMeshShader.FragFor(frameKey)); }
+    /// <summary>[wyrdmark-gpuinst] The GPU-instance twin (InstancePool draws: per-instance data fetched from the pool's records).</summary>
+    internal InstancedLitMeshShader(int frameKey, GpuInstLayout gi, bool dither) : base("gi_mesh_inst_lit_" + gi.Key + (dither ? "_d" : ""))
+    {
+        SurfacePrograms.Tag(this, frameKey);
+        Load(GpuInstGlsl.Vertex(InstancedVert, gi), GpuInstGlsl.Fragment(LitMeshShader.FragFor(frameKey), dither));
+    }
 
     public override void SetFrame(in FrameParams f)
     {
         SetUniform("u_proj", f.Proj);
         SetUniform("u_view", f.View);
-        SetLights(f);
-        SetShadow(f);
-        SetSkyFog(f);
+        SetSurfaceFrame(f);
     }
 
-    public override void SetMaterial(Material material)
-    {
-        SetUniform("u_color", material.Color.ToVector4());
-        SetUniform("u_alphaCutoff", material.EffectiveCutoff);
-        if (material.DiffuseTexture != null)
-        {
-            material.DiffuseTexture.Activate(0);
-            SetUniform("u_diffuse", 0);
-        }
-    }
+    public override void SetMaterial(Material material) => SurfaceGlsl.BindMaterial(this, material);
 }
 
 /// <summary>Instanced twin of <see cref="PbrMeshShader"/>.</summary>
 public sealed class InstancedPbrMeshShader : InstancedMeshShader
 {
-    public InstancedPbrMeshShader() : base("mesh_inst_pbr") => Load(InstancedVert, PbrMeshShader.Frag);
+    public InstancedPbrMeshShader() : this(SurfaceFrame.Legacy) { }
+    internal InstancedPbrMeshShader(int frameKey) : base("mesh_inst_pbr") { SurfacePrograms.Tag(this, frameKey); Load(InstancedVert, PbrMeshShader.FragFor(frameKey)); }
+    /// <summary>[wyrdmark-gpuinst] The GPU-instance twin.</summary>
+    internal InstancedPbrMeshShader(int frameKey, GpuInstLayout gi, bool dither) : base("gi_mesh_inst_pbr_" + gi.Key + (dither ? "_d" : ""))
+    {
+        SurfacePrograms.Tag(this, frameKey);
+        Load(GpuInstGlsl.Vertex(InstancedVert, gi), GpuInstGlsl.Fragment(PbrMeshShader.FragFor(frameKey), dither));
+    }
 
     public override void SetFrame(in FrameParams f)
     {
         SetUniform("u_proj", f.Proj);
         SetUniform("u_view", f.View);
-        SetLights(f);
-        SetShadow(f);
-        SetSkyFog(f);
+        SetSurfaceFrame(f);
     }
 
-    public override void SetMaterial(Material material)
-    {
-        SetUniform("u_color", material.Color.ToVector4());
-        SetUniform("u_alphaCutoff", material.EffectiveCutoff);
-        SetUniform("u_metallic", material.Metallic);
-        SetUniform("u_roughness", material.Roughness);
-        if (material.DiffuseTexture != null)
-        {
-            material.DiffuseTexture.Activate(0);
-            SetUniform("u_diffuse", 0);
-        }
-    }
+    public override void SetMaterial(Material material) => SurfaceGlsl.BindMaterial(this, material);
 }
 
 /// <summary>Instanced twin of <see cref="UnlitMeshShader"/>.</summary>
 public sealed class InstancedUnlitMeshShader : InstancedMeshShader
 {
-    public InstancedUnlitMeshShader() : base("mesh_inst_unlit") => Load(InstancedVert, UnlitMeshShader.Frag);
+    public InstancedUnlitMeshShader() : base("mesh_inst_unlit") { SurfacePrograms.Tag(this, 0); Load(InstancedVert, UnlitMeshShader.Frag); }
+    /// <summary>[wyrdmark-gpuinst] The GPU-instance twin.</summary>
+    internal InstancedUnlitMeshShader(GpuInstLayout gi, bool dither) : base("gi_mesh_inst_unlit_" + gi.Key + (dither ? "_d" : ""))
+    {
+        SurfacePrograms.Tag(this, 0);
+        Load(GpuInstGlsl.Vertex(InstancedVert, gi), GpuInstGlsl.Fragment(UnlitMeshShader.Frag, dither));
+    }
 
     public override void SetFrame(in FrameParams f)
     {
         SetUniform("u_proj", f.Proj);
         SetUniform("u_view", f.View);
+        SetUniform("u_hdrOut", f.HdrOut ? 1 : 0);
+        SetOutput(f);
     }
 
-    public override void SetMaterial(Material material)
-    {
-        SetUniform("u_color", material.Color.ToVector4());
-        SetUniform("u_alphaCutoff", material.EffectiveCutoff);
-        if (material.DiffuseTexture != null)
-        {
-            material.DiffuseTexture.Activate(0);
-            SetUniform("u_diffuse", 0);
-        }
-    }
+    public override void SetMaterial(Material material) => SurfaceGlsl.BindMaterial(this, material);
 }
 
 /// <summary>Depth-only instanced shader for the shadow pass.</summary>
 public sealed class InstancedDepthShader : Shader
 {
-    public InstancedDepthShader() : base("depth_inst") => Load(Vert, DepthShader.Frag);
+    public InstancedDepthShader() : this(false) { }   // [malleus-perf2]
+    internal InstancedDepthShader(bool solid) : base(solid ? "depth_inst_solid" : "depth_inst") { _solid = solid; Load(Vert, solid ? DepthShader.SolidFrag : DepthShader.Frag); }   // [malleus-perf2]
+    private readonly bool _solid;   // [malleus-perf2] the solid variant: no cutoff discard, no cutoff uniform
 
     public void SetFrame(in Matrix4x4 lightViewProj) => SetUniform("u_lightViewProj", lightViewProj);
 
     /// <summary>Per-batch, not per-instance: every instance in a batch shares one material.</summary>
-    public void SetMaterial(Material material) => DepthShader.BindCutout(this, material);
+    public void SetMaterial(Material material)
+    {
+        if (!_solid)
+            DepthShader.BindCutout(this, material);
+    }   // [malleus-perf2]
 
     private const string Vert = @"#version 410 core
 layout(location = 0) in vec3 a_pos;
@@ -137,4 +118,16 @@ void main() {
     gl_Position = u_lightViewProj * i_model * vec4(a_pos, 1.0);
     v_uv = a_uv;
 }";
+}
+
+/// <summary>[attributes] A custom <see cref="MeshShader"/> that instances only on an explicit
+/// <see cref="InstancedMeshComponent"/> (not in the automatic (mesh, material) batches). three.js ShaderMaterials work
+/// this way: their GLSL handles <c>instanceMatrix</c> itself, so batching ordinary meshes into an instanced draw would
+/// collapse them; on an <c>InstancedMesh</c> the variant is exactly what they expect.</summary>
+public interface IExplicitInstancing
+{
+    InstancedMeshShader? ExplicitInstancedVariant
+    {
+        get;
+    }
 }

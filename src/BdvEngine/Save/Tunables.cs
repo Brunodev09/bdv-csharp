@@ -20,15 +20,26 @@ namespace BdvEngine;
 public sealed class TunableAttribute : Attribute
 {
     /// <summary>Section heading in the editor. Defaults to the declaring type's name.</summary>
-    public string? Group { get; set; }
+    public string? Group
+    {
+        get; set;
+    }
 
     /// <summary>Optional slider bounds. Without them the widget is an unbounded drag, which is
     /// right for values with no natural ceiling and wrong for anything you want to sweep.</summary>
-    public float Min { get; set; }
-    public float Max { get; set; }
+    public float Min
+    {
+        get; set;
+    }
+    public float Max
+    {
+        get; set;
+    }
     public bool HasRange => Max > Min;
 
-    public TunableAttribute() { }
+    public TunableAttribute()
+    {
+    }
 
     public TunableAttribute(float min, float max)
     {
@@ -84,7 +95,8 @@ public static class Tunables
                                        | BindingFlags.Static | BindingFlags.DeclaredOnly))
         {
             var attr = f.GetCustomAttribute<TunableAttribute>();
-            if (attr == null) continue;
+            if (attr == null)
+                continue;
 
             if (f.IsLiteral)   // const
             {
@@ -106,7 +118,8 @@ public static class Tunables
                     "or serialiser. Skipped.");
                 continue;
             }
-            if (_all.Exists(t => t.Field == f)) continue;
+            if (_all.Exists(t => t.Field == f))
+                continue;
             _all.Add(new Tunable(f, attr));
         }
     }
@@ -115,7 +128,8 @@ public static class Tunables
     /// <c>Tunables.RegisterAll(typeof(MyGame).Assembly)</c>.</summary>
     public static void RegisterAll(Assembly assembly)
     {
-        foreach (var t in assembly.GetTypes()) Register(t);
+        foreach (var t in assembly.GetTypes())
+            Register(t);
     }
 
     public static void Clear() => _all.Clear();
@@ -124,7 +138,8 @@ public static class Tunables
     /// partial file is fine and a newly added knob doesn't need the file updated first.</summary>
     public static void Load(string path)
     {
-        if (!File.Exists(path)) return;
+        if (!File.Exists(path))
+            return;
         try
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(path), new JsonDocumentOptions
@@ -135,7 +150,8 @@ public static class Tunables
             int applied = 0;
             foreach (var t in _all)
             {
-                if (!doc.RootElement.TryGetProperty(t.Key, out var el)) continue;
+                if (!doc.RootElement.TryGetProperty(t.Key, out var el))
+                    continue;
                 SceneJson.ApplyField(t.Field, null, el);
                 applied++;
             }
@@ -161,7 +177,8 @@ public static class Tunables
         }
 
         var dir = Path.GetDirectoryName(Path.GetFullPath(path));
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+        if (!string.IsNullOrEmpty(dir))
+            Directory.CreateDirectory(dir);
         var tmp = path + ".tmp";
         File.WriteAllBytes(tmp, buffer.ToArray());
         File.Move(tmp, path, overwrite: true);

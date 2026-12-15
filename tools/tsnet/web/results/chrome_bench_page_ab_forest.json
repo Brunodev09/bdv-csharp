@@ -1,0 +1,73 @@
+{
+ "what": "headless Chrome, uncapped rAF, 1600x900 dpr 1, 5000 ms warm-up after load + fonts, then 300 rAF intervals; median over runs of per-run values (ms)",
+ "url": "http://localhost:5240/?quick=forest&title=0&hour=10",
+ "dpr": 1,
+ "runs": 1,
+ "frames": 300,
+ "warmMs": 5000,
+ "chrome": "156.0.8078.48",
+ "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+ "when": "2026-10-27T15:14:34.805Z",
+ "loadavg": [
+  [
+   4.17,
+   4.03,
+   4.18
+  ]
+ ],
+ "frameIntervalMs": {
+  "median": 24.4,
+  "runs": [
+   24.4
+  ]
+ },
+ "frameIntervalP95Ms": {
+  "median": 114.6,
+  "runs": [
+   114.6
+  ]
+ },
+ "frameIntervalMeanMs": {
+  "median": 31.432,
+  "runs": [
+   31.432
+  ]
+ },
+ "rafJsMsPerFrame": {
+  "median": 23.2,
+  "runs": [
+   23.2
+  ]
+ },
+ "rafJsMsPerFrameMean": {
+  "median": 22.607,
+  "runs": [
+   22.607
+  ]
+ },
+ "cdpScriptMsPerFrame": {
+  "median": 23.211,
+  "runs": [
+   23.211
+  ]
+ },
+ "cdpTaskMsPerFrame": {
+  "median": 31.534,
+  "runs": [
+   31.534
+  ]
+ },
+ "styleLayoutMsPerFrame": {
+  "median": 0.044,
+  "runs": [
+   0.044
+  ]
+ },
+ "cpuAllProcessesMsPerFrame": {
+  "median": 108.695,
+  "runs": [
+   108.695
+  ]
+ },
+ "consoleErrors": []
+}

@@ -13,9 +13,12 @@ public static class Clipboard
     {
         try
         {
-            if (OperatingSystem.IsMacOS())   Run("pbcopy",        "", text);
-            else if (OperatingSystem.IsLinux()) Run("xclip", "-selection clipboard", text);
-            else if (OperatingSystem.IsWindows()) Run("clip", "", text);
+            if (OperatingSystem.IsMacOS())
+                Run("pbcopy", "", text);
+            else if (OperatingSystem.IsLinux())
+                Run("xclip", "-selection clipboard", text);
+            else if (OperatingSystem.IsWindows())
+                Run("clip", "", text);
         }
         catch { /* clipboard failures are non-fatal */ }
     }
@@ -24,9 +27,12 @@ public static class Clipboard
     {
         try
         {
-            if (OperatingSystem.IsMacOS())   return Capture("pbpaste", "");
-            if (OperatingSystem.IsLinux())   return Capture("xclip", "-selection clipboard -o");
-            if (OperatingSystem.IsWindows()) return Capture("powershell", "-NoProfile -Command Get-Clipboard").TrimEnd('\r', '\n');
+            if (OperatingSystem.IsMacOS())
+                return Capture("pbpaste", "");
+            if (OperatingSystem.IsLinux())
+                return Capture("xclip", "-selection clipboard -o");
+            if (OperatingSystem.IsWindows())
+                return Capture("powershell", "-NoProfile -Command Get-Clipboard").TrimEnd('\r', '\n');
         }
         catch { }
         return "";

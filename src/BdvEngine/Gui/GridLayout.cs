@@ -11,7 +11,7 @@ namespace BdvEngine.Gui;
 public sealed class GridLayout : Panel
 {
     public int Cols = 1;
-    public float CellWidth  = 64f;
+    public float CellWidth = 64f;
     public float CellHeight = 64f;
     public float SpacingX = 4f;
     public float SpacingY = 4f;
@@ -19,16 +19,43 @@ public sealed class GridLayout : Panel
 
     public GridLayout(float x, float y, float w, float h) : base(x, y, w, h) { }
 
-    public GridLayout WithCols(int cols)                   { Cols = Math.Max(1, cols); return this; }
-    public GridLayout WithCellSize(float cw, float ch)     { CellWidth = cw; CellHeight = ch; return this; }
-    public GridLayout WithSpacing(float sx, float sy)      { SpacingX = sx; SpacingY = sy; return this; }
-    public GridLayout WithSpacing(float uniform)           { SpacingX = SpacingY = uniform; return this; }
-    public GridLayout WithPadding(Padding pad)             { Padding = pad; return this; }
-    public GridLayout WithPadding(float all)               { Padding = new(all); return this; }
+    public GridLayout WithCols(int cols)
+    {
+        Cols = Math.Max(1, cols);
+        return this;
+    }
+    public GridLayout WithCellSize(float cw, float ch)
+    {
+        CellWidth = cw;
+        CellHeight = ch;
+        return this;
+    }
+    public GridLayout WithSpacing(float sx, float sy)
+    {
+        SpacingX = sx;
+        SpacingY = sy;
+        return this;
+    }
+    public GridLayout WithSpacing(float uniform)
+    {
+        SpacingX = SpacingY = uniform;
+        return this;
+    }
+    public GridLayout WithPadding(Padding pad)
+    {
+        Padding = pad;
+        return this;
+    }
+    public GridLayout WithPadding(float all)
+    {
+        Padding = new(all);
+        return this;
+    }
 
     public override void Render(Context ctx)
     {
-        if (!Visible) return;
+        if (!Visible)
+            return;
         DoLayout();
         base.Render(ctx);
     }
@@ -39,13 +66,14 @@ public sealed class GridLayout : Panel
         for (int i = 0; i < Children.Count; i++)
         {
             var c = Children[i];
-            if (!c.Visible) continue;
+            if (!c.Visible)
+                continue;
             int row = visibleIdx / Cols;
             int col = visibleIdx % Cols;
             c.AnchorMin = c.AnchorMax = c.Pivot = System.Numerics.Vector2.Zero;
-            c.X = Padding.Left + col * (CellWidth  + SpacingX);
-            c.Y = Padding.Top  + row * (CellHeight + SpacingY);
-            c.Width  = CellWidth;
+            c.X = Padding.Left + col * (CellWidth + SpacingX);
+            c.Y = Padding.Top + row * (CellHeight + SpacingY);
+            c.Width = CellWidth;
             c.Height = CellHeight;
             visibleIdx++;
         }

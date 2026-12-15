@@ -1,0 +1,24 @@
+<!doctype html>
+<html><head><style>
+body { margin: 0; font: 14px Arial; }
+form { display: block; margin: 0 0 6px 8px; padding: 2px; border: 1px solid #999; width: 760px; }
+input, button, select, textarea { font: 13px Arial; margin: 1px 4px; }
+input[type=text], input:not([type]), input[type=password], input[type=email] { width: 120px; }
+</style></head><body>
+<form id="fa" name="fa"><input id="fa_t1" name="q" value="a1"> <button id="fa_b">Go</button> <button id="fa_bb" type="button">Btn</button> <input id="fa_s" type="submit" name="s" value="Send"> <input id="fa_i" type="image" name="img" alt="img" style="width:40px;height:16px;border:1px solid #000"></form>
+<form id="fb"><input id="fb_t1" name="only"> <span>single field, no button</span></form>
+<form id="fc"><input id="fc_t1" name="x"> <input id="fc_t2" name="y"> <span>two fields, no button</span></form>
+<form id="fd"><input id="fd_t1" name="n" value="v"> <button id="fd_b" disabled>Off</button> <button id="fd_b2">On</button></form>
+<form id="fe"><input id="fe_t1" name="t" value="def"> <input id="fe_c" type="checkbox" name="c" checked> <input id="fe_r1" type="radio" name="r" value="1"> <input id="fe_r2" type="radio" name="r" value="2" checked>
+  <select id="fe_sel" name="sel"><option value="a">A</option><option value="b" selected>B</option><option value="c">C</option></select>
+  <textarea id="fe_ta" name="ta" rows="1" cols="10">text</textarea> <button id="fe_rst" type="reset">Reset</button> <input id="fe_rst2" type="reset" value="R2"></form>
+<form id="ff"><input id="ff_t1" name="req" required> <button id="ff_b">Submit req</button></form>
+<form id="fg" novalidate><input id="fg_t1" name="req" required> <button id="fg_b">Submit novalidate</button></form>
+<form id="fh"><input id="fh_c" type="checkbox" name="hc"> <input id="fh_t1" name="h1"> <span>checkbox + 1 field</span></form>
+<form id="fi"><input id="fi_c" type="checkbox" name="ic"> <button id="fi_b">I</button></form>
+<form id="fj"><input id="fj_t1" name="j1"></form>
+<input id="out_t" name="outside" form="fj" value="o"> <button id="out_b" form="fj" name="ob" value="ov">Outside submit</button>
+<form id="fk" target="sink"><input id="fk_t1" name="k"> <input id="fk_hid" type="hidden" name="hid" value="h"> <input id="fk_dis" name="dis" value="d" disabled> <fieldset id="fk_fs" name="fs"><input id="fk_t2" name="k"></fieldset> <output id="fk_o" name="o">x</output> <object id="fk_obj" name="obj"></object></form>
+<form id="fl"><fieldset id="fl_fs" disabled><legend><input id="fl_lg" name="lg" value="L"></legend><input id="fl_t1" name="a" value="1"> <button id="fl_b">X</button></fieldset><input id="fl_t2" name="b" value="2"></form>
+<iframe name="sink" style="display:none"></iframe>
+</body></html>

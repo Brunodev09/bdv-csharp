@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // Phase 2 acceptance gate: an edit made in the editor SURVIVES a save.
 //
 //   dotnet run sketches/editor_persist.cs -- --shot /tmp/editor_persist.png --frames 160 --editor

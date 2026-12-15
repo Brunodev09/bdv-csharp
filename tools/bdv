@@ -1,0 +1,244 @@
+#!/bin/bash
+# bdv — the standard project CLI (AGENTS.md "Making a game (the standard project model)", docs/PROJECTS.md).
+#
+#   tools/bdv new <name> [--template topdown|3d|2d] [--dir <parent>]   create a standard project
+#   tools/bdv run <project> [--no-live] [-- app args]                  play (live window with hot reload; else dotnet run)
+#   tools/bdv shot <project> <out.png> [--frames N] [--size WxH] [--dt S] [--start] [--keep] [-- app args]   screenshot via the live host
+#                                                                      --keep: N more frames of the running program (no restart; omit app args)
+#   tools/bdv validate <project>                                       load every scene/resource, report problems (exit 0/1)
+#   tools/bdv fmt <project>                                            rewrite scene files in canonical (saved) form
+#   tools/bdv editor [<project>] [-- args]                             the editor (no project: its Project Manager)
+#   tools/bdv new-script <project> <Class> [--resource] [--ts]         scripts/<Class>.cs (NodeScript, or Resource); --ts: .ts
+#   tools/bdv new-scene <project> <name> [--script <Class>]            scenes/<name>.scene.json
+#   tools/bdv new-resource <project> <Type> <name> [--ts]              resources/<name>.res.json for a Resource class
+#   tools/bdv import <web game> [--name N] [--into <dir>] [--copy|--in-place] [--args "--quick 1"]
+#                                                                      a web game (index.html + TypeScript) as an engine project
+#   tools/bdv eval [--port P] [--timeout S] [--depth N] [--shot out.png] [-v] '<C#>' | --file f.csx | -   C# in the running game
+#   tools/bdv input [--port P] 'hold W 2s; turn 30; press Space'      drive the running game like a player (docs/native/console.md)
+#   tools/bdv time [--port P] --pause | --resume | --scale 0.5 | --step N   game time of the running game
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+TPL="$ROOT/tools/templates"
+ENGINE_PROJ="$ROOT/src/BdvEngine/BdvEngine.csproj"
+EDITOR_PROJ="$ROOT/src/BdvEngine.Editor/BdvEngine.Editor.csproj"   # the opt-in editor plugin (2026-12-14)
+
+die() { echo "bdv: $*" >&2; exit 2; }
+relpath() { perl -MFile::Spec -e 'print File::Spec->abs2rel($ARGV[0], $ARGV[1])' "$1" "$2"; }
+ident() { # a C# identifier from a name: "my game-2" -> MyGame2
+  local s; s="$(echo "$1" | perl -pe 's/[^A-Za-z0-9]+(.)?/\U$1/g; s/^(.)/\U$1/')"
+  [[ "$s" =~ ^[A-Za-z_] ]] || s="G$s"; echo "$s"; }
+project_dir() { # a project folder (or its project.json) -> absolute folder
+  local p="${1:-.}"; [ -f "$p" ] && p="$(dirname "$p")"
+  [ -f "$p/project.json" ] || die "$p: no project.json (not a standard project)"
+  (cd "$p" && pwd); }
+namespace_of() { # RootNamespace of the project's csproj
+  local csproj; csproj="$(ls "$1"/*.csproj 2>/dev/null | head -1)"
+  local ns=""; [ -n "$csproj" ] && ns="$(perl -ne 'print $1 if /<RootNamespace>(.*?)<\/RootNamespace>/' "$csproj")"
+  [ -n "$ns" ] || ns="$(ident "$(basename "$1")")"; echo "$ns"; }
+is_web() { # a web project (project.json "kind": "web", made by bdv import)
+  grep -Eq '"kind"[[:space:]]*:[[:space:]]*"web"' "$1/project.json" 2>/dev/null; }
+subst() { # file, then pairs KEY VALUE...
+  local f="$1"; shift
+  while [ $# -ge 2 ]; do K="$1" V="$2" perl -pi -e 's/\Q$ENV{K}\E/$ENV{V}/g' "$f"; shift 2; done; }
+
+ts_setup() { # TypeScript scripts (docs/PROJECTS.md "Scripts in TypeScript"): tsconfig.json + the csproj's import of BdvTsScripts.targets
+  local p="$1" engine_dir csproj
+  case "$p/" in "$ROOT"/*) engine_dir="$(relpath "$ROOT" "$p")" ;; *) engine_dir="$ROOT" ;; esac
+  if [ ! -f "$p/tsconfig.json" ]; then
+    cp "$TPL/files/tsconfig.json" "$p/tsconfig.json"; subst "$p/tsconfig.json" __ENGINE_DIR__ "$engine_dir"
+    echo "created tsconfig.json (VS Code and tsnet: the engine's bdv.d.ts + this project's C# classes)"
+  fi
+  csproj="$(ls "$p"/*.csproj 2>/dev/null | head -1)"
+  if [ -n "$csproj" ] && ! grep -q "BdvTsScripts.targets" "$csproj"; then
+    T="$engine_dir/tools/tsnet/BdvTsScripts.targets" perl -0pi -e 's|</Project>\s*\z|  <!-- TypeScript scripts (scripts/**/*.ts) compile to C# engine scripts before C# compiles (docs/PROJECTS.md "Scripts in TypeScript") -->\n  <Import Project="$ENV{T}" />\n\n</Project>\n|' "$csproj"
+    echo "added the TypeScript build step to $(basename "$csproj") (tools/tsnet/BdvTsScripts.targets)"
+  fi
+}
+
+cmd="${1:-help}"; shift || true
+case "$cmd" in
+  new)
+    name="${1:-}"; [ -n "$name" ] || die "usage: bdv new <name> [--template topdown|3d|2d] [--dir <parent>]"; shift
+    template="topdown"; parent="$PWD"
+    while [ $# -gt 0 ]; do case "$1" in
+      --template|-t) template="$2"; shift 2 ;;
+      --dir) parent="$2"; shift 2 ;;
+      *) die "unknown option $1" ;; esac; done
+    [ -d "$TPL/$template" ] || die "unknown template '$template' (topdown, 3d, 2d)"
+    mkdir -p "$parent"; dest="$(cd "$parent" && pwd)/$name"
+    [ -e "$dest" ] && die "$dest already exists"
+    mkdir -p "$dest"
+    cp -R "$TPL/_common/." "$dest/"
+    cp -R "$TPL/$template/." "$dest/"
+    ns="$(ident "$name")"
+    mv "$dest/__NAME__.csproj" "$dest/$name.csproj"
+    # relative inside the engine repo (moves with it), absolute outside it
+    case "$dest/" in "$ROOT"/*) engine_rel="$(relpath "$ENGINE_PROJ" "$dest")" ;; *) engine_rel="$ENGINE_PROJ" ;; esac
+    case "$dest/" in "$ROOT"/*) editor_rel="$(relpath "$EDITOR_PROJ" "$dest")" ;; *) editor_rel="$EDITOR_PROJ" ;; esac
+    bdv_rel="$(relpath "$ROOT/tools/bdv" "$dest")"
+    engine_dir_rel="$(relpath "$ROOT" "$dest")"
+    find "$dest" -type f \( -name '*.json' -o -name '*.cs' -o -name '*.md' -o -name '*.csproj' \) | while read -r f; do
+      subst "$f" __NAME__ "$name" __NS__ "$ns" __ENGINE__ "$engine_rel" __EDITOR__ "$editor_rel" __BDV__ "$bdv_rel" __ENGINE_DIR__ "$engine_dir_rel"
+    done
+    echo "created $dest ($template)"
+    # what to type next, from where you are (editor-polish: was "tools/bdv … ." with the wrong relative path)
+    here_bdv="$(relpath "$ROOT/tools/bdv" "$PWD")"; here_dest="$(relpath "$dest" "$PWD")"
+    case "$PWD/" in "$ROOT"/*) ;; *) here_bdv="$ROOT/tools/bdv" ;; esac   # typed outside the repo: absolute
+    case "$here_dest" in ../../*) here_dest="$dest" ;; esac
+    echo "  next: $here_bdv editor $here_dest   ·   $here_bdv run $here_dest   ·   $here_bdv validate $here_dest"
+    ;;
+
+  run)
+    p="$(project_dir "${1:-.}")"; shift || true
+    live=1; args=()
+    while [ $# -gt 0 ]; do case "$1" in
+      --no-live) live=0; shift ;;
+      --) shift; args=("$@"); break ;;
+      *) args+=("$1"); shift ;; esac; done
+    for a in ${args[@]+"${args[@]}"}; do [ "$a" = "--shot" ] && live=0; done
+    if [ $live = 1 ] && [ -x "$ROOT/tools/bdv-live" ]; then
+      exec "$ROOT/tools/bdv-live" "$p" -- ${args[@]+"${args[@]}"}
+    fi
+    cd "$p" && exec dotnet run -- ${args[@]+"${args[@]}"}
+    ;;
+
+  shot)
+    p="$(project_dir "${1:-.}")"; out="${2:-}"; [ -n "$out" ] || die "usage: bdv shot <project> <out.png> [--frames N] [--size WxH] [--dt S] [--start] [--keep] [-- args]"
+    shift 2
+    case "$out" in /*) ;; *) out="$PWD/$out" ;; esac
+    exec "$ROOT/tools/bdv-shot" "$p" "$out" "$@"
+    ;;
+
+  validate)
+    p="$(project_dir "${1:-.}")"
+    cd "$p" && dotnet build -v q --nologo >/dev/null 2>&1 || { dotnet build -v q --nologo 2>&1 | grep -E "error" | sort -u; exit 1; }
+    # a web project has no scenes or resources to load: building it (tsnet + C#) is the check
+    if is_web "$p"; then echo "ok: the web game compiles (tsnet + C#); run it with tools/bdv run $p"; exit 0; fi
+    exec dotnet run --no-build -- --validate --offscreen --size 320x180
+    ;;
+
+  import)
+    # a web game (a Vite project: index.html + TypeScript, three.js / DOM) as an engine project that points at it
+    # (docs/PROJECTS.md "Web games"); the game folder is not written to unless --in-place
+    [ -n "${1:-}" ] || die "usage: bdv import <web game dir> [--name N] [--into <projects dir>] [--copy | --in-place] [--args \"--quick 1\"] [--force]"
+    exec "${BDV_NODE:-node}" "$ROOT/tools/tsnet/src/cli.ts" import "$@"
+    ;;
+
+  fmt)
+    p="$(project_dir "${1:-.}")"
+    is_web "$p" && die "$p is a web project: its scenes are the game's own TypeScript (nothing to format)"
+    cd "$p" && dotnet build -v q --nologo >/dev/null 2>&1 || { dotnet build -v q --nologo 2>&1 | grep -E "error" | sort -u; exit 1; }
+    exec dotnet run --no-build -- --resave --offscreen --size 320x180
+    ;;
+
+  editor)
+    # no project: the editor's Project Manager (open, create or pick a recent project there)
+    if [ $# -eq 0 ] && [ -x "$ROOT/tools/bdv-editor" ]; then exec "$ROOT/tools/bdv-editor"; fi
+    p="$(project_dir "${1:-.}")"; shift || true
+    [ "${1:-}" = "--" ] && shift
+    if [ -x "$ROOT/tools/bdv-editor" ]; then exec "$ROOT/tools/bdv-editor" "$p" "$@"; fi
+    echo "bdv: tools/bdv-editor not found — running the game with the in-game editor (F1) open" >&2
+    exec "$0" run "$p" -- --editor "$@"
+    ;;
+
+  new-script)
+    p="$(project_dir "${1:-.}")"; cls="${2:-}"; [ -n "$cls" ] || die "usage: bdv new-script <project> <Class> [--resource] [--ts]"
+    shift 2; kind="script"; ext="cs"
+    while [ $# -gt 0 ]; do case "$1" in
+      --resource) kind="resource"; shift ;;
+      --ts) ext="ts"; shift ;;
+      *) die "unknown option $1" ;; esac; done
+    [[ "$cls" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || die "'$cls' is not a class name"
+    mkdir -p "$p/scripts"; f="$p/scripts/$cls.$ext"; [ -e "$f" ] && die "$f exists"
+    for other in "$p/scripts/$cls.cs" "$p/scripts/$cls.ts"; do [ -e "$other" ] && die "$other exists (one class per name: scripts and resources share the project's namespace)"; done
+    cp "$TPL/files/$kind.$ext" "$f"; subst "$f" __CLASS__ "$cls" __NS__ "$(namespace_of "$p")"
+    echo "created scripts/$cls.$ext ($([ $kind = script ] && echo NodeScript || echo Resource)$([ $ext = ts ] && echo ', TypeScript'))"
+    [ $ext = ts ] && ts_setup "$p"
+    true
+    ;;
+
+  new-scene)
+    p="$(project_dir "${1:-.}")"; name="${2:-}"; [ -n "$name" ] || die "usage: bdv new-scene <project> <name> [--script <Class>]"
+    script=""; [ "${3:-}" = "--script" ] && script="${4:-}"
+    mkdir -p "$p/scenes"; f="$p/scenes/$name.scene.json"; [ -e "$f" ] && die "$f exists"
+    cp "$TPL/files/scene.scene.json" "$f"
+    root="$(ident "$name")"
+    if [ -n "$script" ]; then line="  \"script\": { \"type\": \"$script\" },\n"; else line=""; fi
+    K=__SCRIPT__ V="$line" perl -pi -e 's/\Q$ENV{K}\E/$ENV{V}/g; s/\\n/\n/g' "$f"
+    subst "$f" __CLASS__ "$root"
+    echo "created scenes/$name.scene.json (root \"$root\"${script:+, script $script})"
+    ;;
+
+  new-resource)
+    p="$(project_dir "${1:-.}")"; type="${2:-}"; name="${3:-}"
+    [ -n "$type" ] && [ -n "$name" ] || die "usage: bdv new-resource <project> <Type> <name> [--ts]"
+    ts=""; [ "${4:-}" = "--ts" ] && ts="--ts"
+    mkdir -p "$p/resources"; f="$p/resources/$name.res.json"; [ -e "$f" ] && die "$f exists"
+    if ! grep -rqsE "class $type\b" "$p/scripts" "$p"/*.cs 2>/dev/null; then
+      "$0" new-script "$p" "$type" --resource $ts
+    fi
+    printf '{ "type": "%s" }\n' "$type" > "$f"
+    echo "created resources/$name.res.json (type $type; add only the values that differ from the class defaults)"
+    ;;
+
+  eval|input|time|complete)
+    # the C# console of a running live / editor host (docs/native/console.md): POST /eval | /input | /complete, GET /time
+    port="${BDV_EVAL_PORT:-}"; q=""; code=""; file=""; value=0; have_code=0
+    urlenc() { perl -MURI::Escape -e 'print uri_escape($ARGV[0])' "$1" 2>/dev/null || perl -e '$_=$ARGV[0]; s/([^A-Za-z0-9_.~\/-])/sprintf("%%%02X",ord($1))/ge; print' "$1"; }
+    while [ $# -gt 0 ]; do case "$1" in
+      --port|-p) port="$2"; shift 2 ;;
+      --timeout|--depth|--items|--pos) q="$q&${1#--}=$2"; shift 2 ;;
+      --privates) q="$q&privates=1"; shift ;;
+      --shot) s="$2"; case "$s" in /*) ;; *) s="$PWD/$s" ;; esac; q="$q&shot=$(urlenc "$s")"; shift 2 ;;
+      --shot-size) q="$q&shotSize=$2"; shift 2 ;;
+      --pause) q="$q&pause=1"; shift ;;
+      --resume) q="$q&pause=0"; shift ;;
+      --scale) q="$q&scale=$2"; shift 2 ;;
+      --step) q="$q&step=$2"; shift 2 ;;
+      --file|-f) file="$2"; shift 2 ;;
+      --value|-v) value=1; shift ;;
+      -) file="-"; shift ;;
+      --) shift; code="$*"; have_code=1; break ;;
+      -*) die "unknown option $1 (bdv eval [--port P] [--timeout S] [--depth N] [--items N] [--privates] [--shot out.png] [--shot-size WxH] [-v] '<code>' | --file f | -)" ;;
+      *) code="$1"; have_code=1; shift ;;
+    esac; done
+    if [ -z "$port" ]; then
+      # the one live / editor host running (several agents: name it with --port or BDV_EVAL_PORT; prefer one serving a target here)
+      hosts="$(for f in "$HOME"/.bdv-live/*.json; do [ -f "$f" ] || continue
+        perl -ne 'print "$1 $2 $3\n" if /"pid":(\d+).*"port":(\d+).*"target":"([^"]*)"/' "$f"; done)"
+      alive=""; while read -r pid p t; do [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && alive="$alive$p $t"$'\n'; done <<< "$hosts"
+      n="$(printf '%s' "$alive" | grep -c . || true)"
+      if [ "$n" = 1 ]; then port="$(printf '%s' "$alive" | awk '{print $1}')"
+      else
+        here="$(printf '%s' "$alive" | awk -v d="$PWD" 'index($2, d) == 1 {print $1}' | head -2)"
+        [ "$(printf '%s' "$here" | grep -c . || true)" = 1 ] && port="$here"
+      fi
+      [ -n "$port" ] || die "which host? $( [ "$n" = 0 ] && echo "none is running (tools/bdv-live <target> or tools/bdv-editor)" || printf 'pass --port (or BDV_EVAL_PORT); running:\n%s' "$alive")"
+    fi
+    url="http://127.0.0.1:$port"
+    case "$cmd" in
+      eval) ep="/eval" ;; input) ep="/input" ;; complete) ep="/complete" ;; time) ep="/time" ;;
+    esac
+    if [ "$cmd" = time ]; then out="$(curl -sS "$url$ep?${q#&}")" || die "no host on port $port"
+    else
+      if [ -n "$file" ]; then data="@$file"; [ "$file" = "-" ] && data="@-"
+      elif [ $have_code = 1 ]; then data="$code"
+      elif [ ! -t 0 ]; then data="@-"
+      else die "no code: bdv $cmd '<code>' | --file f | - (stdin)"; fi
+      out="$(curl -sS -X POST "$url$ep?${q#&}" -H 'Content-Type: text/plain; charset=utf-8' --data-binary "$data")" || die "no host on port $port"
+    fi
+    ok=1; case "$out" in *'"ok":true'*) ok=0 ;; esac
+    if [ $value = 1 ]; then
+      # just the value (pretty) or the error
+      printf '%s' "$out" | perl -MJSON::PP -e 'my $j = eval { JSON::PP->new->decode(join("", <STDIN>)) } or do { print STDERR "bad reply\n"; exit 1 };
+        if ($j->{ok}) { my $v = $j->{value}; if (!defined $v && !exists $j->{value}) { print "(no value)\n" } elsif (ref $v) { print JSON::PP->new->pretty->canonical(1)->encode($v) } else { print((defined $v ? $v : "null"), "\n") } }
+        else { print STDERR "$j->{error}: $j->{message}\n"; print STDERR "  $_\n" for @{ $j->{exception}{stack} || [] }; print STDERR "hint: $j->{hint}\n" if $j->{hint} }'
+    else printf '%s\n' "$out"; fi
+    exit $ok
+    ;;
+
+  help|-h|--help|*)
+    sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
+    [ "$cmd" = help ] || [ "$cmd" = -h ] || [ "$cmd" = --help ] || exit 2
+    ;;
+esac

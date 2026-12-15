@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // A whole 2D prototype in ONE file. Run it:
 //   dotnet run sketches/hello2d.cs
 //   dotnet run sketches/hello2d.cs -- --shot out.png

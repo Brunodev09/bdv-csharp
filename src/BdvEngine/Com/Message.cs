@@ -1,6 +1,9 @@
 namespace BdvEngine;
 
-public enum MessagePriority { Default, Critical }
+public enum MessagePriority
+{
+    Default, Critical
+}
 
 public interface IMessageHandler
 {
@@ -9,10 +12,22 @@ public interface IMessageHandler
 
 public sealed class Message
 {
-    public string Code { get; }
-    public object? Sender { get; }
-    public object? Context { get; }
-    public MessagePriority Priority { get; }
+    public string Code
+    {
+        get;
+    }
+    public object? Sender
+    {
+        get;
+    }
+    public object? Context
+    {
+        get;
+    }
+    public MessagePriority Priority
+    {
+        get;
+    }
 
     public Message(string code, object? sender, object? context = null, MessagePriority priority = MessagePriority.Default)
     {

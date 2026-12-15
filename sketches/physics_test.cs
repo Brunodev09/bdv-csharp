@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // 3D collision gate: the behaviours a character controller has to get right.
 //
 //   dotnet run sketches/physics_test.cs -- --shot /tmp/physics.png --frames 200

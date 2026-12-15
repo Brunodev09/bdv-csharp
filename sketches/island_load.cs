@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // Loads the island baked out of ValheimGame:
 //   cd src/Examples/Valheim && dotnet run -- --bake /tmp/island.scene.json
 //   dotnet run sketches/island_load.cs -- --shot /tmp/island.png

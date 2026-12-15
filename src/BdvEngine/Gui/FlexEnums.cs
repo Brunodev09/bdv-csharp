@@ -1,7 +1,10 @@
 namespace BdvEngine.Gui;
 
 /// <summary>Direction the container flows its children.</summary>
-public enum FlexDirection { Row, Column }
+public enum FlexDirection
+{
+    Row, Column
+}
 
 /// <summary>Main-axis distribution — how leftover space is spread.</summary>
 public enum FlexJustify

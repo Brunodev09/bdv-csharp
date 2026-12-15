@@ -12,16 +12,21 @@ public sealed class StatefulAnimationBehaviorData : IBehaviorData
 
     public void SetFromJson(JsonElement json)
     {
-        if (json.TryGetProperty("name", out var n)) Name = n.GetString() ?? Name;
-        if (json.TryGetProperty("componentName", out var cn)) ComponentName = cn.GetString() ?? "";
-        if (json.TryGetProperty("defaultState", out var ds)) DefaultState = ds.GetString() ?? "";
-        if (json.TryGetProperty("frameTime", out var ft)) FrameTime = ft.GetDouble();
+        if (json.TryGetProperty("name", out var n))
+            Name = n.GetString() ?? Name;
+        if (json.TryGetProperty("componentName", out var cn))
+            ComponentName = cn.GetString() ?? "";
+        if (json.TryGetProperty("defaultState", out var ds))
+            DefaultState = ds.GetString() ?? "";
+        if (json.TryGetProperty("frameTime", out var ft))
+            FrameTime = ft.GetDouble();
         if (json.TryGetProperty("states", out var st))
         {
             foreach (var prop in st.EnumerateObject())
             {
                 var arr = new List<int>();
-                foreach (var x in prop.Value.EnumerateArray()) arr.Add(x.GetInt32());
+                foreach (var x in prop.Value.EnumerateArray())
+                    arr.Add(x.GetInt32());
                 States[prop.Name] = arr.ToArray();
             }
         }
@@ -53,20 +58,24 @@ public sealed class StatefulAnimationBehavior : BaseBehavior
     {
         _componentName = data.ComponentName;
         _frameTime = data.FrameTime;
-        foreach (var (k, v) in data.States) _states[k] = v;
+        foreach (var (k, v) in data.States)
+            _states[k] = v;
         _currentState = data.DefaultState;
     }
 
     public void AddState(string name, int[] frameSequence)
     {
         _states[name] = frameSequence;
-        if (_currentState == "") _currentState = name;
+        if (_currentState == "")
+            _currentState = name;
     }
 
     public void SetState(string name)
     {
-        if (name == _currentState) return;
-        if (!_states.ContainsKey(name)) return;
+        if (name == _currentState)
+            return;
+        if (!_states.ContainsKey(name))
+            return;
         _currentState = name;
         ResolveComponent();
         if (_component != null)
@@ -94,8 +103,10 @@ public sealed class StatefulAnimationBehavior : BaseBehavior
 
     private void ResolveComponent()
     {
-        if (_component != null) return;
+        if (_component != null)
+            return;
         var c = _owner.GetComponent(_componentName);
-        if (c is AnimatedSpriteComponent asc) _component = asc;
+        if (c is AnimatedSpriteComponent asc)
+            _component = asc;
     }
 }

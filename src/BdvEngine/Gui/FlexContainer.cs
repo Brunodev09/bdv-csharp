@@ -20,25 +20,41 @@ namespace BdvEngine.Gui;
 public class FlexContainer : Panel
 {
     public FlexDirection Direction = FlexDirection.Row;
-    public FlexJustify   Justify   = FlexJustify.Start;
+    public FlexJustify Justify = FlexJustify.Start;
     /// <summary>Cross-axis default is <see cref="FlexAlign.Stretch"/>
     /// to match CSS. Without this, a child that hadn't declared its
     /// cross-axis size collapses to 0 on that axis (it falls back to
     /// the raw pixel Width/Height field, which is zero for widgets
     /// built from JSON without an explicit rect).</summary>
-    public FlexAlign     Align     = FlexAlign.Stretch;
-    public float         Gap;
-    public Insets        Padding;
-    public bool          Wrap;
+    public FlexAlign Align = FlexAlign.Stretch;
+    public float Gap;
+    public Insets Padding;
+    public bool Wrap;
 
     public FlexContainer(float x, float y, float w, float h) : base(x, y, w, h) { }
 
     /// <summary>Fluent presets so game code doesn't have to touch
     /// individual fields when building a container manually.</summary>
-    public FlexContainer AsRow()    { Direction = FlexDirection.Row;    return this; }
-    public FlexContainer AsColumn() { Direction = FlexDirection.Column; return this; }
-    public FlexContainer WithGap(float g)    { Gap = g;         return this; }
-    public FlexContainer WithPadding(float p){ Padding = Insets.All(p); return this; }
+    public FlexContainer AsRow()
+    {
+        Direction = FlexDirection.Row;
+        return this;
+    }
+    public FlexContainer AsColumn()
+    {
+        Direction = FlexDirection.Column;
+        return this;
+    }
+    public FlexContainer WithGap(float g)
+    {
+        Gap = g;
+        return this;
+    }
+    public FlexContainer WithPadding(float p)
+    {
+        Padding = Insets.All(p);
+        return this;
+    }
 
     public override void Update(Context ctx)
     {
@@ -53,7 +69,7 @@ public class FlexContainer : Panel
     private void Layout()
     {
         var rect = ContentRect();
-        float availMain  = MainOf(rect.W, rect.H);
+        float availMain = MainOf(rect.W, rect.H);
         float availCross = CrossOf(rect.W, rect.H);
 
         // Pass 1 — sum fixed / auto / percent sizes on main axis and
@@ -64,11 +80,15 @@ public class FlexContainer : Panel
             : new float[Children.Count];
         float fixedMain = 0;
         float totalFlex = 0;
-        int   visibleN = 0;
+        int visibleN = 0;
         for (int i = 0; i < Children.Count; i++)
         {
             var c = Children[i];
-            if (!c.Visible) { sizes[i] = 0; continue; }
+            if (!c.Visible)
+            {
+                sizes[i] = 0;
+                continue;
+            }
             visibleN++;
             var spec = SpecOnAxis(c, main: true);
             float s = ResolveNonFlex(c, spec, availMain, main: true);
@@ -86,7 +106,8 @@ public class FlexContainer : Panel
         for (int i = 0; i < Children.Count; i++)
         {
             var c = Children[i];
-            if (!c.Visible) continue;
+            if (!c.Visible)
+                continue;
             var spec = SpecOnAxis(c, main: true);
             if (spec.HasValue && spec.Value.Mode == SizeMode.Flex)
                 sizes[i] = totalFlex > 0 ? mainRemaining * spec.Value.Value / totalFlex : 0;
@@ -94,47 +115,53 @@ public class FlexContainer : Panel
 
         // ── Main-axis packing.
         float sumMain = 0;
-        for (int i = 0; i < Children.Count; i++) if (Children[i].Visible) sumMain += sizes[i];
+        for (int i = 0; i < Children.Count; i++)
+        if (Children[i].Visible)
+            sumMain += sizes[i];
         float leftover = availMain - sumMain - gapTotal;
         float startOffset = Justify switch
         {
             FlexJustify.Center => leftover * 0.5f,
-            FlexJustify.End    => leftover,
-            _                  => 0,
+            FlexJustify.End => leftover,
+            _ => 0,
         };
         float betweenBonus = Justify switch
         {
             FlexJustify.SpaceBetween => visibleN > 1 ? leftover / (visibleN - 1) : 0,
-            FlexJustify.SpaceAround  => visibleN > 0 ? leftover / visibleN : 0,
-            FlexJustify.SpaceEvenly  => visibleN > 0 ? leftover / (visibleN + 1) : 0,
-            _                        => 0,
+            FlexJustify.SpaceAround => visibleN > 0 ? leftover / visibleN : 0,
+            FlexJustify.SpaceEvenly => visibleN > 0 ? leftover / (visibleN + 1) : 0,
+            _ => 0,
         };
-        if (Justify == FlexJustify.SpaceAround) startOffset = betweenBonus * 0.5f;
-        if (Justify == FlexJustify.SpaceEvenly) startOffset = betweenBonus;
+        if (Justify == FlexJustify.SpaceAround)
+            startOffset = betweenBonus * 0.5f;
+        if (Justify == FlexJustify.SpaceEvenly)
+            startOffset = betweenBonus;
 
         float cursor = MainOf(rect.X, rect.Y) + startOffset;
 
         for (int i = 0; i < Children.Count; i++)
         {
             var c = Children[i];
-            if (!c.Visible) continue;
+            if (!c.Visible)
+                continue;
 
             var wSpec = SpecOnAxis(c, main: false);
             float crossSize = ResolveCross(c, wSpec, availCross);
             float crossPos = CrossOf(rect.X, rect.Y) + Align switch
             {
                 FlexAlign.Center => (availCross - crossSize) * 0.5f,
-                FlexAlign.End    =>  availCross - crossSize,
-                _                => 0,
+                FlexAlign.End => availCross - crossSize,
+                _ => 0,
             };
-            if (Align == FlexAlign.Stretch && !wSpec.HasValue) crossSize = availCross;
+            if (Align == FlexAlign.Stretch && !wSpec.HasValue)
+                crossSize = availCross;
 
             // Push the computed rect down onto the child. Flex
             // children ignore their own anchor — we drive absolute
             // position via X / Y with default (0,0) anchor.
             c.AnchorMin = System.Numerics.Vector2.Zero;
             c.AnchorMax = System.Numerics.Vector2.Zero;
-            c.Pivot     = System.Numerics.Vector2.Zero;
+            c.Pivot = System.Numerics.Vector2.Zero;
 
             var (ax, ay) = MainCrossToXY(cursor, crossPos);
             var (aw, ah) = MainCrossToXY(sizes[i], crossSize);
@@ -157,10 +184,10 @@ public class FlexContainer : Panel
         return (rx + Padding.Left,
                 ry + Padding.Top,
                 rw - Padding.Left - Padding.Right,
-                rh - Padding.Top  - Padding.Bottom);
+                rh - Padding.Top - Padding.Bottom);
     }
 
-    private float MainOf(float w, float h)  => Direction == FlexDirection.Row ? w : h;
+    private float MainOf(float w, float h) => Direction == FlexDirection.Row ? w : h;
     private float CrossOf(float w, float h) => Direction == FlexDirection.Row ? h : w;
     private (float, float) MainCrossToXY(float main, float cross)
         => Direction == FlexDirection.Row ? (main, cross) : (cross, main);
@@ -182,17 +209,17 @@ public class FlexContainer : Panel
             // Fall back to the raw Width/Height field for legacy
             // widgets that don't use SizeSpec.
             return main
-                ? (Direction == FlexDirection.Row  ? c.Width  : c.Height)
-                : (Direction == FlexDirection.Row  ? c.Height : c.Width);
+                ? (Direction == FlexDirection.Row ? c.Width : c.Height)
+                : (Direction == FlexDirection.Row ? c.Height : c.Width);
         }
         var s = spec.Value;
         return s.Mode switch
         {
-            SizeMode.Fixed   => s.Value,
+            SizeMode.Fixed => s.Value,
             SizeMode.Percent => avail * s.Value * 0.01f,
-            SizeMode.Auto    => MeasureAuto(c, main),
-            SizeMode.Flex    => 0,   // deferred to pass 2
-            _                => 0,
+            SizeMode.Auto => MeasureAuto(c, main),
+            SizeMode.Flex => 0,   // deferred to pass 2
+            _ => 0,
         };
     }
 
@@ -205,11 +232,11 @@ public class FlexContainer : Panel
         var s = spec.Value;
         return s.Mode switch
         {
-            SizeMode.Fixed   => s.Value,
+            SizeMode.Fixed => s.Value,
             SizeMode.Percent => avail * s.Value * 0.01f,
-            SizeMode.Auto    => MeasureAuto(c, main: false),
-            SizeMode.Flex    => avail,
-            _                => 0,
+            SizeMode.Auto => MeasureAuto(c, main: false),
+            SizeMode.Flex => avail,
+            _ => 0,
         };
     }
 
@@ -224,7 +251,7 @@ public class FlexContainer : Panel
         {
             // rough: charW ≈ Font.LineAdvance * 0.55 at scale 1
             float charW = lbl.Font.LineAdvance * 0.55f * lbl.Scale;
-            float lineH = lbl.Font.LineAdvance         * lbl.Scale;
+            float lineH = lbl.Font.LineAdvance * lbl.Scale;
             return main ? System.Math.Max(1, lbl.Text.Length) * charW : lineH;
         }
         return main ? c.Width : c.Height;

@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // Transparency gate.
 //
 //   dotnet run sketches/transparency_test.cs -- --shot /tmp/tr_a.png --frames 40

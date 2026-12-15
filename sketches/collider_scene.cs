@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // Colliders in the scene format: a level's collision survives save → load → save, and still works.
 //
 //   dotnet run sketches/collider_scene.cs -- --shot /tmp/collider_scene.png --frames 30

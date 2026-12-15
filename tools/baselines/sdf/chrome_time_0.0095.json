@@ -1,0 +1,13 @@
+{
+ "res": 0.0095,
+ "main": [
+  7011.399999976158,
+  7357.800000071526
+ ],
+ "worker": [
+  6885.100000023842,
+  7345.5
+ ],
+ "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+ "heapMB": 49.48747444152832
+}

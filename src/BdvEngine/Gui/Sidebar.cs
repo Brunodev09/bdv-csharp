@@ -1,7 +1,10 @@
 namespace BdvEngine.Gui;
 
 /// <summary>Which edge of the viewport the sidebar pins to.</summary>
-public enum SidebarSide { Left, Right }
+public enum SidebarSide
+{
+    Left, Right
+}
 
 /// <summary>
 /// Full-viewport-height anchored panel that slides in from the left or right
@@ -17,9 +20,18 @@ public enum SidebarSide { Left, Right }
 /// </summary>
 public sealed class Sidebar : Panel
 {
-    public SidebarSide Side { get; }
-    public float SidebarWidth { get; }
-    public bool IsOpen { get; private set; }
+    public SidebarSide Side
+    {
+        get;
+    }
+    public float SidebarWidth
+    {
+        get;
+    }
+    public bool IsOpen
+    {
+        get; private set;
+    }
     /// <summary>Lerp factor per frame (0..1). 0.18 ≈ ~10 frames to glide in.</summary>
     public float SlideSpeed { get; set; } = 0.20f;
 
@@ -28,16 +40,25 @@ public sealed class Sidebar : Panel
 
     /// <summary>The vertical layout that holds the sidebar's children. Don't
     /// add to the Sidebar directly — call <see cref="Add"/> to put items here.</summary>
-    public VerticalLayout Content { get; }
+    public VerticalLayout Content
+    {
+        get;
+    }
 
     /// <summary>The tab button on the sidebar's outer edge that toggles open/
     /// closed. Always reachable since it slides with the sidebar. Customize
     /// via the public Button API (label, colors, font).</summary>
-    public Button ToggleTab { get; }
+    public Button ToggleTab
+    {
+        get;
+    }
 
     /// <summary>The explicit ✕ close button in the sidebar's top-right.
     /// Always visible while the sidebar is open; calls <see cref="Close"/>.</summary>
-    public Button CloseButton { get; }
+    public Button CloseButton
+    {
+        get;
+    }
 
     public Sidebar(SidebarSide side, float width = 320f) : base(0, 0, width, 0)
     {
@@ -65,8 +86,8 @@ public sealed class Sidebar : Panel
         float tabLocalX = side == SidebarSide.Left ? width : -TAB_W;
         ToggleTab = new Button(tabLocalX, 0, TAB_W, TAB_H, side == SidebarSide.Left ? "▶" : "◀")
             .WithColors(
-                new Color(40,  48,  64, 235),
-                new Color(80,  95, 130, 245),
+                new Color(40, 48, 64, 235),
+                new Color(80, 95, 130, 245),
                 new Color(110, 130, 180, 250))
             .WithTextColor(new Color(220, 225, 240, 255))
             .OnClick(Toggle);
@@ -74,7 +95,7 @@ public sealed class Sidebar : Panel
         // a comfortable resting height regardless of viewport size.
         ToggleTab.AnchorMin = new System.Numerics.Vector2(0, 0.5f);
         ToggleTab.AnchorMax = new System.Numerics.Vector2(0, 0.5f);
-        ToggleTab.Pivot     = new System.Numerics.Vector2(0, 0.5f);
+        ToggleTab.Pivot = new System.Numerics.Vector2(0, 0.5f);
         base.Add(ToggleTab);
 
         // Content area — stacks children top-to-bottom. Top padding leaves
@@ -115,19 +136,24 @@ public sealed class Sidebar : Panel
         _slideTarget = 0f;
         // Tab arrow flips: when open, points "back into" the sidebar's
         // outer edge to read as "click me to close".
-        if (ToggleTab != null) ToggleTab.Label = Side == SidebarSide.Left ? "◀" : "▶";
+        if (ToggleTab != null)
+            ToggleTab.Label = Side == SidebarSide.Left ? "◀" : "▶";
     }
 
     public void Close()
     {
         IsOpen = false;
         _slideTarget = Side == SidebarSide.Left ? -SidebarWidth : SidebarWidth;
-        if (ToggleTab != null) ToggleTab.Label = Side == SidebarSide.Left ? "▶" : "◀";
+        if (ToggleTab != null)
+            ToggleTab.Label = Side == SidebarSide.Left ? "▶" : "◀";
     }
 
     public void Toggle()
     {
-        if (IsOpen) Close(); else Open();
+        if (IsOpen)
+            Close();
+        else
+            Open();
     }
 
     public override void Update(Context ctx)
@@ -135,7 +161,8 @@ public sealed class Sidebar : Panel
         // Animate slide. Snap when within half a pixel of the target so the
         // fully-open/closed state is exact (no perpetual sub-pixel jitter).
         _slideX += (_slideTarget - _slideX) * SlideSpeed;
-        if (MathF.Abs(_slideX - _slideTarget) < 0.5f) _slideX = _slideTarget;
+        if (MathF.Abs(_slideX - _slideTarget) < 0.5f)
+            _slideX = _slideTarget;
         X = _slideX;
         // Match content height to the viewport so multi-section sidebars
         // render correctly even if the window resizes.

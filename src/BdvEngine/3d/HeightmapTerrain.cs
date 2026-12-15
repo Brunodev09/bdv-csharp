@@ -10,8 +10,14 @@ namespace BdvEngine;
 /// <see cref="WorldSize"/> units on X and Z.</summary>
 public sealed class HeightmapTerrain
 {
-    public int Resolution { get; }
-    public float CellSize { get; }
+    public int Resolution
+    {
+        get;
+    }
+    public float CellSize
+    {
+        get;
+    }
     public float WorldSize => (Resolution - 1) * CellSize;
 
     // Heights laid out row-major: index = x + z * Resolution.
@@ -42,50 +48,62 @@ public sealed class HeightmapTerrain
         _heights = new float[n * n];
 
         for (int z = 0; z < n; z++)
-        for (int x = 0; x < n; x++)
-            _heights[x + z * n] = heightAt(x * cellSize - half, z * cellSize - half);
+            for (int x = 0; x < n; x++)
+                _heights[x + z * n] = heightAt(x * cellSize - half, z * cellSize - half);
 
         var verts = new float[n * n * Mesh.FloatsPerVertex];
         var pixels = new byte[n * n * 4];
         int vi = 0;
         for (int z = 0; z < n; z++)
-        for (int x = 0; x < n; x++)
-        {
-            float wx = x * cellSize - half;
-            float wz = z * cellSize - half;
-            float h = _heights[x + z * n];
+            for (int x = 0; x < n; x++)
+            {
+                float wx = x * cellSize - half;
+                float wz = z * cellSize - half;
+                float h = _heights[x + z * n];
 
-            // Central-difference normal from neighbouring heights.
-            float hl = _heights[Math.Max(x - 1, 0) + z * n];
-            float hr = _heights[Math.Min(x + 1, n - 1) + z * n];
-            float hb = _heights[x + Math.Max(z - 1, 0) * n];
-            float hf = _heights[x + Math.Min(z + 1, n - 1) * n];
-            var normal = Vector3.Normalize(new Vector3(hl - hr, 2f * cellSize, hb - hf));
+                // Central-difference normal from neighbouring heights.
+                float hl = _heights[Math.Max(x - 1, 0) + z * n];
+                float hr = _heights[Math.Min(x + 1, n - 1) + z * n];
+                float hb = _heights[x + Math.Max(z - 1, 0) * n];
+                float hf = _heights[x + Math.Min(z + 1, n - 1) * n];
+                var normal = Vector3.Normalize(new Vector3(hl - hr, 2f * cellSize, hb - hf));
 
-            verts[vi++] = wx; verts[vi++] = h; verts[vi++] = wz;
-            verts[vi++] = normal.X; verts[vi++] = normal.Y; verts[vi++] = normal.Z;
-            // Sample the texel centre that corresponds to this vertex.
-            verts[vi++] = (x + 0.5f) / n; verts[vi++] = (z + 0.5f) / n;
+                verts[vi++] = wx;
+                verts[vi++] = h;
+                verts[vi++] = wz;
+                verts[vi++] = normal.X;
+                verts[vi++] = normal.Y;
+                verts[vi++] = normal.Z;
+                // Sample the texel centre that corresponds to this vertex.
+                verts[vi++] = (x + 0.5f) / n;
+                verts[vi++] = (z + 0.5f) / n;
 
-            var c = colorAt(wx, wz, h);
-            int pi = (x + z * n) * 4;
-            pixels[pi] = c.R; pixels[pi + 1] = c.G; pixels[pi + 2] = c.B; pixels[pi + 3] = 255;
-        }
+                var c = colorAt(wx, wz, h);
+                int pi = (x + z * n) * 4;
+                pixels[pi] = c.R;
+                pixels[pi + 1] = c.G;
+                pixels[pi + 2] = c.B;
+                pixels[pi + 3] = 255;
+            }
 
         var idx = new ushort[(n - 1) * (n - 1) * 6];
         int ii = 0;
         for (int z = 0; z < n - 1; z++)
-        for (int x = 0; x < n - 1; x++)
-        {
-            ushort v00 = (ushort)(x + z * n);
-            ushort v10 = (ushort)(x + 1 + z * n);
-            ushort v11 = (ushort)(x + 1 + (z + 1) * n);
-            ushort v01 = (ushort)(x + (z + 1) * n);
-            // Same winding as Mesh.Plane's top face (CCW from above) so it
-            // survives back-face culling.
-            idx[ii++] = v00; idx[ii++] = v10; idx[ii++] = v11;
-            idx[ii++] = v00; idx[ii++] = v11; idx[ii++] = v01;
-        }
+            for (int x = 0; x < n - 1; x++)
+            {
+                ushort v00 = (ushort)(x + z * n);
+                ushort v10 = (ushort)(x + 1 + z * n);
+                ushort v11 = (ushort)(x + 1 + (z + 1) * n);
+                ushort v01 = (ushort)(x + (z + 1) * n);
+                // Same winding as Mesh.Plane's top face (CCW from above) so it
+                // survives back-face culling.
+                idx[ii++] = v00;
+                idx[ii++] = v10;
+                idx[ii++] = v11;
+                idx[ii++] = v00;
+                idx[ii++] = v11;
+                idx[ii++] = v01;
+            }
 
         _mesh = new Mesh(verts, idx);
 

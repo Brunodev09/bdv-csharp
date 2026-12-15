@@ -26,6 +26,7 @@ public sealed class StressGame : Game
 
     public override void Init()
     {
+        Camera.Orthographic();
         Resize(_targetCount);
         SpawnAll();
         BuildUI();

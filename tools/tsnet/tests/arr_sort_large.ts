@@ -1,0 +1,20 @@
+// sorting larger pseudo-random arrays: numeric asc/desc, by string key, stability checks, comparator call counts
+let s = 2463534242;
+const rnd = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s; };
+const nums = Array.from({ length: 2000 }, () => rnd() % 1000);
+let calls = 0;
+const asc = nums.slice().sort((a, b) => { calls++; return a - b; });
+console.log(asc.slice(0, 10).join(), asc.slice(-5).join(), 'calls', calls, asc.every((v, i) => i === 0 || asc[i - 1] <= v));
+calls = 0;
+const recs = nums.map((v, i) => ({ k: v % 7, i }));
+const st = recs.slice().sort((a, b) => { calls++; return a.k - b.k; });
+console.log('stable', st.every((r, i) => i === 0 || st[i - 1].k < r.k || (st[i - 1].k === r.k && st[i - 1].i < r.i)), 'calls', calls, st.slice(0, 5).map(r => r.i).join());
+const strs = nums.slice(0, 300).map(n => n.toString(36));
+const sortedStrs = strs.slice().sort();
+console.log(sortedStrs.slice(0, 8).join(), sortedStrs.slice(-4).join());
+calls = 0;
+const already = asc.slice(0, 500).sort((a, b) => { calls++; return a - b; });
+console.log('sorted input calls', calls, already.length);
+calls = 0;
+asc.slice(0, 500).reverse().sort((a, b) => { calls++; return a - b; });
+console.log('reversed input calls', calls);

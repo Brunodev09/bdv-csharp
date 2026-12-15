@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "name": "Main",
+  "nodes": [
+    {
+      "name": "Ground",
+      "mesh": { "primitive": "plane", "size": 60 },
+      "material": "res://resources/materials/ground.material.json",
+      "collider": { "shape": "box", "size": { "x": 60, "y": 1, "z": 60 }, "center": { "x": 0, "y": -0.5, "z": 0 } }
+    },
+    {
+      "name": "Rocks",
+      "children": [
+        { "name": "Rock1", "position": { "x": -5, "y": 0.5, "z": -3 }, "mesh": { "primitive": "icosphere", "radius": 0.9, "detail": 1 }, "material": "res://resources/materials/stone.material.json", "collider": { "shape": "sphere", "radius": 0.9 } },
+        { "name": "Rock2", "position": { "x": 6, "y": 0.5, "z": 2 }, "mesh": { "primitive": "icosphere", "radius": 0.9, "detail": 1 }, "material": "res://resources/materials/stone.material.json", "collider": { "shape": "sphere", "radius": 0.9 } }
+      ]
+    },
+    {
+      "name": "Coins",
+      "children": [
+        { "name": "Coin1", "scene": "res://scenes/coin.scene.json", "position": { "x": -3, "y": 0, "z": 3 } },
+        { "name": "Coin2", "scene": "res://scenes/coin.scene.json", "position": { "x": 4, "y": 0, "z": -4 } },
+        { "name": "Coin3", "scene": "res://scenes/coin.scene.json", "position": { "x": 7, "y": 0, "z": 6 } },
+        { "name": "BigCoin", "scene": "res://scenes/coin.scene.json", "position": { "x": -8, "y": 0, "z": -7 }, "scale": { "x": 1.6, "y": 1.6, "z": 1.6 }, "script": { "value": 5 } }
+      ]
+    },
+    { "name": "Player", "scene": "res://scenes/player.scene.json" },
+    { "name": "Camera", "script": { "type": "Camera3D", "fov": 45, "follow": "../Player", "offset": { "x": 0, "y": 14, "z": 10 }, "smoothing": 5 } },
+    { "name": "Hud", "processMode": "Always", "script": { "type": "Hud" } }
+  ]
+}

@@ -20,31 +20,44 @@ public sealed class Dropdown : Element
     public float TextScale = 0.30f;
     public float ItemHeight = 24f;
 
-    public Color BgIdle    = new( 35,  40,  55, 255);
-    public Color BgHover   = new( 55,  65,  85, 255);
+    public Color BgIdle = new(35, 40, 55, 255);
+    public Color BgHover = new(55, 65, 85, 255);
     public Color BorderColor = new(100, 110, 130, 255);
     public Color TextColor = new(230, 235, 245, 255);
-    public Color ListBg    = new( 25,  30,  42, 255);
-    public Color ListHover = new( 70,  85, 115, 255);
+    public Color ListBg = new(25, 30, 42, 255);
+    public Color ListHover = new(70, 85, 115, 255);
 
     private int _hoverIndex = -1;
 
     public Dropdown(float x, float y, float w, float h, IEnumerable<string> options, int selected = 0)
     {
-        X = x; Y = y; Width = w; Height = h;
+        X = x;
+        Y = y;
+        Width = w;
+        Height = h;
         Options = new List<string>(options);
         SelectedIndex = Math.Clamp(selected, 0, Math.Max(0, Options.Count - 1));
     }
 
-    public Dropdown OnChange(Action<int> cb) { OnChangeCallback = cb; return this; }
-    public Dropdown WithFont(Font f, float scale = 0.30f) { Font = f; TextScale = scale; return this; }
+    public Dropdown OnChange(Action<int> cb)
+    {
+        OnChangeCallback = cb;
+        return this;
+    }
+    public Dropdown WithFont(Font f, float scale = 0.30f)
+    {
+        Font = f;
+        TextScale = scale;
+        return this;
+    }
 
     public string SelectedOption => SelectedIndex >= 0 && SelectedIndex < Options.Count
         ? Options[SelectedIndex] : "";
 
     public override void OnPointerClick(PointerEvent e)
     {
-        if (!Enabled) return;
+        if (!Enabled)
+            return;
         Open = !Open;
         _hoverIndex = -1;
     }
@@ -62,7 +75,8 @@ public sealed class Dropdown : Element
             if (mx >= ax && mx < ax + aw)
             {
                 int idx = (int)((my - listY) / ItemHeight);
-                if (idx >= 0 && idx < Options.Count) _hoverIndex = idx;
+                if (idx >= 0 && idx < Options.Count)
+                    _hoverIndex = idx;
             }
 
             // Click commits or cancels.
@@ -82,14 +96,16 @@ public sealed class Dropdown : Element
                     Open = false;
                 }
             }
-            if (InputManager.WasKeyPressed(Key.Escape)) Open = false;
+            if (InputManager.WasKeyPressed(Key.Escape))
+                Open = false;
         }
         base.Update(ctx);
     }
 
     public override void Render(Context ctx)
     {
-        if (!Visible) return;
+        if (!Visible)
+            return;
         var (ax, ay, aw, ah) = AbsoluteRect();
         float a = EffectiveAlpha;
         float ws = ctx.WorldScale;
@@ -153,8 +169,10 @@ public sealed class Dropdown : Element
     public new bool ContainsScreenPoint(float sx, float sy)
     {
         var (ax, ay, aw, ah) = AbsoluteRect();
-        if (sx >= ax && sx < ax + aw && sy >= ay && sy < ay + ah) return true;
-        if (Open && sx >= ax && sx < ax + aw && sy >= ay + ah && sy < ay + ah + Options.Count * ItemHeight) return true;
+        if (sx >= ax && sx < ax + aw && sy >= ay && sy < ay + ah)
+            return true;
+        if (Open && sx >= ax && sx < ax + aw && sy >= ay + ah && sy < ay + ah + Options.Count * ItemHeight)
+            return true;
         return false;
     }
 }

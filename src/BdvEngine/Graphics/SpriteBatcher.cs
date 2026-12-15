@@ -21,7 +21,10 @@ namespace BdvEngine;
 /// <item><b>UI</b> — UI text + foreground widgets.</item>
 /// <item><b>Overlay</b> — always-on-top UI: tooltips. Above every other tier.</item>
 /// </list></summary>
-public enum SpriteLayer { Ground, Object, WorldOverlay, UIBack, UI, Overlay }
+public enum SpriteLayer
+{
+    Ground, Object, WorldOverlay, UIBack, UI, Overlay
+}
 
 /// <summary>
 /// Layered sprite batcher.
@@ -42,7 +45,7 @@ public static class SpriteBatcher
     private sealed class Batch
     {
         public List<float> Verts = new();
-        public List<uint>  Indices = new();
+        public List<uint> Indices = new();
         public uint NextBase;
         public Texture Texture = null!;
         public Material? Material;
@@ -82,7 +85,7 @@ public static class SpriteBatcher
     // flush; capacity grows naturally as the world scales.
     private static readonly Dictionary<string, List<int>> _objBuckets = new();
     private static readonly List<float> _objFlushVerts = new(InitialObjCapacity * FLOATS_PER_QUAD);
-    private static readonly List<uint>  _objFlushIdx   = new(InitialObjCapacity * 6);
+    private static readonly List<uint> _objFlushIdx = new(InitialObjCapacity * 6);
 
     /// <summary>World-Y → clip-space-Z scale for the Object layer. Default
     /// is a permissive `1/16384` so overlaps still resolve sensibly before
@@ -108,14 +111,18 @@ public static class SpriteBatcher
     /// falls back to per-frame self-calibration over the whole submitted set.</summary>
     public static void SetObjectDepthWindow(float loSortY, float hiSortY)
     {
-        _objZBias  = loSortY;
+        _objZBias = loSortY;
         _objZScale = hiSortY > loSortY ? 1f / (hiSortY - loSortY) : 0f;
         _objDepthWindowSet = true;
     }
 
-    private static uint _vao;
-    private static uint _vbo;
-    private static uint _ebo;
+    /// <summary>[webgpu] One VAO + vertex / element buffers per batch upload within a submission on WebGPU, one on GL
+    /// (<see cref="StreamSlots{T}"/>).</summary>
+    private sealed class Stream
+    {
+        public uint Vao, Vbo, Ebo;
+    }
+    private static StreamSlots<Stream>? _streams;
     private static BatchSpriteShader? _batchShader;
     private static bool _initialized;
     private static Material? _solidMat;
@@ -124,7 +131,8 @@ public static class SpriteBatcher
     /// regular batcher (so they share insertion-order with sprites/text).</summary>
     private static Material GetSolidMaterial()
     {
-        if (_solidMat != null) return _solidMat;
+        if (_solidMat != null)
+            return _solidMat;
         const string texName = "__sprite_solid__";
         var tex = Texture.CreateBlank(texName, 1, 1);
         Span<byte> white = stackalloc byte[] { 255, 255, 255, 255 };
@@ -154,15 +162,48 @@ public static class SpriteBatcher
     {
         var mat = GetSolidMaterial();
         var tex = mat.DiffuseTexture;
-        if (tex == null) return;
+        if (tex == null)
+            return;
         string key = mat.BatchKey;
         float r = color.RFloat, g = color.GFloat, b = color.BFloat, a = color.AFloat;
         Span<float> quad = stackalloc float[FLOATS_PER_QUAD];
         // 4 verts (x,y,z,u,v,r,g,b,a) — solid mat is 1×1 white so UV is moot.
-        quad[0]  = ax; quad[1]  = ay; quad[2]  = 0; quad[3]  = 0; quad[4]  = 0; quad[5]  = r; quad[6]  = g; quad[7]  = b; quad[8]  = a;
-        quad[9]  = bx; quad[10] = by; quad[11] = 0; quad[12] = 0; quad[13] = 0; quad[14] = r; quad[15] = g; quad[16] = b; quad[17] = a;
-        quad[18] = cx; quad[19] = cy; quad[20] = 0; quad[21] = 0; quad[22] = 0; quad[23] = r; quad[24] = g; quad[25] = b; quad[26] = a;
-        quad[27] = dx; quad[28] = dy; quad[29] = 0; quad[30] = 0; quad[31] = 0; quad[32] = r; quad[33] = g; quad[34] = b; quad[35] = a;
+        quad[0] = ax;
+        quad[1] = ay;
+        quad[2] = 0;
+        quad[3] = 0;
+        quad[4] = 0;
+        quad[5] = r;
+        quad[6] = g;
+        quad[7] = b;
+        quad[8] = a;
+        quad[9] = bx;
+        quad[10] = by;
+        quad[11] = 0;
+        quad[12] = 0;
+        quad[13] = 0;
+        quad[14] = r;
+        quad[15] = g;
+        quad[16] = b;
+        quad[17] = a;
+        quad[18] = cx;
+        quad[19] = cy;
+        quad[20] = 0;
+        quad[21] = 0;
+        quad[22] = 0;
+        quad[23] = r;
+        quad[24] = g;
+        quad[25] = b;
+        quad[26] = a;
+        quad[27] = dx;
+        quad[28] = dy;
+        quad[29] = 0;
+        quad[30] = 0;
+        quad[31] = 0;
+        quad[32] = r;
+        quad[33] = g;
+        quad[34] = b;
+        quad[35] = a;
         EmitQuad(quad, key, tex, null, layer, sortY);
     }
 
@@ -173,12 +214,13 @@ public static class SpriteBatcher
     private static Material? _hexMaskMat;
     private static Material GetHexMaskMaterial()
     {
-        if (_hexMaskMat != null) return _hexMaskMat;
+        if (_hexMaskMat != null)
+            return _hexMaskMat;
         const int N = 256;
         var pixels = new byte[N * N * 4];
         float r = N / 2f;
         float halfWidth = MathF.Sqrt(3f) / 2f * r;     // flat-to-flat ≈ 0.866 * r
-        float invSqrt3  = 1f / MathF.Sqrt(3f);         // ≈ 0.577 — diagonal slope's reciprocal
+        float invSqrt3 = 1f / MathF.Sqrt(3f);         // ≈ 0.577 — diagonal slope's reciprocal
         for (int y = 0; y < N; y++)
         {
             for (int x = 0; x < N; x++)
@@ -215,15 +257,20 @@ public static class SpriteBatcher
 
     private static unsafe void EnsureInit()
     {
-        if (_initialized) return;
+        if (_initialized)
+            return;
         _initialized = true;
-        var gl = Gfx.Gl;
         _batchShader = new BatchSpriteShader();
-        _vao = gl.GenVertexArray();
-        _vbo = gl.GenBuffer();
-        _ebo = gl.GenBuffer();
-        gl.BindVertexArray(_vao);
-        gl.BindBuffer(BufferTargetARB.ArrayBuffer, _vbo);
+        _streams = new StreamSlots<Stream>(CreateStream, st => st.Vbo);
+        _streams.Next();
+    }
+
+    private static unsafe Stream CreateStream()
+    {
+        var gl = Gfx.Ctx;
+        var st = new Stream { Vao = gl.GenVertexArray(), Vbo = gl.GenBuffer(), Ebo = gl.GenBuffer() };
+        gl.BindVertexArray(st.Vao);
+        gl.BindBuffer(BufferTargetARB.ArrayBuffer, st.Vbo);
         const uint stride = FLOATS_PER_VERT * sizeof(float);
         gl.EnableVertexAttribArray(0);
         gl.VertexAttribPointer(0, 3, VertexAttribPointerType.Float, false, stride, (void*)0);
@@ -231,8 +278,9 @@ public static class SpriteBatcher
         gl.VertexAttribPointer(1, 2, VertexAttribPointerType.Float, false, stride, (void*)(3 * sizeof(float)));
         gl.EnableVertexAttribArray(2);
         gl.VertexAttribPointer(2, 4, VertexAttribPointerType.Float, false, stride, (void*)(5 * sizeof(float)));
-        gl.BindBuffer(BufferTargetARB.ElementArrayBuffer, _ebo);
+        gl.BindBuffer(BufferTargetARB.ElementArrayBuffer, st.Ebo);
         gl.BindVertexArray(0);
+        return st;
     }
 
     // The batch-bucket key now lives precomputed on Material.BatchKey
@@ -252,7 +300,8 @@ public static class SpriteBatcher
         SpriteLayer layer = SpriteLayer.Ground, float sortY = 0f)
     {
         var tex = material.DiffuseTexture;
-        if (tex == null || vertices.Count < 4) return;
+        if (tex == null || vertices.Count < 4)
+            return;
 
         string key = material.BatchKey;
 
@@ -269,13 +318,19 @@ public static class SpriteBatcher
         for (int i = 0; i < 4; i++)
         {
             var v = vertices[cornerIdx[i]];
-            float wx = m0 * v.X + m4 * v.Y + m8  * v.Z + m12;
-            float wy = m1 * v.X + m5 * v.Y + m9  * v.Z + m13;
+            float wx = m0 * v.X + m4 * v.Y + m8 * v.Z + m12;
+            float wy = m1 * v.X + m5 * v.Y + m9 * v.Z + m13;
             float wz = m2 * v.X + m6 * v.Y + m10 * v.Z + m14;
             int o = i * FLOATS_PER_VERT;
-            quad[o + 0] = wx; quad[o + 1] = wy; quad[o + 2] = wz;
-            quad[o + 3] = v.U; quad[o + 4] = v.V;
-            quad[o + 5] = r;  quad[o + 6] = g;  quad[o + 7] = b; quad[o + 8] = a;
+            quad[o + 0] = wx;
+            quad[o + 1] = wy;
+            quad[o + 2] = wz;
+            quad[o + 3] = v.U;
+            quad[o + 4] = v.V;
+            quad[o + 5] = r;
+            quad[o + 6] = g;
+            quad[o + 7] = b;
+            quad[o + 8] = a;
         }
 
         EmitQuad(quad, key, tex, material.HasCustomShader ? material : null, layer, sortY);
@@ -319,8 +374,18 @@ public static class SpriteBatcher
         float v0 = region.V0 + frameRow * region.FrameVSpan;
         float u1 = u0 + region.FrameUSpan;
         float v1 = v0 + region.FrameVSpan;
-        if (flipX) { var t = u0; u0 = u1; u1 = t; }
-        if (flipY) { var t = v0; v0 = v1; v1 = t; }
+        if (flipX)
+        {
+            var t = u0;
+            u0 = u1;
+            u1 = t;
+        }
+        if (flipY)
+        {
+            var t = v0;
+            v0 = v1;
+            v1 = t;
+        }
         DrawTextureUV(material, u0, v0, u1, v1, x, y, width, height, tint, layer, sortY);
     }
 
@@ -331,7 +396,8 @@ public static class SpriteBatcher
         Color? tint = null, SpriteLayer layer = SpriteLayer.Ground, float sortY = 0f)
     {
         var tex = material.DiffuseTexture;
-        if (tex == null) return;
+        if (tex == null)
+            return;
 
         string key = material.BatchKey;
         var c = tint ?? Color.White;
@@ -340,13 +406,45 @@ public static class SpriteBatcher
 
         Span<float> quad = stackalloc float[FLOATS_PER_QUAD];
         // BL
-        quad[0]  = x;  quad[1]  = y;  quad[2]  = 0; quad[3]  = u0; quad[4]  = v0; quad[5]  = r; quad[6]  = g; quad[7]  = b; quad[8]  = a;
+        quad[0] = x;
+        quad[1] = y;
+        quad[2] = 0;
+        quad[3] = u0;
+        quad[4] = v0;
+        quad[5] = r;
+        quad[6] = g;
+        quad[7] = b;
+        quad[8] = a;
         // TL
-        quad[9]  = x;  quad[10] = y2; quad[11] = 0; quad[12] = u0; quad[13] = v1; quad[14] = r; quad[15] = g; quad[16] = b; quad[17] = a;
+        quad[9] = x;
+        quad[10] = y2;
+        quad[11] = 0;
+        quad[12] = u0;
+        quad[13] = v1;
+        quad[14] = r;
+        quad[15] = g;
+        quad[16] = b;
+        quad[17] = a;
         // TR
-        quad[18] = x2; quad[19] = y2; quad[20] = 0; quad[21] = u1; quad[22] = v1; quad[23] = r; quad[24] = g; quad[25] = b; quad[26] = a;
+        quad[18] = x2;
+        quad[19] = y2;
+        quad[20] = 0;
+        quad[21] = u1;
+        quad[22] = v1;
+        quad[23] = r;
+        quad[24] = g;
+        quad[25] = b;
+        quad[26] = a;
         // BR
-        quad[27] = x2; quad[28] = y;  quad[29] = 0; quad[30] = u1; quad[31] = v0; quad[32] = r; quad[33] = g; quad[34] = b; quad[35] = a;
+        quad[27] = x2;
+        quad[28] = y;
+        quad[29] = 0;
+        quad[30] = u1;
+        quad[31] = v0;
+        quad[32] = r;
+        quad[33] = g;
+        quad[34] = b;
+        quad[35] = a;
 
         // Pass the material through (not null) so custom-shader uniforms
         // (RecolorShader's u_swapColor / OutlineShader's u_outlineCol /
@@ -358,19 +456,74 @@ public static class SpriteBatcher
         EmitQuad(quad, key, tex, material, layer, sortY);
     }
 
+    /// <summary>Queue a textured quad with four free corners (rotated, skewed, squashed sprites). Corner a gets
+    /// (u0, v0), b gets (u0, v1), c gets (u1, v1), d gets (u1, v0) — the same mapping as
+    /// <see cref="DrawTextureUV"/>'s (x, y), (x, y+h), (x+w, y+h), (x+w, y).</summary>
+    public static void DrawTextureQuad(Material material,
+        float u0, float v0, float u1, float v1,
+        float ax, float ay, float bx, float by,
+        float cx, float cy, float dx, float dy,
+        Color? tint = null, SpriteLayer layer = SpriteLayer.Ground, float sortY = 0f)
+    {
+        var tex = material.DiffuseTexture;
+        if (tex == null)
+            return;
+        var c = tint ?? Color.White;
+        float r = c.RFloat, g = c.GFloat, b = c.BFloat, a = c.AFloat;
+        Span<float> quad = stackalloc float[FLOATS_PER_QUAD];
+        WriteVertex(quad, 0, ax, ay, u0, v0, r, g, b, a);
+        WriteVertex(quad, 9, bx, by, u0, v1, r, g, b, a);
+        WriteVertex(quad, 18, cx, cy, u1, v1, r, g, b, a);
+        WriteVertex(quad, 27, dx, dy, u1, v0, r, g, b, a);
+        EmitQuad(quad, material.BatchKey, tex, material, layer, sortY);
+    }
+
+    /// <summary>Queue a textured quad of size w × h rotated by <paramref name="radians"/> (clockwise on a y-down
+    /// camera) about the pivot (pivotX, pivotY) in world space; (originX, originY) is where that pivot sits inside
+    /// the quad, measured from its (u0, v0) corner. A falling tree: pivot = the trunk's foot.</summary>
+    public static void DrawTextureRotated(Material material,
+        float u0, float v0, float u1, float v1,
+        float pivotX, float pivotY, float width, float height, float originX, float originY, float radians,
+        Color? tint = null, SpriteLayer layer = SpriteLayer.Ground, float sortY = 0f)
+    {
+        float cos = MathF.Cos(radians), sin = MathF.Sin(radians);
+        float l = -originX, t = -originY, rgt = width - originX, btm = height - originY;
+        DrawTextureQuad(material, u0, v0, u1, v1,
+            pivotX + l * cos - t * sin, pivotY + l * sin + t * cos,
+            pivotX + l * cos - btm * sin, pivotY + l * sin + btm * cos,
+            pivotX + rgt * cos - btm * sin, pivotY + rgt * sin + btm * cos,
+            pivotX + rgt * cos - t * sin, pivotY + rgt * sin + t * cos,
+            tint, layer, sortY);
+    }
+
+    private static void WriteVertex(Span<float> quad, int o, float x, float y, float u, float v,
+        float r, float g, float b, float a)
+    {
+        quad[o] = x;
+        quad[o + 1] = y;
+        quad[o + 2] = 0;
+        quad[o + 3] = u;
+        quad[o + 4] = v;
+        quad[o + 5] = r;
+        quad[o + 6] = g;
+        quad[o + 7] = b;
+        quad[o + 8] = a;
+    }
+
     private static void EmitQuad(ReadOnlySpan<float> quad, string key, Texture tex, Material? mat,
         SpriteLayer layer, float sortY)
     {
         if (layer == SpriteLayer.Object)
         {
-            if (_objCount >= _objCapacity) GrowObjStorage();
+            if (_objCount >= _objCapacity)
+                GrowObjStorage();
             int idx = _objCount++;
             int off = idx * FLOATS_PER_QUAD;
             // Copy the quad verts into the parallel float store, then
             // overwrite the z slot of each of the 4 verts with sortY so
             // the depth buffer can sort overlapping Object-layer quads.
             quad.CopyTo(_objVerts.AsSpan(off, FLOATS_PER_QUAD));
-            _objVerts[off + 2]  = sortY;        // BL.z
+            _objVerts[off + 2] = sortY;        // BL.z
             _objVerts[off + 11] = sortY;        // TL.z
             _objVerts[off + 20] = sortY;        // TR.z
             _objVerts[off + 29] = sortY;        // BR.z
@@ -384,17 +537,41 @@ public static class SpriteBatcher
         List<Batch> order;
         switch (layer)
         {
-            case SpriteLayer.Overlay:      dict = _overlayBatches;      order = _overlayOrder;      break;
-            case SpriteLayer.UI:           dict = _uiBatches;           order = _uiOrder;           break;
-            case SpriteLayer.UIBack:       dict = _uiBackBatches;       order = _uiBackOrder;       break;
-            case SpriteLayer.WorldOverlay: dict = _worldOverlayBatches; order = _worldOverlayOrder; break;
-            default:                  dict = _groundBatches; order = _groundOrder; break;
+            case SpriteLayer.Overlay:
+                dict = _overlayBatches;
+                order = _overlayOrder;
+                break;
+            case SpriteLayer.UI:
+                dict = _uiBatches;
+                order = _uiOrder;
+                break;
+            case SpriteLayer.UIBack:
+                dict = _uiBackBatches;
+                order = _uiBackOrder;
+                break;
+            case SpriteLayer.WorldOverlay:
+                dict = _worldOverlayBatches;
+                order = _worldOverlayOrder;
+                break;
+            default:
+                dict = _groundBatches;
+                order = _groundOrder;
+                break;
         }
 
         if (!dict.TryGetValue(key, out var batch))
         {
-            batch = new Batch { Texture = tex, Material = mat };
+            batch = new Batch();
             dict[key] = batch;
+        }
+        if (batch.Indices.Count == 0)
+        {
+            // [rr-kernel] first quad of this key in this flush: the tier draws in THIS flush's first-use order.
+            // (The order list used to keep the first-use order since start, so a texture first seen late — a
+            // ground chunk scrolled into view, a repainted one — drew over everything older on the same tier.)
+            // Texture/material are re-taken too: a key whose texture was re-created must not draw the old one.
+            batch.Texture = tex;
+            batch.Material = mat;
             order.Add(batch);
         }
         AppendQuadToBatch(batch, quad);
@@ -416,8 +593,12 @@ public static class SpriteBatcher
         System.Runtime.InteropServices.CollectionsMarshal.SetCount(ix, oldIxCount + 6);
         var ixSpan = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(ix).Slice(oldIxCount, 6);
         uint b = batch.NextBase;
-        ixSpan[0] = b + 0; ixSpan[1] = b + 1; ixSpan[2] = b + 2;
-        ixSpan[3] = b + 2; ixSpan[4] = b + 3; ixSpan[5] = b + 0;
+        ixSpan[0] = b + 0;
+        ixSpan[1] = b + 1;
+        ixSpan[2] = b + 2;
+        ixSpan[3] = b + 2;
+        ixSpan[4] = b + 3;
+        ixSpan[5] = b + 0;
         batch.NextBase = b + 4;
     }
 
@@ -428,7 +609,8 @@ public static class SpriteBatcher
                         || _worldOverlayOrder.Count > 0
                         || _uiBackOrder.Count > 0 || _uiOrder.Count > 0
                         || _overlayOrder.Count > 0;
-        if (!anything) return;
+        if (!anything)
+            return;
         EnsureInit();
 
         FlushBatchList(_groundOrder);
@@ -444,15 +626,16 @@ public static class SpriteBatcher
         // regular UI can paint over it.
         FlushBatchList(_overlayOrder);
 
-        Gfx.Gl.BindVertexArray(0);
+        Gfx.Ctx.BindVertexArray(0);
     }
 
     private static unsafe void FlushBatchList(List<Batch> order)
     {
-        var gl = Gfx.Gl;
+        var gl = Gfx.Ctx;
         foreach (var batch in order)
         {
-            if (batch.Indices.Count == 0) continue;
+            if (batch.Indices.Count == 0)
+                continue;
             BindShaderForBatch(batch);
             batch.Texture.Activate(0);
 
@@ -462,11 +645,16 @@ public static class SpriteBatcher
             batch.Indices.Clear();
             batch.NextBase = 0;
         }
+        order.Clear();  // rebuilt by the next flush's submissions (see EmitQuad)
     }
 
     private static unsafe void FlushObjectLayer()
     {
-        if (_objCount == 0) { _objDepthWindowSet = false; return; }
+        if (_objCount == 0)
+        {
+            _objDepthWindowSet = false;
+            return;
+        }
 
         // Depth mapping: bias by a reference sortY + scale by a span so Object
         // quads at ANY world coordinate land inside the [-1,1] clip volume (the old
@@ -488,15 +676,17 @@ public static class SpriteBatcher
             for (int i = 0; i < _objCount; i++)
             {
                 float z = _objVerts[i * FLOATS_PER_QUAD + 2];   // sortY packed into BL.z
-                if (z < minZ) minZ = z;
-                if (z > maxZ) maxZ = z;
+                if (z < minZ)
+                    minZ = z;
+                if (z > maxZ)
+                    maxZ = z;
             }
-            _objZBias  = minZ;
+            _objZBias = minZ;
             _objZScale = maxZ > minZ ? 1f / (maxZ - minZ) : 0f;
         }
         _objDepthWindowSet = false;   // window is per-frame; the app re-sets it each frame
 
-        var gl = Gfx.Gl;
+        var gl = Gfx.Ctx;
 
         // Depth buffer drives per-quad ordering — clear it fresh for this
         // pass so any junk from the previous frame doesn't occlude us.
@@ -515,7 +705,8 @@ public static class SpriteBatcher
         // Dictionary + 5000-tree verts list per frame — that was
         // hundreds of KB/frame of GC pressure at zoomed-out views and
         // halved framerate as the GC thrashed.
-        foreach (var bucket in _objBuckets.Values) bucket.Clear();
+        foreach (var bucket in _objBuckets.Values)
+            bucket.Clear();
         for (int i = 0; i < _objCount; i++)
         {
             var key = _objKey[i];
@@ -529,7 +720,8 @@ public static class SpriteBatcher
 
         foreach (var (_, list) in _objBuckets)
         {
-            if (list.Count == 0) continue;
+            if (list.Count == 0)
+                continue;
             int quadN = list.Count;
             // Pre-size the flush buffers to the exact count for this
             // bucket — one allocation per bucket instead of 36 + 6
@@ -539,18 +731,18 @@ public static class SpriteBatcher
             // Matches the TS spriteBatcher.ts approach (upV.set +
             // upI.set per quad with a Float32Array.subarray view).
             System.Runtime.InteropServices.CollectionsMarshal.SetCount(_objFlushVerts, quadN * FLOATS_PER_QUAD);
-            System.Runtime.InteropServices.CollectionsMarshal.SetCount(_objFlushIdx,   quadN * 6);
+            System.Runtime.InteropServices.CollectionsMarshal.SetCount(_objFlushIdx, quadN * 6);
             var vSpan = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_objFlushVerts);
             var iSpan = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_objFlushIdx);
             uint nextBase = 0;
             for (int q = 0; q < quadN; q++)
             {
-                int qi  = list[q];
+                int qi = list[q];
                 int src = qi * FLOATS_PER_QUAD;
-                int dst = q  * FLOATS_PER_QUAD;
+                int dst = q * FLOATS_PER_QUAD;
                 _objVerts.AsSpan(src, FLOATS_PER_QUAD).CopyTo(vSpan.Slice(dst, FLOATS_PER_QUAD));
                 int ixDst = q * 6;
-                iSpan[ixDst    ] = nextBase + 0;
+                iSpan[ixDst] = nextBase + 0;
                 iSpan[ixDst + 1] = nextBase + 1;
                 iSpan[ixDst + 2] = nextBase + 2;
                 iSpan[ixDst + 3] = nextBase + 2;
@@ -585,9 +777,9 @@ public static class SpriteBatcher
     private static void GrowObjStorage()
     {
         int newCap = _objCapacity * 2;
-        Array.Resize(ref _objVerts,    newCap * FLOATS_PER_QUAD);
-        Array.Resize(ref _objKey,      newCap);
-        Array.Resize(ref _objTexture,  newCap);
+        Array.Resize(ref _objVerts, newCap * FLOATS_PER_QUAD);
+        Array.Resize(ref _objKey, newCap);
+        Array.Resize(ref _objTexture, newCap);
         Array.Resize(ref _objMaterial, newCap);
         _objCapacity = newCap;
     }
@@ -597,7 +789,8 @@ public static class SpriteBatcher
     /// sortY values land in [0, 1] for proper depth-buffer resolution.</summary>
     public static void SetObjectZRange(float zRange)
     {
-        if (zRange > 0) _objZScale = 1f / zRange;
+        if (zRange > 0)
+            _objZScale = 1f / zRange;
     }
 
     private static void BindShaderForBatch(Batch batch)
@@ -615,6 +808,7 @@ public static class SpriteBatcher
             shader = _batchShader!;
             shader.Use();
             shader.SetUniform("u_proj", Draw.Projection);
+            NudgeSolid(shader, batch.Texture);
         }
         shader.SetUniform("u_diffuse", 0);
         // Non-Object layers use draw-order ordering — zero out the
@@ -630,7 +824,8 @@ public static class SpriteBatcher
     /// bind.</summary>
     private static void ApplyLighting(Shader shader, Material? mat)
     {
-        if (mat is not { ReceivesLighting: true }) return;
+        if (mat is not { ReceivesLighting: true })
+            return;
         Lighting.UploadForward(shader);
         // Always bind SOMETHING to unit 1 — a real normal map if the
         // material has one, else the shared flat fallback — so u_normal
@@ -639,7 +834,7 @@ public static class SpriteBatcher
         TrySetUniformI(shader, "u_normal", 1);
         // Restore unit 0 as the active unit so the diffuse bind that
         // follows (tex.Activate(0)) lands where the shader expects it.
-        Gfx.Gl.ActiveTexture(Silk.NET.OpenGL.TextureUnit.Texture0);
+        Gfx.Ctx.ActiveTexture(Silk.NET.OpenGL.TextureUnit.Texture0);
     }
 
     private static void BindShaderForObject(Texture tex, Material? mat)
@@ -657,6 +852,7 @@ public static class SpriteBatcher
             shader = _batchShader!;
             shader.Use();
             shader.SetUniform("u_proj", Draw.Projection);
+            NudgeSolid(shader, tex);
         }
         shader.SetUniform("u_diffuse", 0);
         // Object layer — enable the per-quad Y→Z packing. Custom shaders
@@ -668,18 +864,34 @@ public static class SpriteBatcher
         tex.Activate(0);
     }
 
+    /// <summary>[webgpu] Solid-colour batches (<see cref="DrawSolid"/>, <see cref="DrawQuad"/>: the 1×1 white texture) resolve
+    /// edges lying exactly on pixel centres as GL does (<see cref="RasterNudge"/>); textured sprites are left as they are
+    /// (moving a vertex would move its texture sampling). Nothing on GL.</summary>
+    private static void NudgeSolid(Shader shader, Texture tex)
+    {
+        if (!Gfx.IsRhi)
+            return;
+        shader.SetUniform("u_nudge", _solidMat != null && ReferenceEquals(tex, _solidMat.DiffuseTexture) ? RasterNudge.Clip(RasterNudge.EdgeTie) : Vector3.Zero);
+    }
+
     /// <summary>Set a uniform if the shader declares it; swallow the
     /// "uniform not active" exception otherwise. Used for cross-cutting
     /// uniforms (u_zScale) that not every custom shader needs.</summary>
     private static void TrySetUniform(Shader shader, string name, float value)
     {
-        try { shader.SetUniform(name, value); }
+        try
+        {
+            shader.SetUniform(name, value);
+        }
         catch { /* uniform not active in this shader; ignore */ }
     }
 
     private static void TrySetUniformI(Shader shader, string name, int value)
     {
-        try { shader.SetUniform(name, value); }
+        try
+        {
+            shader.SetUniform(name, value);
+        }
         catch { /* uniform not active in this shader; ignore */ }
     }
 
@@ -691,14 +903,15 @@ public static class SpriteBatcher
         // quads/frame) just to hand it to glBufferData. The Spans
         // wrap the List's backing array directly so we pin and upload
         // in place; no allocation, no copy.
-        var gl = Gfx.Gl;
+        var gl = Gfx.Ctx;
         var vSpan = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(verts);
         var iSpan = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(indices);
-        gl.BindVertexArray(_vao);
-        gl.BindBuffer(BufferTargetARB.ArrayBuffer, _vbo);
+        var st = _streams!.Next();
+        gl.BindVertexArray(st.Vao);
+        gl.BindBuffer(BufferTargetARB.ArrayBuffer, st.Vbo);
         fixed (float* p = vSpan)
             gl.BufferData(BufferTargetARB.ArrayBuffer, (nuint)(vSpan.Length * sizeof(float)), p, BufferUsageARB.DynamicDraw);
-        gl.BindBuffer(BufferTargetARB.ElementArrayBuffer, _ebo);
+        gl.BindBuffer(BufferTargetARB.ElementArrayBuffer, st.Ebo);
         fixed (uint* p = iSpan)
             gl.BufferData(BufferTargetARB.ElementArrayBuffer, (nuint)(iSpan.Length * sizeof(uint)), p, BufferUsageARB.DynamicDraw);
         gl.DrawElements(PrimitiveType.Triangles, (uint)iSpan.Length, DrawElementsType.UnsignedInt, (void*)0);

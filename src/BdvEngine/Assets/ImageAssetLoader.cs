@@ -4,10 +4,22 @@ namespace BdvEngine;
 
 public sealed class ImageAsset : IAsset
 {
-    public string Name { get; }
-    public byte[] Pixels { get; }
-    public int Width { get; }
-    public int Height { get; }
+    public string Name
+    {
+        get;
+    }
+    public byte[] Pixels
+    {
+        get;
+    }
+    public int Width
+    {
+        get;
+    }
+    public int Height
+    {
+        get;
+    }
 
     public ImageAsset(string name, byte[] pixels, int width, int height)
     {

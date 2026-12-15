@@ -1,0 +1,116 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+  body { margin: 0; background: #f4f1ea; font: 12px Arial, sans-serif; }
+  .grid { position: absolute; left: 10px; top: 10px; display: grid; grid-template-columns: repeat(8, 116px); grid-auto-rows: 96px; gap: 6px; }
+  .cell { position: relative; }
+  .c { position: absolute; left: 8px; top: 6px; width: 100px; height: 72px; border-radius: 10px;
+       background: linear-gradient(135deg, #d8343a 0%, #f2c12e 45%, #2f9e72 100%); }
+  .c::before { content: ''; position: absolute; left: 14px; top: 14px; width: 30px; height: 30px; border-radius: 50%; background: #1d2b6b; }
+  .c::after { content: ''; position: absolute; right: 10px; bottom: 10px; width: 34px; height: 18px; background: rgba(255, 255, 255, .55); border: 2px solid #222; }
+  .c b { position: absolute; left: 52px; top: 10px; font: bold 22px Arial, sans-serif; color: #fff; }
+  .lbl { position: absolute; left: 4px; bottom: 0; font: 10px Arial, sans-serif; color: #333; white-space: nowrap; }
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<filter id="f_flood" primitiveUnits="userSpaceOnUse"><feFlood flood-color="#3060c0" flood-opacity=".7" x="20" y="10" width="50" height="40"/></filter>
+<filter id="f_floodc" ><feFlood flood-color="rgb(255,0,128)" result="f"/><feComposite in="f" in2="SourceAlpha" operator="in"/></filter>
+<filter id="f_off" ><feOffset dx="6" dy="4"/></filter>
+<filter id="f_offf" ><feOffset dx="2.5" dy="1.5"/></filter>
+<filter id="f_blur2" ><feGaussianBlur stdDeviation="2"/></filter>
+<filter id="f_blur6" ><feGaussianBlur stdDeviation="6"/></filter>
+<filter id="f_blurxy" ><feGaussianBlur stdDeviation="5 0.5"/></filter>
+<filter id="f_blura" ><feGaussianBlur in="SourceAlpha" stdDeviation="3"/></filter>
+<filter id="f_cmm" ><feColorMatrix type="matrix" values="0 1 0 0 0  0 0 1 0 0  1 0 0 0 0  0 0 0 1 0"/></filter>
+<filter id="f_cms" ><feColorMatrix type="saturate" values=".2"/></filter>
+<filter id="f_cmh" ><feColorMatrix type="hueRotate" values="120"/></filter>
+<filter id="f_cml" ><feColorMatrix type="luminanceToAlpha"/></filter>
+<filter id="f_ctt" ><feComponentTransfer><feFuncR type="table" tableValues="0 .2 1"/><feFuncG type="table" tableValues="1 0"/></feComponentTransfer></filter>
+<filter id="f_ctd" ><feComponentTransfer><feFuncR type="discrete" tableValues="0 .5 1"/><feFuncG type="discrete" tableValues="0 1"/><feFuncB type="discrete" tableValues=".2 .8"/></feComponentTransfer></filter>
+<filter id="f_ctl" ><feComponentTransfer><feFuncR type="linear" slope=".5" intercept=".25"/><feFuncG type="gamma" amplitude="1.2" exponent="2.2" offset=".05"/><feFuncA type="linear" slope=".7"/></feComponentTransfer></filter>
+<filter id="f_coin" primitiveUnits="userSpaceOnUse"><feFlood flood-color="#08f" x="0" y="0" width="60" height="50" result="f"/><feComposite in="SourceGraphic" in2="f" operator="in"/></filter>
+<filter id="f_coout" primitiveUnits="userSpaceOnUse"><feFlood flood-color="#08f" x="0" y="0" width="60" height="50" result="f"/><feComposite in="SourceGraphic" in2="f" operator="out"/></filter>
+<filter id="f_coatop" primitiveUnits="userSpaceOnUse"><feFlood flood-color="#08f" flood-opacity=".6" x="30" y="20" width="70" height="60" result="f"/><feComposite in="f" in2="SourceGraphic" operator="atop"/></filter>
+<filter id="f_coxor" primitiveUnits="userSpaceOnUse"><feFlood flood-color="#08f" x="30" y="20" width="70" height="60" result="f"/><feComposite in="f" in2="SourceGraphic" operator="xor"/></filter>
+<filter id="f_coar" ><feGaussianBlur stdDeviation="3" result="b"/><feComposite in="SourceGraphic" in2="b" operator="arithmetic" k1=".3" k2=".8" k3=".5" k4="-.1"/></filter>
+<filter id="f_bmul" ><feFlood flood-color="#7af" result="f"/><feBlend in="SourceGraphic" in2="f" mode="multiply"/></filter>
+<filter id="f_bscr" ><feFlood flood-color="#536" result="f"/><feBlend in="SourceGraphic" in2="f" mode="screen"/></filter>
+<filter id="f_bov" ><feFlood flood-color="#8a4" result="f"/><feBlend in="SourceGraphic" in2="f" mode="overlay"/></filter>
+<filter id="f_bdif" ><feOffset dx="8" dy="6" result="o"/><feBlend in="SourceGraphic" in2="o" mode="difference"/></filter>
+<filter id="f_bhue" ><feFlood flood-color="#29c" result="f"/><feBlend in="f" in2="SourceGraphic" mode="hue"/></filter>
+<filter id="f_blum" ><feFlood flood-color="#29c" result="f"/><feBlend in="f" in2="SourceGraphic" mode="luminosity"/></filter>
+<filter id="f_merge" ><feOffset dx="-6" dy="-5" result="a"/><feColorMatrix in="SourceGraphic" type="hueRotate" values="200" result="h"/><feMerge><feMergeNode in="h"/><feMergeNode in="a"/></feMerge></filter>
+<filter id="f_dimg" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACHElEQVR4nO2WMa3sMBQFF4OV6tZBYAjhYBIhkSEREuYQCBdBaleRTOF8RToc8otXjXQ006yctX9MdE7UJ7omyonuicZEz0TTHN7TXnf39vtEbaJtojrROlFMtExUzPBe7TV3PwY6B+oDXQPlQPdAY6BnoGkO72mvu3v7faA20DZQHWgdKAZaBipmeK/2mrsfic5EPdGVKBPdiUaiJ9E0h/e01929/Z6oJdoS1URroki0JCpmeK/2mrsfHZ0d9Y6ujrKju6PR0dPRNIf3tNfdvf3eUeto66h2tHYUHS0dFTO8V3vN3Q/QCeqgC5SgGzRAD2iaw3va6+7efgc10AaqoBUUoAVUzPBe7TV3Pxo6G+oNXQ1lQ3dDo6GnoWkO72mvu3v7vaHW0NZQbWhtKBpaGipmeK/2mrsfFZ0V9YquirKiu6JR0VPRNIf3tNfdvf1eUatoq6hWtFYUFS0VFTO8V3vN3Y9AZ6Ae6AqUge5AI9ATaJrDe9rr7t5+D9QCbYFqoDVQBFoCFTO8V3vN3Y+CzoJ6QVdBWdBd0CjoKWiaw3va6+7efi+oFbQVVAtaC4qCloKKGd6rvebuP/gFPj8Dn38FBzoP1A90HSgPdB9oHOg50DSH97TX3b39fqB2oO1A9UDrgeJAy4GKGd6rvebuP/gn/Pwu+Pw2/HsPfH4GPv8K/t4Dn98Fn9+Gf++Bz8/A51/B33vg87vg49vwHxKI+QjA7nc9AAAAAElFTkSuQmCC" x="0" y="0" width="100" height="72" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="14" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="f_dturb" ><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="12" xChannelSelector="R" yChannelSelector="B"/></filter>
+<filter id="f_turb" ><feTurbulence type="turbulence" baseFrequency=".04 .08" numOctaves="3" seed="7"/></filter>
+<filter id="f_fnoise" ><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="4" seed="2"/><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0 1"/></filter>
+<filter id="f_stitch" primitiveUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="2" stitchTiles="stitch" x="10" y="10" width="40" height="30" result="t"/><feTile in="t"/><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0 1"/></filter>
+<filter id="f_img" primitiveUnits="userSpaceOnUse"><feImage href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAMCAYAAABr5z2BAAACFUlEQVR4nFWQIYusUBhAv7ovyfJMUwwTHsKAaeo1TpwB000DJsFgsV5s1gsmm5iEKYapF0xTV0wb3SS85D84LywbXjjxwOGIiODJG4G8E8mBWI5c5cRdzhSiqOSClRudaEZJmSTXs5R6FaN3qbWI/4bnvxP4ByL/SOyfuPpn7r6i8C9U/g3razo/ZfRzJr/Us2/06td6960WCd/xwgNBeCQKT8ThmWuouIcXivBGFWpsmNKFOWNYMoVGz2Gt19DqPWy1iDrgqSOBOhGpM7FSXNWFu7pRKE2lUqzK6VTJqAyTqpmVZVUtu+oRSY54yYkgORMliji58PvXH+6JpkhSqiTHJiVdYhiTmimxzEnLmvTsyQOR7ISXnQkyRZR9yz8UWU6VldjM0GU1Y2aZspY561mzB3v2RMSc8YwiMP/LP1TGYE1NZyyjaZlMz2werObJbhwijcJrLgTNjajR/xc0hqqpsY2la1rGpmdqHszNk7Vx7M0LkeGCN9wIBk00pMRD/v1gMBRDTTVY7NDSDT3j8GAansyDYx1e7MMHIu6G5zSBS4lcTuxKrs5wdzWFs1Suxbqezj0Y3ZPJOWb3YnUf7O4TkUXjLSnBkhMtJfFiuC4198VSLC3V0mOXB93yZFwc0/JiXj5Yl0/25QuRLcXbcoKtJNoM8VZz3Sz3raXYeqrtgd2edJtj3F5M2wfz9sm6fbFvf/kHy5m0BeJkfvwAAAAASUVORK5CYII=" x="5" y="5" width="90" height="62"/></filter>
+<filter id="f_imgs" primitiveUnits="userSpaceOnUse"><feImage href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAMCAYAAABr5z2BAAACFUlEQVR4nFWQIYusUBhAv7ovyfJMUwwTHsKAaeo1TpwB000DJsFgsV5s1gsmm5iEKYapF0xTV0wb3SS85D84LywbXjjxwOGIiODJG4G8E8mBWI5c5cRdzhSiqOSClRudaEZJmSTXs5R6FaN3qbWI/4bnvxP4ByL/SOyfuPpn7r6i8C9U/g3razo/ZfRzJr/Us2/06td6960WCd/xwgNBeCQKT8ThmWuouIcXivBGFWpsmNKFOWNYMoVGz2Gt19DqPWy1iDrgqSOBOhGpM7FSXNWFu7pRKE2lUqzK6VTJqAyTqpmVZVUtu+oRSY54yYkgORMliji58PvXH+6JpkhSqiTHJiVdYhiTmimxzEnLmvTsyQOR7ISXnQkyRZR9yz8UWU6VldjM0GU1Y2aZspY561mzB3v2RMSc8YwiMP/LP1TGYE1NZyyjaZlMz2werObJbhwijcJrLgTNjajR/xc0hqqpsY2la1rGpmdqHszNk7Vx7M0LkeGCN9wIBk00pMRD/v1gMBRDTTVY7NDSDT3j8GAansyDYx1e7MMHIu6G5zSBS4lcTuxKrs5wdzWFs1Suxbqezj0Y3ZPJOWb3YnUf7O4TkUXjLSnBkhMtJfFiuC4198VSLC3V0mOXB93yZFwc0/JiXj5Yl0/25QuRLcXbcoKtJNoM8VZz3Sz3raXYeqrtgd2edJtj3F5M2wfz9sm6fbFvf/kHy5m0BeJkfvwAAAAASUVORK5CYII=" x="5" y="5" width="90" height="40" preserveAspectRatio="xMinYMax slice"/></filter>
+<filter id="f_imgn" primitiveUnits="userSpaceOnUse"><feImage href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAMCAYAAABr5z2BAAACFUlEQVR4nFWQIYusUBhAv7ovyfJMUwwTHsKAaeo1TpwB000DJsFgsV5s1gsmm5iEKYapF0xTV0wb3SS85D84LywbXjjxwOGIiODJG4G8E8mBWI5c5cRdzhSiqOSClRudaEZJmSTXs5R6FaN3qbWI/4bnvxP4ByL/SOyfuPpn7r6i8C9U/g3razo/ZfRzJr/Us2/06td6960WCd/xwgNBeCQKT8ThmWuouIcXivBGFWpsmNKFOWNYMoVGz2Gt19DqPWy1iDrgqSOBOhGpM7FSXNWFu7pRKE2lUqzK6VTJqAyTqpmVZVUtu+oRSY54yYkgORMliji58PvXH+6JpkhSqiTHJiVdYhiTmimxzEnLmvTsyQOR7ISXnQkyRZR9yz8UWU6VldjM0GU1Y2aZspY561mzB3v2RMSc8YwiMP/LP1TGYE1NZyyjaZlMz2werObJbhwijcJrLgTNjajR/xc0hqqpsY2la1rGpmdqHszNk7Vx7M0LkeGCN9wIBk00pMRD/v1gMBRDTTVY7NDSDT3j8GAansyDYx1e7MMHIu6G5zSBS4lcTuxKrs5wdzWFs1Suxbqezj0Y3ZPJOWb3YnUf7O4TkUXjLSnBkhMtJfFiuC4198VSLC3V0mOXB93yZFwc0/JiXj5Yl0/25QuRLcXbcoKtJNoM8VZz3Sz3raXYeqrtgd2edJtj3F5M2wfz9sm6fbFvf/kHy5m0BeJkfvwAAAAASUVORK5CYII=" x="0" y="0" width="100" height="72" preserveAspectRatio="none"/></filter>
+<filter id="f_imgsvg" primitiveUnits="userSpaceOnUse"><feImage href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2240%22%20height%3D%2230%22%20viewBox%3D%220%200%2040%2030%22%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2215%22%20r%3D%2212%22%20fill%3D%22%232a6%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2210%22%20height%3D%228%22%20fill%3D%22%23c33%22%2F%3E%3C%2Fsvg%3E" x="10" y="8" width="80" height="60"/></filter>
+<filter id="f_tile" primitiveUnits="userSpaceOnUse"><feImage href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAMCAYAAABr5z2BAAACFUlEQVR4nFWQIYusUBhAv7ovyfJMUwwTHsKAaeo1TpwB000DJsFgsV5s1gsmm5iEKYapF0xTV0wb3SS85D84LywbXjjxwOGIiODJG4G8E8mBWI5c5cRdzhSiqOSClRudaEZJmSTXs5R6FaN3qbWI/4bnvxP4ByL/SOyfuPpn7r6i8C9U/g3razo/ZfRzJr/Us2/06td6960WCd/xwgNBeCQKT8ThmWuouIcXivBGFWpsmNKFOWNYMoVGz2Gt19DqPWy1iDrgqSOBOhGpM7FSXNWFu7pRKE2lUqzK6VTJqAyTqpmVZVUtu+oRSY54yYkgORMliji58PvXH+6JpkhSqiTHJiVdYhiTmimxzEnLmvTsyQOR7ISXnQkyRZR9yz8UWU6VldjM0GU1Y2aZspY561mzB3v2RMSc8YwiMP/LP1TGYE1NZyyjaZlMz2werObJbhwijcJrLgTNjajR/xc0hqqpsY2la1rGpmdqHszNk7Vx7M0LkeGCN9wIBk00pMRD/v1gMBRDTTVY7NDSDT3j8GAansyDYx1e7MMHIu6G5zSBS4lcTuxKrs5wdzWFs1Suxbqezj0Y3ZPJOWb3YnUf7O4TkUXjLSnBkhMtJfFiuC4198VSLC3V0mOXB93yZFwc0/JiXj5Yl0/25QuRLcXbcoKtJNoM8VZz3Sz3raXYeqrtgd2edJtj3F5M2wfz9sm6fbFvf/kHy5m0BeJkfvwAAAAASUVORK5CYII=" x="4" y="4" width="24" height="18" preserveAspectRatio="none" result="i"/><feTile in="i"/></filter>
+<filter id="f_tile2" primitiveUnits="userSpaceOnUse"><feOffset dx="0" dy="0" x="10" y="10" width="30" height="25" result="o"/><feTile in="o"/></filter>
+<filter id="f_ero" ><feMorphology operator="erode" radius="2"/></filter>
+<filter id="f_dil" ><feMorphology operator="dilate" radius="3 1"/></filter>
+<filter id="f_conv" ><feConvolveMatrix order="3" kernelMatrix="-2 -1 0  -1 1 1  0 1 2"/></filter>
+<filter id="f_convpa" ><feConvolveMatrix order="3" kernelMatrix="0 -1 0  -1 4 -1  0 -1 0" preserveAlpha="true"/></filter>
+<filter id="f_convb" ><feConvolveMatrix order="5 3" kernelMatrix="1 1 1 1 1  1 2 2 2 1  1 1 1 1 1" bias=".1" edgeMode="none"/></filter>
+<filter id="f_diff" ><feGaussianBlur in="SourceAlpha" stdDeviation="2" result="b"/><feDiffuseLighting in="b" surfaceScale="4" diffuseConstant="1.1" lighting-color="#ffe8c0"><feDistantLight azimuth="225" elevation="40"/></feDiffuseLighting></filter>
+<filter id="f_diffp" primitiveUnits="userSpaceOnUse"><feDiffuseLighting in="SourceAlpha" surfaceScale="3" lighting-color="#9cf"><fePointLight x="30" y="20" z="40"/></feDiffuseLighting><feComposite in2="SourceAlpha" operator="in"/></filter>
+<filter id="f_spec" primitiveUnits="userSpaceOnUse"><feGaussianBlur in="SourceAlpha" stdDeviation="3" result="b"/><feSpecularLighting in="b" surfaceScale="5" specularConstant="1" specularExponent="12" lighting-color="#fff" result="s"><feSpotLight x="20" y="10" z="60" pointsAtX="60" pointsAtY="40" pointsAtZ="0" specularExponent="2" limitingConeAngle="35"/></feSpecularLighting><feComposite in="s" in2="SourceGraphic" operator="arithmetic" k2="1" k3="1"/></filter>
+<filter id="f_drop" ><feDropShadow dx="4" dy="5" stdDeviation="3" flood-color="#203" flood-opacity=".8"/></filter>
+<filter id="f_lin" color-interpolation-filters="linearRGB"><feGaussianBlur stdDeviation="3"/></filter>
+<filter id="f_lincm" color-interpolation-filters="linearRGB"><feColorMatrix type="saturate" values=".3"/></filter>
+<filter id="f_linflood" ><feFlood flood-color="#4080ff" flood-opacity=".5" result="f"/><feBlend in="f" in2="SourceGraphic" mode="multiply"/></filter>
+</defs></svg>
+<div class="grid">
+<div class="cell"><div class="c" id="flood" style="filter:url(#f_flood)"><b>Ag</b></div><span class="lbl">feFlood region</span></div>
+<div class="cell"><div class="c" id="floodc" style="filter:url(#f_floodc)"><b>Ag</b></div><span class="lbl">flood + composite</span></div>
+<div class="cell"><div class="c" id="off" style="filter:url(#f_off)"><b>Ag</b></div><span class="lbl">feOffset 6,4</span></div>
+<div class="cell"><div class="c" id="offf" style="filter:url(#f_offf)"><b>Ag</b></div><span class="lbl">feOffset 2.5,1.5</span></div>
+<div class="cell"><div class="c" id="blur2" style="filter:url(#f_blur2)"><b>Ag</b></div><span class="lbl">blur 2</span></div>
+<div class="cell"><div class="c" id="blur6" style="filter:url(#f_blur6)"><b>Ag</b></div><span class="lbl">blur 6 (scaled)</span></div>
+<div class="cell"><div class="c" id="blurxy" style="filter:url(#f_blurxy)"><b>Ag</b></div><span class="lbl">blur 5 0.5</span></div>
+<div class="cell"><div class="c" id="blura" style="filter:url(#f_blura)"><b>Ag</b></div><span class="lbl">blur SourceAlpha</span></div>
+<div class="cell"><div class="c" id="cmm" style="filter:url(#f_cmm)"><b>Ag</b></div><span class="lbl">colorMatrix</span></div>
+<div class="cell"><div class="c" id="cms" style="filter:url(#f_cms)"><b>Ag</b></div><span class="lbl">saturate .2</span></div>
+<div class="cell"><div class="c" id="cmh" style="filter:url(#f_cmh)"><b>Ag</b></div><span class="lbl">hueRotate 120</span></div>
+<div class="cell"><div class="c" id="cml" style="filter:url(#f_cml)"><b>Ag</b></div><span class="lbl">luminanceToAlpha</span></div>
+<div class="cell"><div class="c" id="ctt" style="filter:url(#f_ctt)"><b>Ag</b></div><span class="lbl">transfer table</span></div>
+<div class="cell"><div class="c" id="ctd" style="filter:url(#f_ctd)"><b>Ag</b></div><span class="lbl">transfer discrete</span></div>
+<div class="cell"><div class="c" id="ctl" style="filter:url(#f_ctl)"><b>Ag</b></div><span class="lbl">linear + gamma</span></div>
+<div class="cell"><div class="c" id="coin" style="filter:url(#f_coin)"><b>Ag</b></div><span class="lbl">composite in</span></div>
+<div class="cell"><div class="c" id="coout" style="filter:url(#f_coout)"><b>Ag</b></div><span class="lbl">composite out</span></div>
+<div class="cell"><div class="c" id="coatop" style="filter:url(#f_coatop)"><b>Ag</b></div><span class="lbl">composite atop</span></div>
+<div class="cell"><div class="c" id="coxor" style="filter:url(#f_coxor)"><b>Ag</b></div><span class="lbl">composite xor</span></div>
+<div class="cell"><div class="c" id="coar" style="filter:url(#f_coar)"><b>Ag</b></div><span class="lbl">arithmetic</span></div>
+<div class="cell"><div class="c" id="bmul" style="filter:url(#f_bmul)"><b>Ag</b></div><span class="lbl">blend multiply</span></div>
+<div class="cell"><div class="c" id="bscr" style="filter:url(#f_bscr)"><b>Ag</b></div><span class="lbl">blend screen</span></div>
+<div class="cell"><div class="c" id="bov" style="filter:url(#f_bov)"><b>Ag</b></div><span class="lbl">blend overlay</span></div>
+<div class="cell"><div class="c" id="bdif" style="filter:url(#f_bdif)"><b>Ag</b></div><span class="lbl">blend difference</span></div>
+<div class="cell"><div class="c" id="bhue" style="filter:url(#f_bhue)"><b>Ag</b></div><span class="lbl">blend hue</span></div>
+<div class="cell"><div class="c" id="blum" style="filter:url(#f_blum)"><b>Ag</b></div><span class="lbl">blend luminosity</span></div>
+<div class="cell"><div class="c" id="merge" style="filter:url(#f_merge)"><b>Ag</b></div><span class="lbl">merge</span></div>
+<div class="cell"><div class="c" id="dimg" style="filter:url(#f_dimg)"><b>Ag</b></div><span class="lbl">displace (image)</span></div>
+<div class="cell"><div class="c" id="dturb" style="filter:url(#f_dturb)"><b>Ag</b></div><span class="lbl">displace (noise)</span></div>
+<div class="cell"><div class="c" id="turb" style="filter:url(#f_turb)"><b>Ag</b></div><span class="lbl">turbulence</span></div>
+<div class="cell"><div class="c" id="fnoise" style="filter:url(#f_fnoise)"><b>Ag</b></div><span class="lbl">fractalNoise</span></div>
+<div class="cell"><div class="c" id="stitch" style="filter:url(#f_stitch)"><b>Ag</b></div><span class="lbl">stitchTiles</span></div>
+<div class="cell"><div class="c" id="img" style="filter:url(#f_img)"><b>Ag</b></div><span class="lbl">feImage meet</span></div>
+<div class="cell"><div class="c" id="imgs" style="filter:url(#f_imgs)"><b>Ag</b></div><span class="lbl">feImage slice</span></div>
+<div class="cell"><div class="c" id="imgn" style="filter:url(#f_imgn)"><b>Ag</b></div><span class="lbl">feImage none</span></div>
+<div class="cell"><div class="c" id="imgsvg" style="filter:url(#f_imgsvg)"><b>Ag</b></div><span class="lbl">feImage svg</span></div>
+<div class="cell"><div class="c" id="tile" style="filter:url(#f_tile)"><b>Ag</b></div><span class="lbl">feTile</span></div>
+<div class="cell"><div class="c" id="tile2" style="filter:url(#f_tile2)"><b>Ag</b></div><span class="lbl">tile of source</span></div>
+<div class="cell"><div class="c" id="ero" style="filter:url(#f_ero)"><b>Ag</b></div><span class="lbl">erode 2</span></div>
+<div class="cell"><div class="c" id="dil" style="filter:url(#f_dil)"><b>Ag</b></div><span class="lbl">dilate 3 1</span></div>
+<div class="cell"><div class="c" id="conv" style="filter:url(#f_conv)"><b>Ag</b></div><span class="lbl">convolve emboss</span></div>
+<div class="cell"><div class="c" id="convpa" style="filter:url(#f_convpa)"><b>Ag</b></div><span class="lbl">convolve edge pA</span></div>
+<div class="cell"><div class="c" id="convb" style="filter:url(#f_convb)"><b>Ag</b></div><span class="lbl">convolve 5x5 bias</span></div>
+<div class="cell"><div class="c" id="diff" style="filter:url(#f_diff)"><b>Ag</b></div><span class="lbl">diffuse distant</span></div>
+<div class="cell"><div class="c" id="diffp" style="filter:url(#f_diffp)"><b>Ag</b></div><span class="lbl">diffuse point</span></div>
+<div class="cell"><div class="c" id="spec" style="filter:url(#f_spec)"><b>Ag</b></div><span class="lbl">specular spot</span></div>
+<div class="cell"><div class="c" id="drop" style="filter:url(#f_drop)"><b>Ag</b></div><span class="lbl">feDropShadow</span></div>
+<div class="cell"><div class="c" id="lin" style="filter:url(#f_lin)"><b>Ag</b></div><span class="lbl">blur linearRGB</span></div>
+<div class="cell"><div class="c" id="lincm" style="filter:url(#f_lincm)"><b>Ag</b></div><span class="lbl">matrix linearRGB</span></div>
+<div class="cell"><div class="c" id="linflood" style="filter:url(#f_linflood)"><b>Ag</b></div><span class="lbl">flood+blend linear</span></div>
+</div>
+</body></html>

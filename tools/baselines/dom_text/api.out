@@ -1,0 +1,31 @@
+API rects 20,14,30.81,19 | 50.81,14,103.2,19 | 50.81,14,103.2,19 | 154.02,14,328.03,19 | 482.05,14,210.7,19 | 482.05,14,210.7,19 | 20,38,475.42,19
+API bbox 20,14,672.75,43
+API str "ick brown fox jumps over the lazy dog. Underpass rules: nobod" common #a collapsed false
+API intersects h1 true b false ab true
+API comparePoint b0 1 a0 -1 ab.t3 0
+API isPointInRange ab.t1 false h1.t5 true
+API clone "ick brown fox jumps over the lazy dog. Underpass rules: nobod" kids 3 first B
+API rects2 72.02,14,82,19 | 154.02,14,328.03,19 | 482.05,14,44.86,19
+API collapsed clone #ab/text0:2 true
+API compareBoundaryPoints 0,1,1,0
+API sel Range "ick brown fox jumps over the lazy dog. Underpass rules: nobod" same true dir none
+API containsNode ab false/true h1 false/true c false
+API collapse Caret #a/text0:2
+API extend #a/text0:2 -> #c/text0:4 forward "e quick brown fox jumps over the lazy dog. Underpass rules: nobody talks about the tunnel and then the visible text continues on this long line so that it wraps.\n\nSecond paragraph in Helvetica with italic words and red selected text and a blue background to end.\n\nLine"
+API extend back #a/text0:2 -> #a/text0:0 backward range #a/text0:0
+API collapseToEnd #a/text0:2
+API selectAllChildren Range #b:0 #b:7 "Second paragraph in Helvetica with italic words and red selected text and a blue background to end."
+API setBaseAndExtent backward "he quick brown fox jumps over the lazy d"
+API removeAll None 0 null
+API live insertData 7,11
+API live deleteData 4,8
+API live splitText #c/text0:4 #c/text1:2
+API after normalize #c/text0:4 #c/text0:8
+API live remove 1,3
+API live insert 2,4
+API live removed subtree #b:3 true
+API live data= 0,0
+API caretRangeFromPoint #ab/text0:6
+API caretRangeFromPoint end #a/text4:72
+API caretRangeFromPoint below #dark/text0:60
+API execCommand copy true event DIV true

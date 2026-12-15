@@ -27,9 +27,13 @@ public readonly struct PrefabCell
     /// <summary>The palette id (<c>"wood_wall"</c>, <c>"torch"</c>).
     /// The spawner passes this through to a placement callback so
     /// the game maps the string to its own tile / prop objects.</summary>
-    public readonly string?    Id;
+    public readonly string? Id;
 
-    public PrefabCell(PrefabKind kind, string? id) { Kind = kind; Id = id; }
+    public PrefabCell(PrefabKind kind, string? id)
+    {
+        Kind = kind;
+        Id = id;
+    }
 
     public static readonly PrefabCell Empty = new(PrefabKind.Empty, null);
 }

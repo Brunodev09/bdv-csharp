@@ -25,7 +25,9 @@ public sealed class BillboardComponent : BaseComponent
     private sealed class BillboardData : IComponentData
     {
         public string Name { get; set; } = "billboard";
-        public void SetFromJson(JsonElement json) { }
+        public void SetFromJson(JsonElement json)
+        {
+        }
     }
 }
 

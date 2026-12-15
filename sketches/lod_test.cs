@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // LOD gate.
 //
 //   dotnet run sketches/lod_test.cs -- --shot /tmp/lod_on.png  --frames 40

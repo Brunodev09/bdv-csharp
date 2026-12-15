@@ -66,7 +66,10 @@ public sealed class NavAgent : BaseComponent, IAvoidanceAgent
     /// <summary>True when the last <see cref="SetDestination"/> found no route. Distinct from
     /// <see cref="Arrived"/>: one means "nothing to do", the other means "asked, and it's
     /// impossible" — worth telling apart before an NPC stands still looking broken.</summary>
-    public bool PathFailed { get; private set; }
+    public bool PathFailed
+    {
+        get; private set;
+    }
 
     /// <summary>Current path, for debug drawing. Waypoints know which transitions are links.</summary>
     public NavPath Path => _path;
@@ -119,7 +122,12 @@ public sealed class NavAgent : BaseComponent, IAvoidanceAgent
         PathFailed = false;
 
         _link = null;
-        if (_mesh == null || _owner == null) { PathFailed = true; Arrived = true; return false; }
+        if (_mesh == null || _owner == null)
+        {
+            PathFailed = true;
+            Arrived = true;
+            return false;
+        }
 
         if (!_mesh.FindPath(_owner.WorldMatrix.Translation, destination, _path))
         {
@@ -130,7 +138,8 @@ public sealed class NavAgent : BaseComponent, IAvoidanceAgent
 
         // The first waypoint is where we already are; skipping it avoids a tiny backward step when
         // the agent is standing slightly off the snapped position.
-        if (_path.Count > 1) _index = 1;
+        if (_path.Count > 1)
+            _index = 1;
         return true;
     }
 
@@ -145,11 +154,16 @@ public sealed class NavAgent : BaseComponent, IAvoidanceAgent
 
     public override void Update(double deltaTime)
     {
-        if (Arrived || _owner == null || _index >= _path.Count) return;
+        if (Arrived || _owner == null || _index >= _path.Count)
+            return;
 
         float dt = (float)deltaTime;
 
-        if (_link != null) { TraverseLink(dt); return; }
+        if (_link != null)
+        {
+            TraverseLink(dt);
+            return;
+        }
 
         var position = _owner.WorldMatrix.Translation;
         var target = _path[_index].Position;
@@ -174,11 +188,16 @@ public sealed class NavAgent : BaseComponent, IAvoidanceAgent
             }
 
             _index++;
-            if (_index >= _path.Count) { Arrived = true; return; }
+            if (_index >= _path.Count)
+            {
+                Arrived = true;
+                return;
+            }
             target = _path[_index].Position;
             toTarget = new Vector3(target.X - position.X, 0f, target.Z - position.Z);
             distance = toTarget.Length();
-            if (distance < 1e-5f) return;
+            if (distance < 1e-5f)
+                return;
         }
 
         var direction = toTarget / MathF.Max(distance, 1e-5f);
@@ -186,7 +205,8 @@ public sealed class NavAgent : BaseComponent, IAvoidanceAgent
         // Slow into the final waypoint so the agent settles instead of overshooting and jittering
         // back. Intermediate waypoints keep full speed — they are corners, not destinations.
         float speed = Speed;
-        if (last) speed = MathF.Min(speed, MathF.Max(distance, 0.01f) / MathF.Max(dt, 1e-4f));
+        if (last)
+            speed = MathF.Min(speed, MathF.Max(distance, 0.01f) / MathF.Max(dt, 1e-4f));
 
         var desired = direction * speed;
 
@@ -200,13 +220,16 @@ public sealed class NavAgent : BaseComponent, IAvoidanceAgent
         _velocity = desired;
 
         var controller = _owner.GetComponent<CharacterController>();
-        if (controller != null) controller.Move(desired, deltaTime);
-        else _owner.Transform.Position += desired * dt;
+        if (controller != null)
+            controller.Move(desired, deltaTime);
+        else
+            _owner.Transform.Position += desired * dt;
 
         // Face where we are actually going, not where we wanted to: an agent that stares at its
         // goal while side-stepping around someone reads as broken.
         var facing = desired.LengthSquared() > 1e-6f ? Vector3.Normalize(desired) : direction;
-        if (TurnSpeed > 0f) FaceAlong(facing, dt);
+        if (TurnSpeed > 0f)
+            FaceAlong(facing, dt);
     }
 
     private void BeginLink(NavLink link, Vector3 from, Vector3 to)
@@ -242,7 +265,8 @@ public sealed class NavAgent : BaseComponent, IAvoidanceAgent
             _velocity = Vector3.Zero;
             _link = null;
             _index++;
-            if (_index >= _path.Count) Arrived = true;
+            if (_index >= _path.Count)
+                Arrived = true;
             return;
         }
 
@@ -256,7 +280,8 @@ public sealed class NavAgent : BaseComponent, IAvoidanceAgent
         _owner.Transform.Position = p;
 
         var flat = new Vector3(_linkTo.X - _linkFrom.X, 0f, _linkTo.Z - _linkFrom.Z);
-        if (TurnSpeed > 0f && flat.LengthSquared() > 1e-6f) FaceAlong(Vector3.Normalize(flat), dt);
+        if (TurnSpeed > 0f && flat.LengthSquared() > 1e-6f)
+            FaceAlong(Vector3.Normalize(flat), dt);
     }
 
     private void FaceAlong(Vector3 direction, float dt)
@@ -267,8 +292,10 @@ public sealed class NavAgent : BaseComponent, IAvoidanceAgent
         // Wrap the difference into [-pi, pi] so an agent turning past due-south takes the short way
         // round instead of spinning almost all the way back.
         float delta = desired - current;
-        while (delta > MathF.PI) delta -= MathF.Tau;
-        while (delta < -MathF.PI) delta += MathF.Tau;
+        while (delta > MathF.PI)
+            delta -= MathF.Tau;
+        while (delta < -MathF.PI)
+            delta += MathF.Tau;
 
         float maxStep = TurnSpeed * MathF.PI / 180f * dt;
         var rotation = _owner.Transform.Rotation;
@@ -279,6 +306,8 @@ public sealed class NavAgent : BaseComponent, IAvoidanceAgent
     private sealed class NavAgentData : IComponentData
     {
         public string Name { get; set; } = "navAgent";
-        public void SetFromJson(JsonElement json) { }
+        public void SetFromJson(JsonElement json)
+        {
+        }
     }
 }

@@ -37,8 +37,8 @@ public sealed class Plot : Element
     public int GridX = 5;
     public int GridY = 4;
 
-    public Color AxisColor  = new(180, 190, 210, 220);
-    public Color GridColor  = new( 70,  85, 110, 110);
+    public Color AxisColor = new(180, 190, 210, 220);
+    public Color GridColor = new(70, 85, 110, 110);
     public Color LabelColor = new(200, 210, 230, 230);
     public float LabelScale = 0.20f;
     /// <summary>Label format string passed to .ToString(). e.g. "F0" for
@@ -52,22 +52,78 @@ public sealed class Plot : Element
     public List<PlotSeries> Series { get; } = new();
 
     public Plot(float x, float y, float w, float h)
-    { X = x; Y = y; Width = w; Height = h; Pickable = false; }
+    {
+        X = x;
+        Y = y;
+        Width = w;
+        Height = h;
+        Pickable = false;
+    }
 
     // ── Fluent config ─────────────────────────────────────────────────────
 
-    public Plot WithBackground(Color c) { Background = c; return this; }
-    public Plot WithBorder(Color c, float t = 1f) { Border = c; BorderThickness = t; return this; }
-    public Plot WithFont(Font f, float labelScale = 0.20f) { Font = f; LabelScale = labelScale; return this; }
-    public Plot WithPadding(float pad) { Padding = pad; return this; }
-    public Plot WithAxes(bool show) { ShowAxes = show; return this; }
-    public Plot WithGrid(int xDiv, int yDiv) { GridX = xDiv; GridY = yDiv; return this; }
-    public Plot WithLabels(bool x, bool y) { ShowXLabels = x; ShowYLabels = y; return this; }
-    public Plot WithLabelFormat(string fmt) { LabelFormat = fmt; return this; }
-    public Plot WithAxisColor(Color c) { AxisColor = c; return this; }
-    public Plot WithGridColor(Color c) { GridColor = c; return this; }
+    public Plot WithBackground(Color c)
+    {
+        Background = c;
+        return this;
+    }
+    public Plot WithBorder(Color c, float t = 1f)
+    {
+        Border = c;
+        BorderThickness = t;
+        return this;
+    }
+    public Plot WithFont(Font f, float labelScale = 0.20f)
+    {
+        Font = f;
+        LabelScale = labelScale;
+        return this;
+    }
+    public Plot WithPadding(float pad)
+    {
+        Padding = pad;
+        return this;
+    }
+    public Plot WithAxes(bool show)
+    {
+        ShowAxes = show;
+        return this;
+    }
+    public Plot WithGrid(int xDiv, int yDiv)
+    {
+        GridX = xDiv;
+        GridY = yDiv;
+        return this;
+    }
+    public Plot WithLabels(bool x, bool y)
+    {
+        ShowXLabels = x;
+        ShowYLabels = y;
+        return this;
+    }
+    public Plot WithLabelFormat(string fmt)
+    {
+        LabelFormat = fmt;
+        return this;
+    }
+    public Plot WithAxisColor(Color c)
+    {
+        AxisColor = c;
+        return this;
+    }
+    public Plot WithGridColor(Color c)
+    {
+        GridColor = c;
+        return this;
+    }
     public Plot WithRange(float? xMin = null, float? xMax = null, float? yMin = null, float? yMax = null)
-    { XMin = xMin; XMax = xMax; YMin = yMin; YMax = yMax; return this; }
+    {
+        XMin = xMin;
+        XMax = xMax;
+        YMin = yMin;
+        YMax = yMax;
+        return this;
+    }
 
     // ── Series builders ───────────────────────────────────────────────────
 
@@ -77,8 +133,11 @@ public sealed class Plot : Element
     {
         Series.Add(new PlotSeries
         {
-            Name = name, Color = color, LineWidth = width,
-            Kind = PlotSeriesKind.Line, PointsGetter = getter,
+            Name = name,
+            Color = color,
+            LineWidth = width,
+            Kind = PlotSeriesKind.Line,
+            PointsGetter = getter,
         });
         return this;
     }
@@ -106,9 +165,14 @@ public sealed class Plot : Element
 
     public override void Render(Context ctx)
     {
-        if (!Visible) return;
+        if (!Visible)
+            return;
         var (rx, ry, rw, rh) = AbsoluteRect();
-        if (rw <= 1f || rh <= 1f) { base.Render(ctx); return; }
+        if (rw <= 1f || rh <= 1f)
+        {
+            base.Render(ctx);
+            return;
+        }
 
         // Background + border first so series draw on top.
         var w = ctx.ToWorld(rx, ry);
@@ -145,10 +209,12 @@ public sealed class Plot : Element
         float ySpan = MathF.Max(1e-6f, yMax - yMin);
 
         // Gridlines under everything else.
-        if (GridX > 0 || GridY > 0) DrawGrid(ctx, plotX, plotY, plotW, plotH);
+        if (GridX > 0 || GridY > 0)
+            DrawGrid(ctx, plotX, plotY, plotW, plotH);
 
         // Axes — bottom + left lines.
-        if (ShowAxes) DrawAxes(ctx, plotX, plotY, plotW, plotH);
+        if (ShowAxes)
+            DrawAxes(ctx, plotX, plotY, plotW, plotH);
 
         // Tick labels.
         if (ShowXLabels || ShowYLabels)
@@ -160,9 +226,11 @@ public sealed class Plot : Element
         // area if data spikes past the override range.
         foreach (var s in Series)
         {
-            if (s.Kind != PlotSeriesKind.Line) continue;
+            if (s.Kind != PlotSeriesKind.Line)
+                continue;
             var pts = s.PointsGetter?.Invoke();
-            if (pts == null || pts.Count < 2) continue;
+            if (pts == null || pts.Count < 2)
+                continue;
             Color seriesColor = GuiHelpers.Apply(s.Color, this);
 
             (float sx0, float sy0) = ToScreen(pts[0], plotX, plotY, plotW, plotH, xMin, ySpan, xSpan, yMin);
@@ -172,7 +240,8 @@ public sealed class Plot : Element
                 var w0 = ctx.ToWorld(sx0, sy0);
                 var w1 = ctx.ToWorld(sx1, sy1);
                 Draw.Line(w0.X, w0.Y, w1.X, w1.Y, seriesColor);
-                sx0 = sx1; sy0 = sy1;
+                sx0 = sx1;
+                sy0 = sy1;
             }
         }
 
@@ -201,21 +270,38 @@ public sealed class Plot : Element
         foreach (var s in Series)
         {
             var pts = s.PointsGetter?.Invoke();
-            if (pts == null) continue;
+            if (pts == null)
+                continue;
             foreach (var p in pts)
             {
                 haveAny = true;
-                if (p.X < xMin) xMin = p.X;
-                if (p.X > xMax) xMax = p.X;
-                if (p.Y < yMin) yMin = p.Y;
-                if (p.Y > yMax) yMax = p.Y;
+                if (p.X < xMin)
+                    xMin = p.X;
+                if (p.X > xMax)
+                    xMax = p.X;
+                if (p.Y < yMin)
+                    yMin = p.Y;
+                if (p.Y > yMax)
+                    yMax = p.Y;
             }
         }
-        if (!haveAny) { xMin = 0; xMax = 1; yMin = 0; yMax = 1; }
+        if (!haveAny)
+        {
+            xMin = 0;
+            xMax = 1;
+            yMin = 0;
+            yMax = 1;
+        }
         // Pad Y range by 5% so peaks don't touch the top of the plot area.
         float ySpan = yMax - yMin;
-        if (ySpan == 0f) { yMax = yMin + 1f; }
-        else             { yMax += ySpan * 0.05f; }
+        if (ySpan == 0f)
+        {
+            yMax = yMin + 1f;
+        }
+        else
+        {
+            yMax += ySpan * 0.05f;
+        }
 
         return (
             XMin ?? xMin,
@@ -264,7 +350,8 @@ public sealed class Plot : Element
         float xMin, float xMax, float yMin, float yMax)
     {
         var font = Font ?? ctx.DefaultFont;
-        if (font == null) return;
+        if (font == null)
+            return;
         Color c = GuiHelpers.Apply(LabelColor, this);
         string fmt = LabelFormat ?? AutoFormat(yMax - yMin);
 
@@ -307,9 +394,12 @@ public sealed class Plot : Element
     private static string AutoFormat(float span)
     {
         float a = MathF.Abs(span);
-        if (a >= 100f) return "F0";
-        if (a >= 10f)  return "F0";
-        if (a >= 1f)   return "F1";
+        if (a >= 100f)
+            return "F0";
+        if (a >= 10f)
+            return "F0";
+        if (a >= 1f)
+            return "F1";
         return "F2";
     }
 }

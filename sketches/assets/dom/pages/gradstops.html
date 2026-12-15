@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:#3a3530;font:13px Georgia,serif;color:#e6dcc8}
+.b{position:absolute;width:180px;height:30px;background:#c03a2a;overflow:hidden}
+.o{position:absolute;inset:0}
+/* hard colour stops (two stops at one position): the colour before the stop stays until it, the later one after it */
+#h1{left:10px;top:10px;background:linear-gradient(90deg,#e8b830 50%,#3a5ad8 50%)}
+#h2{left:200px;top:10px;background:linear-gradient(to right,transparent 70%,rgba(10,10,12,.6) 70%),#c03a2a}
+#h3{left:390px;top:10px;background:linear-gradient(180deg,#e8b830 0%,#e8b830 30%,#3a5ad8 30%,#3a5ad8 60%,#5ac84a 60%)}
+/* Nova Roma's segmented health bar: a tick at the right of every 10% tile (calc + var() stop positions) */
+.root{--p:3px}
+#h4{left:10px;top:50px}
+#h4 .o{background-image:linear-gradient(90deg,transparent calc(100% - calc(1 * var(--p))),rgba(10,10,12,.6) calc(100% - calc(1 * var(--p))));background-size:10% 100%}
+#h5{left:200px;top:50px}
+#h5 .o{background-image:linear-gradient(90deg,#e8b830 50%,#3a5ad8 50%);background-size:20px 100%}
+#h6{left:390px;top:50px;background:repeating-linear-gradient(45deg,#e8b830 0 6px,#2a292e 6px 12px)}
+/* radial / conic hard stops */
+#h7{left:10px;top:90px;width:80px;height:80px;background:radial-gradient(circle,#e8b830 40%,#3a5ad8 40%)}
+#h8{left:110px;top:90px;width:80px;height:80px;background:conic-gradient(#e8b830 0 25%,#3a5ad8 25% 50%,#5ac84a 50% 75%,#d23a30 75%)}
+#h9{left:210px;top:90px;width:160px;height:80px;background:linear-gradient(90deg,#e8b830 30%,#3a5ad8 30% 70%,#5ac84a 70%)}
+#h10{left:390px;top:90px;width:180px;height:80px;background:linear-gradient(90deg,#d23a30 100%,#3a5ad8 100%)}
+</style></head><body><div class="root">
+<div id="h1" class="b"></div><div id="h2" class="b"></div><div id="h3" class="b"></div>
+<div id="h4" class="b"><div class="o"></div></div><div id="h5" class="b"><div class="o"></div></div><div id="h6" class="b"></div>
+<div id="h7" class="b"></div><div id="h8" class="b"></div><div id="h9" class="b"></div><div id="h10" class="b"></div>
+</div></body></html>

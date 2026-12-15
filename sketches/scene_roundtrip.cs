@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // Phase 1 acceptance gate: a scene survives save → load → save byte-for-byte.
 //
 //   dotnet run sketches/scene_roundtrip.cs -- --shot /tmp/roundtrip.png

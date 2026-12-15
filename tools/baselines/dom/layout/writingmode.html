@@ -1,0 +1,13 @@
+<!doctype html><!-- size 800x600 --><html><head><style>
+html { background: #fff } body { margin: 8px; font: 14px Arial; color: #111 }
+.tabs { display: flex; margin: 0 0 10px; height: 70px; border-top: 1px dashed #999; width: 300px; background: #eee }
+.tabs span { flex: 1; writing-mode: vertical-rl; transform: rotate(180deg); font: 9px Arial, sans-serif; color: #222; border-left: 1px dashed #aaa; padding: 3px 0; white-space: nowrap; overflow: hidden; background: #fbfbf6 }
+.lm { display: flex; gap: 2px; margin-top: 8px }
+.lm em { writing-mode: vertical-rl; font: 9px 'Courier New', monospace; border-left: 1px dashed #999; padding: 4px 1px; height: 80px; overflow: hidden; font-style: normal }
+</style></head><body>
+<div class="tabs" id="t"><span id="t1">MARIA 555-0142</span><span id="t2">MARIA 555-0142</span><span>MARIA 555-0142</span><span id="t4">MARIA 555-0142</span><span>x</span></div>
+<div class="lm" id="l"><em id="l1">call 555 0199 ask for jo</em><em id="l2">call 555 0199</em><em>short</em></div>
+<div id="v" style="writing-mode:vertical-rl; height:120px; border:2px solid #36a; padding:4px; display:inline-block">vertical rl text that wraps <b id="v1">bold</b> lines</div>
+<div id="w" style="writing-mode:vertical-lr; height:100px; border:1px solid #a33; display:inline-block; margin-left:10px">lr lines wrap here ok</div>
+<div style="display:flex; align-items:flex-start; gap:4px" id="g"><b id="g1" style="writing-mode:vertical-rl; font-size:10px; color:#070">row-17</b><span id="g2">next</span></div>
+</body></html>

@@ -1,0 +1,57 @@
+{
+  "about": "perf-canvas GPU raster parity scenes: interpreted by sketches/canvas_gpu.cs (engine, GPU and CPU raster) and by mothlight/scripts/port/canvas-gpu-chrome.mjs (Chrome's accelerated and software canvas). Commands: [op, ...args].",
+  "sources": {
+    "noise": { "w": 96, "h": 64, "cmds": [["noise", 7]] },
+    "sprite": { "w": 300, "h": 200, "cmds": [
+      ["lin", 0, 0, 300, 0, [[0, "rgba(200,190,170,0.9)"], [1, "rgba(240,235,220,1)"]]],
+      ["beginPath"], ["moveTo", 150, 20], ["bezierCurveTo", 40, -40, -20, 120, 60, 180], ["bezierCurveTo", 140, 240, 280, 160, 290, 90], ["closePath"], ["fill"],
+      ["strokeStyle", "rgba(60,40,30,0.6)"], ["lineWidth", 3], ["stroke"],
+      ["fillStyle", "#c0402a"], ["beginPath"], ["arc", 110, 90, 26, 0, 6.2832], ["fill"]
+    ] },
+    "dot": { "w": 32, "h": 32, "cmds": [["rad", 16, 16, 0, 16, 16, 16, [[0, "rgba(38,196,184,1)"], [0.25, "rgba(38,196,184,0.45)"], [1, "rgba(38,196,184,0)"]]], ["fillRect", 0, 0, 32, 32]] }
+  },
+  "scenes": [
+    { "name": "solid rects (aligned, fractional, rotated, alpha)", "w": 320, "h": 200, "cmds": [
+      ["fillStyle", "#203040"], ["fillRect", 0, 0, 320, 200],
+      ["fillStyle", "#e0c060"], ["fillRect", 10, 10, 60, 40],
+      ["fillStyle", "rgba(200,80,40,0.6)"], ["fillRect", 80.3, 12.7, 50.5, 37.25],
+      ["alpha", 0.5], ["fillStyle", "#40d0c0"], ["fillRect", 140, 10, 60, 40], ["alpha", 1],
+      ["save"], ["translate", 250, 60], ["rotate", 0.4], ["fillStyle", "rgba(255,255,255,0.8)"], ["fillRect", -40, -20, 80, 40], ["restore"],
+      ["fillStyle", "#f0f0f0"], ["fillRect", 20.5, 120.5, 0.6, 50], ["fillRect", 40, 130, 2.7, 2.7], ["fillRect", 60.25, 150.75, 1.5, 1.5],
+      ["clearRect", 100, 100, 40, 40], ["clearRect", 160.5, 110.5, 30, 20]
+    ] },
+    { "name": "gradients (linear, radial, two-point, conic, lighter)", "w": 320, "h": 200, "cmds": [
+      ["lin", 0, 0, 320, 200, [[0, "#05080a"], [0.5, "rgba(30,90,80,0.8)"], [1, "#c08030"]]], ["fillRect", 0, 0, 320, 200],
+      ["gco", "lighter"],
+      ["rad", 100, 90, 0, 100, 90, 70, [[0, "rgba(255,90,50,0.55)"], [0.18, "rgba(240,30,16,0.38)"], [0.45, "rgba(160,10,6,0.12)"], [1, "rgba(120,0,0,0)"]]], ["fillRect", 30, 20, 140, 140],
+      ["rad", 230, 110, 10, 250, 100, 60, [[0, "rgba(255,210,170,0.5)"], [1, "rgba(255,60,30,0)"]]], ["fillRect", 170, 40, 140, 140],
+      ["gco", "source-over"],
+      ["conic", 0.7, 160, 170, [[0, "#e0d0a0"], [0.5, "rgba(20,40,200,0.5)"], [1, "#e0d0a0"]]], ["fillRect", 120, 140, 80, 60]
+    ] },
+    { "name": "images (sprite rotated / scaled, alpha, lighter, nearest, sub-rect)", "w": 320, "h": 200, "cmds": [
+      ["fillStyle", "#102030"], ["fillRect", 0, 0, 320, 200],
+      ["drawImage", "noise", 4, 4],
+      ["drawImage5", "noise", 110.5, 6.25, 120, 80],
+      ["save"], ["translate", 160, 120], ["rotate", -0.05], ["scale", 0.97, 1], ["translate", -160, -120], ["drawImage5", "sprite", 40.25, 70.75, 150, 100], ["restore"],
+      ["save"], ["alpha", 0.6], ["gco", "lighter"], ["drawImage5", "sprite", 170, 90, 120, 80], ["restore"],
+      ["smoothing", false], ["drawImage9", "noise", 10, 10, 20, 15, 240, 6, 72, 54], ["smoothing", true],
+      ["alpha", 0.7], ["drawImage5", "dot", 250, 150, 21, 21], ["drawImage5", "dot", 280.3, 170.6, 6, 6], ["alpha", 1]
+    ] },
+    { "name": "paths and text (fill, stroke, hairline, gradient fill)", "w": 320, "h": 200, "cmds": [
+      ["fillStyle", "#e8e2d0"], ["fillRect", 0, 0, 320, 200],
+      ["fillStyle", "rgba(30,60,120,0.85)"], ["beginPath"], ["ellipse", 90, 80, 70, 45, 0.3, 0, 6.2832], ["fill"],
+      ["strokeStyle", "#802020"], ["lineWidth", 6], ["beginPath"], ["moveTo", 20, 180], ["quadraticCurveTo", 160, 0, 300, 180], ["stroke"],
+      ["strokeStyle", "#000"], ["lineWidth", 1], ["beginPath"], ["moveTo", 10.5, 10.5], ["lineTo", 310.5, 60.5], ["stroke"],
+      ["lin", 180, 100, 300, 160, [[0, "#ff8040"], [1, "rgba(40,120,255,0.7)"]]], ["beginPath"], ["arc", 240, 130, 50, 0, 6.2832], ["fill"],
+      ["fillStyle", "#222"], ["font", "bold 24px Helvetica"], ["fillText", "Moth light", 150, 40]
+    ] },
+    { "name": "clip rect, save / restore, fallback mixed in (shadow)", "w": 320, "h": 200, "cmds": [
+      ["fillStyle", "#334"], ["fillRect", 0, 0, 320, 200],
+      ["save"], ["beginPath"], ["rect", 40, 30, 200, 120], ["clip"],
+      ["lin", 0, 0, 320, 0, [[0, "#c04040"], [1, "#40c0c0"]]], ["fillRect", 0, 0, 320, 200],
+      ["drawImage5", "sprite", 20, 20, 240, 160], ["restore"],
+      ["shadow", "rgba(0,0,0,0.7)", 8, 3, 4], ["fillStyle", "#e0c060"], ["fillRect", 250, 120, 50, 50], ["shadow", "rgba(0,0,0,0)", 0, 0, 0],
+      ["fillStyle", "rgba(255,255,255,0.5)"], ["fillRect", 10, 160, 300, 20]
+    ] }
+  ]
+}

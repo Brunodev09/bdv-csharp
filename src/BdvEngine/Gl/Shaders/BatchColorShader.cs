@@ -14,10 +14,11 @@ layout(location = 1) in vec4 a_color;
 uniform mat4 u_proj;
 
 out vec4 v_color;
+" + RasterNudge.ClipGlsl + @"
 
 void main()
 {
-    gl_Position = u_proj * vec4(a_pos, 1.0);
+    gl_Position = bdvNudge(u_proj * vec4(a_pos, 1.0));   // [webgpu] GL's tie rules (RasterNudge; a no-op on GL)
     v_color = a_color;
 }";
 

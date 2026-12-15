@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- [wyrdmark-physics] Core-only smoke app for BdvEngine.Physics3D: what a dedicated server / Wyrdmark.Sim links. Proves a
+       published app (osx and `dotnet publish -r win-x64`) carries joltc next to it and simulates without a renderer.
+       Apps pass their target RID down as BdvTargetRid (.NET does not hand -r to referenced libraries). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BdvEngine.Core\BdvEngine.Core.csproj" AdditionalProperties="BdvTargetRid=$(RuntimeIdentifier)" />
+  </ItemGroup>
+</Project>

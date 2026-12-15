@@ -1,0 +1,61 @@
+<Project>
+  <!--
+    A web game imported as an engine project (docs/PROJECTS.md "Web games", docs/TSNET.md §13). `tools/bdv import <game>`
+    writes a project.json ("kind": "web", "game": the game's folder) and a .csproj that imports this file:
+
+      <Import Project="<engine repo>/tools/tsnet/BdvWebGame.targets" />
+
+    Before C# compiles, tsnet compiles the game (index.html's module script and everything it imports, Vite semantics) into
+    obj/tsnet-web/*.cs plus an entry point, BdvWebGame.__WebMain, that runs the page in the engine's web host
+    (BdvEngine.Web.WebApp). Only changed files are rewritten, and an unchanged game is not compiled again. The live host
+    (tools/bdv run / tools/bdv editor) does the same in memory and reloads the page on every save.
+    Needs Node (>= 22.18) on PATH, or BdvNode=/path/to/node.
+  -->
+  <PropertyGroup>
+    <BdvTsnetDir>$(MSBuildThisFileDirectory)</BdvTsnetDir>
+    <BdvWebOut>$(MSBuildProjectDirectory)/obj/tsnet-web</BdvWebOut>
+    <BdvNode Condition="'$(BdvNode)' == ''">node</BdvNode>
+    <!-- what the generated C# needs (the same settings tsnet's runner compiles it with) -->
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <LangVersion>preview</LangVersion>
+    <Optimize Condition="'$(Configuration)' == 'Debug'">true</Optimize>
+    <StartupObject>BdvWebGame.__WebMain</StartupObject>
+    <NoWarn>$(NoWarn);CS0108;CS0109;CS0162;CS0164;CS0168;CS0169;CS0219;CS0414;CS0436;CS0649;CS0660;CS0661;CS0693;CS1717;CS1998;CS4014;CS8321;CS8632;CS9113</NoWarn>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- (the generated C# is hundreds of thousands of lines: its warnings are noise; errors still show) -->
+    <WarningLevel>0</WarningLevel>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="obj/tsnet-web/**" />
+    <None Remove="obj/tsnet-web/**" />
+  </ItemGroup>
+
+  <Target Name="BdvWebGame" BeforeTargets="CoreCompile" DependsOnTargets="BdvWebGameCompile">
+    <ItemGroup>
+      <Compile Include="$(BdvWebOut)/*.cs" />
+    </ItemGroup>
+  </Target>
+
+  <!-- (no Inputs/Outputs: the game's files live outside the project; tsnet decides — it skips an unchanged game) -->
+  <Target Name="BdvWebGameCompile">
+    <ItemGroup>
+      <!-- the BdvEngine.dll this project builds against: tsnet binds the game to its API -->
+      <_BdvEngineRef Include="@(ReferencePath)" Condition="'%(Filename)' == 'BdvEngine'" />
+      <_BdvWebCompatRef Include="@(ReferencePath)" Condition="'%(Filename)' == 'BdvEngine.WebCompat'" />
+      <_BdvEditorRef Include="@(ReferencePath)" Condition="'%(Filename)' == 'BdvEngine.Editor'" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_BdvEngineDll>@(_BdvEngineRef->'%(FullPath)')</_BdvEngineDll>
+      <!-- 2026-12-14: with the engine's plugins (BdvEngine.WebCompat, BdvEngine.Editor) the API is the engine plus the plugins
+           this project references. The copy of BdvEngine.dll beside the deepest plugin has them all beside it (the plugin's
+           own build copies the engine there), and tsnet dumps the engine with the plugins it finds beside it. -->
+      <_BdvEngineDll Condition="'@(_BdvWebCompatRef)' != ''">@(_BdvWebCompatRef->'%(RootDir)%(Directory)BdvEngine.dll')</_BdvEngineDll>
+      <_BdvEngineDll Condition="'@(_BdvEditorRef)' != ''">@(_BdvEditorRef->'%(RootDir)%(Directory)BdvEngine.dll')</_BdvEngineDll>
+    </PropertyGroup>
+    <Exec Command="&quot;$(BdvNode)&quot; &quot;$(BdvTsnetDir)src/cli.ts&quot; webproject &quot;$(MSBuildProjectDirectory)&quot; --msbuild"
+          EnvironmentVariables="TSNET_ENGINE_DLL=$(_BdvEngineDll)" />
+  </Target>
+</Project>

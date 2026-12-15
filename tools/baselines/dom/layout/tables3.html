@@ -1,0 +1,24 @@
+<!doctype html><!-- size 900x700 --><html><head><style>
+html { background: #fff } body { margin: 8px; font: 14px Arial; color: #111 }
+table { border-collapse: collapse; margin: 0 0 10px }
+td, th { padding: 4px 6px }
+#a td { border: 1px solid #333 }
+#b { border: 4px solid #c33 } #b td { border: 2px solid #33c } #b .w { border-right: 5px solid #3a3 }
+#c td { border-bottom: 1px solid #ccc } #c th { border-bottom: 2px solid #444; text-align: left } #c tr:nth-child(even) td { background: #f3f3f8 }
+#d { border: 1px solid #a2a9b1 } #d td, #d th { border: 1px solid #a2a9b1 } #d th { background: #eaecf0 }
+#e td { border: 3px solid #999 } #e .h { border: 3px hidden } #e .n { border-left: none }
+#f { border: 2px solid #000 } #f tr.r { border-bottom: 6px solid #e80 } #f td { border: 1px solid #888 }
+#g td { border: 1px dashed #4a1010; padding: 2px 10px }
+#h col.c1 { border-right: 4px solid #0a0 } #h td { border: 1px solid #999 }
+#i td { border: 3px solid rgba(0,0,0,.4) }
+</style></head><body>
+<table id="a"><tbody><tr><td id="a1">a</td><td id="a2">bb</td><td id="a3">ccc</td></tr><tr><td id="a4" colspan="2">span</td><td id="a5">x</td></tr></tbody></table>
+<table id="b"><tbody><tr><td id="b1" class="w">wide right</td><td id="b2">two</td></tr><tr><td id="b3">three</td><td id="b4" class="w">four</td></tr></tbody></table>
+<table id="c" style="width:400px"><thead><tr><th id="c1">Name</th><th id="c2">Value</th></tr></thead><tbody><tr><td id="c3">one</td><td id="c4">1</td></tr><tr><td id="c5">two</td><td id="c6">2</td></tr><tr><td id="c7">three</td><td id="c8">3</td></tr></tbody></table>
+<table id="d" style="width:360px"><tbody><tr><th id="d1">Header</th><th id="d2">H2</th></tr><tr><td id="d3" style="vertical-align:top">a<br>b</td><td id="d4">c</td></tr></tbody></table>
+<table id="e"><tbody><tr><td id="e1">x</td><td id="e2" class="h">hidden</td><td id="e3">y</td></tr><tr><td id="e4">z</td><td id="e5" class="n">no left</td><td id="e6">w</td></tr></tbody></table>
+<table id="f"><tbody><tr class="r"><td id="f1">row border</td><td id="f2">x</td></tr><tr><td id="f3">y</td><td id="f4">z</td></tr></tbody></table>
+<table id="g"><tbody><tr><td id="g1">dashed</td><td id="g2">cells</td></tr><tr><td id="g3">x</td><td id="g4">y</td></tr></tbody></table>
+<table id="h"><colgroup><col class="c1"><col></colgroup><tbody><tr><td id="h1">col</td><td id="h2">border</td></tr><tr><td id="h3">x</td><td id="h4">y</td></tr></tbody></table>
+<table id="i"><tbody><tr><td id="i1">alpha</td><td id="i2">beta</td></tr><tr><td id="i3">gamma</td><td id="i4">delta</td></tr></tbody></table>
+</body></html>

@@ -6,7 +6,8 @@ using ValheimLike;
 var engine = new Engine(new ValheimGame(), new EngineConfig
 {
     Title = "BdvEngine — Valheim-like (vertical slice)",
-    Size = new Silk.NET.Maths.Vector2D<int>(1280, 720),
+    Width = 1280,
+    Height = 720,
     ShowStats = true,
 });
 engine.Run();

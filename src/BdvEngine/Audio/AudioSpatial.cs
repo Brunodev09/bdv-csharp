@@ -31,17 +31,23 @@ public enum AudioFalloff
 public struct Spatial
 {
     /// <summary>Distance at which the sound is at full volume. Below this it does not get louder.</summary>
-    public float ReferenceDistance;
+    public float ReferenceDistance = 1f;
 
     /// <summary>Distance at which attenuation stops (<see cref="AudioFalloff.Inverse"/>) or reaches
     /// silence (<see cref="AudioFalloff.Linear"/>).</summary>
-    public float MaxDistance;
+    public float MaxDistance = 100f;
 
     /// <summary>How aggressively volume drops between the two. 1 is physical; higher makes a sound
     /// local, and 0 disables distance attenuation entirely.</summary>
-    public float Rolloff;
+    public float Rolloff = 1f;
 
-    public AudioFalloff Falloff;
+    public AudioFalloff Falloff = AudioFalloff.Inverse;
+
+    /// <summary>The defaults below, so <c>new Spatial { ReferenceDistance = 4 }</c> keeps a
+    /// physical rolloff instead of silently getting 0 (no attenuation at all).</summary>
+    public Spatial()
+    {
+    }
 
     public static Spatial Default => new()
     {
@@ -71,17 +77,18 @@ public struct Spatial
                 return 1f;
 
             case AudioFalloff.Linear:
-            {
-                float d = Math.Clamp(distance, reference, max);
-                if (max - reference < 1e-4f) return 1f;
-                return 1f - rolloff * (d - reference) / (max - reference);
-            }
+                {
+                    float d = Math.Clamp(distance, reference, max);
+                    if (max - reference < 1e-4f)
+                        return 1f;
+                    return 1f - rolloff * (d - reference) / (max - reference);
+                }
 
             default:
-            {
-                float d = Math.Clamp(distance, reference, max);
-                return reference / (reference + rolloff * (d - reference));
-            }
+                {
+                    float d = Math.Clamp(distance, reference, max);
+                    return reference / (reference + rolloff * (d - reference));
+                }
         }
     }
 }

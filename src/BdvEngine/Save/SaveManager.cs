@@ -38,16 +38,22 @@ public static class SaveManager
         // Atomic write: stage to .tmp then rename.
         string tmp = path + ".tmp";
         File.WriteAllText(tmp, json);
-        if (File.Exists(path)) File.Delete(path);
+        if (File.Exists(path))
+            File.Delete(path);
         File.Move(tmp, path);
-        Message.Send(MessageSaveWritten, null, new { Slot = slot, Size = json.Length });
+        Message.Send(MessageSaveWritten, null, new
+        {
+            Slot = slot,
+            Size = json.Length
+        });
     }
 
     public static T? Load<T>(string slot)
     {
         EnsureRoot();
         string path = SlotPath(slot);
-        if (!File.Exists(path)) return default;
+        if (!File.Exists(path))
+            return default;
         string json = File.ReadAllText(path);
         return JsonSerializer.Deserialize<T>(json, _json);
     }
@@ -65,7 +71,10 @@ public static class SaveManager
         if (File.Exists(path))
         {
             File.Delete(path);
-            Message.Send(MessageSaveDeleted, null, new { Slot = slot });
+            Message.Send(MessageSaveDeleted, null, new
+            {
+                Slot = slot
+            });
         }
     }
 
@@ -85,7 +94,8 @@ public static class SaveManager
     public static void Clear()
     {
         EnsureRoot();
-        foreach (var file in Directory.EnumerateFiles(Root, "*.json")) File.Delete(file);
+        foreach (var file in Directory.EnumerateFiles(Root, "*.json"))
+            File.Delete(file);
     }
 
     private static void EnsureRoot()

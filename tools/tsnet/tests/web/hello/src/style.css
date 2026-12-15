@@ -1,0 +1,4 @@
+/* imported by main.ts (`import './style.css'`): Vite injects it as a <style> in <head> */
+.badge { display: inline-block; margin-top: 14px; padding: 3px 10px; font-size: 14px; color: #10151c;
+         background: #8fd18a; border-radius: 10px; }
+.badge.waiting { background: #c9c27a; }

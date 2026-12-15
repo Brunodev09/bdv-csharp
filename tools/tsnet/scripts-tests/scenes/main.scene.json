@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "name": "Main",
+  "nodes": [
+    { "name": "Probe", "script": { "type": "CsProbe" } },
+    { "name": "Exports", "script": { "type": "Phase5Exports", "openTime": 2.5, "count": 7, "on": false, "label": "gate", "feeling": "Sleepy", "tags": ["x", "y"], "level": 4 } },
+    { "name": "Signals", "script": { "type": "Phase5Signals" } },
+    { "name": "Vectors", "script": { "type": "Phase5Vectors" } },
+    { "name": "Generics", "script": { "type": "Phase5Generics" } },
+    { "name": "Resources", "script": { "type": "Phase5Resources", "stats": "res://resources/brute.res.json" } },
+    { "name": "Events", "script": { "type": "Phase5Events" } },
+    { "name": "Wolf", "script": { "type": "Wolf" } },
+    { "name": "Fence", "script": { "type": "Phase5Tool" } },
+    { "name": "Alpha", "script": { "type": "Alpha", "health": 55, "pack": "white" } },
+    { "name": "Numbers", "script": { "type": "Phase5Numbers" } },
+    { "name": "Accessors", "script": { "type": "Phase5Accessors", "size": 6, "count": 3 } },
+    { "name": "Engine", "script": { "type": "Phase5Engine", "piece": "res://scenes/piece.scene.json", "size": "big" } },
+    { "name": "Generators", "script": { "type": "Phase5Generators" } },
+    { "name": "Modules", "script": { "type": "Phase5Modules" } },
+    { "name": "Canvas", "script": { "type": "Phase5Canvas" } },
+    { "name": "WebAudio", "script": { "type": "Phase5WebAudio" } },
+    { "name": "Overloads", "script": { "type": "Phase5Overloads" } }
+  ],
+  "connections": [
+    { "from": "Probe", "signal": "Ticked", "to": "Signals", "method": "OnTicked" }
+  ]
+}

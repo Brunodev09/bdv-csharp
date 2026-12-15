@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- BdvEngine live host: one long-running process that compiles a sketch or an example project
+       in-process with Roslyn, runs it in a collectible AssemblyLoadContext, hot-reloads on save and
+       serves screenshots over HTTP. See AGENTS.md "Live reload".
+
+       The engine is referenced only so its build output (BdvEngine.dll + Silk/ImGui/Stb + natives)
+       lands next to Live.dll. The host itself never touches an engine type: every run loads a FRESH
+       copy of BdvEngine.dll into its own load context, so engine statics start clean on every reload. -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>Live</AssemblyName>
+    <RootNamespace>BdvLive</RootNamespace>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+    <!-- PGO instrumentation made warm Roslyn emits 2-3x slower (measured: Netherreign 2.1-3.3 s → 0.85-1.0 s without);
+         runs are short-lived anyway. -->
+    <TieredPGO>false</TieredPGO>
+    <!-- Roslyn from the installed SDK (no package download): <sdk>/Roslyn/bincore. -->
+    <BdvRoslynDir>$(MSBuildBinPath)/Roslyn/bincore/</BdvRoslynDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/BdvEngine/BdvEngine.csproj" />
+    <!-- the opt-in editor plugin (F1, the editor flag) and, through it, the web plugin: what this project had inside the engine -->
+    <ProjectReference Include="../../src/BdvEngine.Editor/BdvEngine.Editor.csproj" />
+    <!-- 2026-11-17: the engine's optional layers a game may reference (MALLEUS: BdvEngine.Steam for co-op) are built next to
+         Live.dll the same way: the compiler references them, and every run loads its own copy bound to its own fresh engine
+         (RunLoadContext). Steamworks.NET and libsteam_api come along with it. -->
+    <ProjectReference Include="../../src/BdvEngine.Steam/BdvEngine.Steam.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- a TypeScript project's C# API for its scripts (module 'bdv:csharp'), shared with TsnetRunner -->
+    <Compile Include="../tsnet/runner/ProjectApi.cs" Link="ProjectApi.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Microsoft.CodeAnalysis">
+      <HintPath>$(BdvRoslynDir)Microsoft.CodeAnalysis.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Microsoft.CodeAnalysis.CSharp">
+      <HintPath>$(BdvRoslynDir)Microsoft.CodeAnalysis.CSharp.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,24 @@
+// typed arrays commonly used in game code
+const f = new Float32Array(4);
+f[0] = 0.1; f[1] = 1 / 3; f[2] = 1e40; f[3] = -0;
+console.log(f[0], f[1], f[2], f[3], f.length, Array.from(f).join());
+const u8 = new Uint8Array([0, 255, 256, -1, 1.7, 300]);
+console.log(Array.from(u8).join(), u8.length, u8[1] + u8[2]);
+const c8 = new Uint8ClampedArray([0, 255, 256, -1, 1.5, 2.5, 300]);
+console.log(Array.from(c8).join());
+const i32 = new Int32Array([2 ** 31, -1, 2 ** 32 + 5, 3.9, -3.9]);
+console.log(Array.from(i32).join());
+const u16 = new Uint16Array(3);
+u16[0] = 65536 + 7; u16[1] = -1; u16[2] = 40000;
+console.log(u16.join(','), u16.reduce((s, x) => s + x, 0));
+const f64 = new Float64Array([0.1, 0.2]);
+console.log(f64[0] + f64[1], f64.map(x => x * 2).join(), Array.from(f64.subarray(1)).join());
+const grid = new Int16Array(16);
+for (let i = 0; i < 16; i++) grid[i] = (i * 37) % 11 - 5;
+console.log(grid.join(' '), Math.max(...grid), grid.indexOf(0), grid.includes(5));
+const sorted = new Int16Array(grid).sort();
+console.log(sorted.join(' '));
+console.log(f.BYTES_PER_ELEMENT, Float64Array.BYTES_PER_ELEMENT);
+const filled = new Float32Array(3).fill(2.5);
+filled.set([1, 2], 1);
+console.log(Array.from(filled).join(), filled.slice(1).length);

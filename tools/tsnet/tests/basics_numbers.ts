@@ -1,0 +1,21 @@
+// number formatting and arithmetic
+const xs = [0, -0, 1, -1, 0.1, 0.2, 0.1 + 0.2, 1 / 3, 2 / 3, 1e21, 1e-7, 123456789012345680000, 1.5e-6, 5e-324, 1.7976931348623157e308, NaN, Infinity, -Infinity, 100, 1e6, 0.000001, 123.456, -1.25e-10];
+for (const x of xs) console.log(String(x), `${x}`, x + '');
+console.log(7 % 3, -7 % 3, 7 % -3, 5.5 % 2, -0 % 1);
+console.log(2 ** 10, 2 ** 0.5, (-8) ** (1 / 3));
+console.log(Math.floor(-1.5), Math.ceil(-1.5), Math.round(-1.5), Math.round(2.5), Math.round(-2.5), Math.round(0.49999999999999994));
+console.log(Math.max(1, 2, 3), Math.min(), Math.max(), Math.max(1, NaN), Math.abs(-3), Math.sign(-2), Math.trunc(-4.7));
+console.log(Math.hypot(3, 4), Math.sqrt(2), Math.cbrt(27), Math.atan2(1, 1), Math.sin(1), Math.cos(1), Math.exp(1), Math.log(10));
+let i = 0;
+i++; i += 5; i *= 2; i -= 1; i /= 3; i %= 2;
+console.log(i);
+console.log(0.1 * 3, 0.7 + 0.1, 1.005 * 1000, 9007199254740993, 2 ** 53 + 1);
+console.log((1234.5678).toFixed(2), (0.125).toFixed(2), (1.005).toFixed(2), (-1.5).toFixed(0), (1e21).toFixed(2), (0).toFixed(3));
+console.log((255).toString(16), (255).toString(2), (-255).toString(36), (0.5).toString(2), (3.14159).toString(8));
+console.log((123.456).toPrecision(4), (0.00001234).toPrecision(2), (1e21).toPrecision(3), (123456).toPrecision(2));
+console.log((123.456).toExponential(2), (0).toExponential(), (1e-7).toExponential(3), (12345).toExponential());
+console.log(parseInt('42px'), parseInt('0x1f'), parseInt('ff', 16), parseInt('  -12'), parseInt('abc'), parseInt('1e3'), parseInt('101', 2));
+console.log(parseFloat('3.14abc'), parseFloat('.5'), parseFloat('-1e3x'), parseFloat('Infinityx'), parseFloat('abc'));
+console.log(Number('42'), Number(''), Number(' 12 '), Number('12px'), Number('0x10'), Number('1e3'), Number(true), Number(null));
+console.log(Number.isInteger(5), Number.isInteger(5.5), Number.isFinite(1 / 0), Number.isNaN(NaN), isNaN(Number('x')), Number.isSafeInteger(2 ** 53));
+console.log(Number.MAX_SAFE_INTEGER, Number.EPSILON, Number.MIN_VALUE, Number.MAX_VALUE);

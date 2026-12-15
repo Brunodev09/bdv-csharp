@@ -1,0 +1,25 @@
+#!/bin/bash
+# BdvEngine editor — open a project or a sketch in the docked editor (Godot-style: scene tree, viewport, inspector,
+# console, source) with hot reload on save. See docs/EDITOR.md and docs/games/*.md.
+#
+# A standard project (project.json) opens in edit mode — scripts off, Play/Stop, scenes saved as files; a code-first
+# game runs as usual and is inspected live (plus its EditorExt/ Game panel).
+#
+#   tools/bdv-editor                                            the Project Manager: pick, open or create a project
+#   tools/bdv-editor src/Examples/Starter                       (= tools/bdv editor src/Examples/Starter)
+#   tools/bdv-editor src/Examples/Netherreign -- --quick --seed 7
+#   tools/bdv-editor sketches/hello3d.cs
+#   tools/bdv-editor [<target>] [--port 5330] [--size 1600x1000] [--dpr 1] [--offscreen] [-- game args]
+#   tools/bdv-editor status | stop [--port P | <target>]
+#   tools/bdv-editor src/Examples/Starter -- --gl              on OpenGL (or BDV_BACKEND=gl tools/bdv-editor …); WebGPU is the default
+#
+# It is the live host (tools/bdv-live) in editor mode: the project compiles in memory (Roslyn), runs in the same
+# process, and restarts on every save while your selection, camera and layout stay put. The editor's HTTP API
+# (curl localhost:PORT/editor/help) lets an agent drive it exactly like you.
+set -u
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+case "${1:-}" in
+  status|stop) exec "$ROOT/tools/bdv-live" "$@" ;;
+  help|-h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+esac
+exec "$ROOT/tools/bdv-live" --editor "$@"

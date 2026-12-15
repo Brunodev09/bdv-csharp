@@ -1,0 +1,21 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:#2a2620}
+/* an item spanning a flexible track sizes the fr track only: `auto 1fr auto` with a full-width bottom row keeps the auto
+   columns at their content's width (Darker Below's paper doll: the slot columns stayed 154 px wide instead of 65) */
+.g{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:1fr auto;column-gap:12px;row-gap:8px;width:530px;height:200px;background:#5a3a2a;position:absolute;left:10px}
+#g1{top:10px}
+#g2{top:230px;grid-template-columns:auto minmax(100px,1fr) auto}
+#g3{top:450px;width:max-content;height:auto}
+#g4{top:560px;width:300px;height:auto;grid-template-columns:auto 2fr 1fr auto}
+.s{width:64px;height:48px;background:#d23a30}
+.c{min-width:120px;background:#3a6a3a}
+.b{grid-column:1/4;grid-row:2;display:flex;justify-content:space-between;gap:12px}
+#g4 .b{grid-column:1/5}
+.w{width:150px;height:30px;background:#3a5ad8;flex:none}
+#g4 .w{width:120px}
+</style></head><body>
+<div class="g" id="g1"><div id="a1" class="s"></div><div id="c1" class="c"></div><div id="r1" class="s"></div><div class="b" id="b1"><div class="w"></div><div class="w"></div><div class="w"></div></div></div>
+<div class="g" id="g2"><div id="a2" class="s"></div><div id="c2" class="c"></div><div id="r2" class="s"></div><div class="b" id="b2"><div class="w"></div><div class="w"></div><div class="w"></div></div></div>
+<div class="g" id="g3"><div id="a3" class="s"></div><div id="c3" class="c"></div><div id="r3" class="s"></div><div class="b" id="b3"><div class="w"></div><div class="w"></div><div class="w"></div></div></div>
+<div class="g" id="g4"><div id="a4" class="s"></div><div id="c4" class="c" style="min-width:20px"></div><div id="d4" class="c" style="min-width:10px"></div><div id="r4" class="s"></div><div class="b" id="b4"><div class="w"></div><div class="w"></div><div class="w"></div></div></div>
+</body></html>

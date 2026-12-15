@@ -1,0 +1,20 @@
+const s = 'Hello, World';
+console.log(s.length, s[0], s.charAt(4), s.charCodeAt(1), s.indexOf('o'), s.lastIndexOf('o'), s.indexOf('o', 5), s.includes('World'));
+console.log(s.slice(7), s.slice(-5), s.slice(2, -2), s.substring(5, 1), s.substring(-3), s.substr(1, 3));
+console.log(s.toUpperCase(), s.toLowerCase(), '  pad  '.trim() + '|', '  pad  '.trimStart() + '|', '  pad  '.trimEnd() + '|');
+console.log('5'.padStart(3, '0'), 'ab'.padEnd(5, 'xy'), 'ab'.repeat(3), 'a-b-c'.split('-'), 'abc'.split(''), 'a,b,,c'.split(',', 2));
+console.log('x'.concat('y', 'z'), s.startsWith('Hell'), s.endsWith('rld'), s.replace('o', '0'), s.replaceAll('o', '0'), 'aaa'.replace('a', '$&$&'));
+console.log(String.fromCharCode(72, 105), 'abc'.at(-1), s.split(' ').map(w => w.length));
+const emoji = 'a😀b';
+console.log(emoji.length, emoji.charCodeAt(1), emoji.codePointAt(1), [...emoji].length, Array.from(emoji).join('|'));
+for (const ch of 'hé😀') console.log(ch, ch.length);
+let acc = '';
+for (let i = 0; i < 5; i++) acc += i;
+console.log(acc, 'b' > 'a', 'B' < 'a', 'abc' < 'abd', 'Z' < 'a', '10' < '9');
+console.log(`multi
+line ${1 + 1} \${escaped} {braces}`);
+console.log('tab\there', "quote\"s", 'back\\slash');
+const n: number | undefined = undefined;
+const t: string | null = null;
+console.log(`${n} ${t} ${true} ${[1, 2, 3]} ${null}`);
+console.log('a' + 1 + 2, 1 + 2 + 'a', 'x' + null, 'y' + undefined, 'z' + true + false);

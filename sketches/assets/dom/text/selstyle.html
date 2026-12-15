@@ -1,0 +1,23 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+html, body { margin: 0; background: #f4f1ea; color: #15171a; font: 16px/24px Helvetica, sans-serif; }
+body { padding: 10px 20px; width: 700px; }
+p { margin: 0 0 6px; }
+.hid { color: transparent !important; }
+.hid::selection { color: #111 !important; background: #ffe066 !important; }
+.red::selection { color: #c00; }
+.bg::selection { background: rgba(40, 120, 255, .35); }
+.both::selection { background: #222; color: #0f0; }
+.vars { --sbg: #f0a; --sfg: #fff; }
+.vars::selection { background: var(--sbg); color: var(--sfg); }
+.shadow { text-shadow: 2px 2px 0 #f00; }
+.sh2::selection { text-shadow: 0 0 0 transparent; background: #9f9; }
+.deco { text-decoration: underline; text-decoration-color: #00f; }
+</style></head><body>
+<p id="p1">plain <span class="hid">hidden <b>nested bold</b> tail</span> plain</p>
+<p id="p2">plain <span class="bg">blue <b>nested</b> tail</span> <span class="both">both <i>nested</i></span></p>
+<p id="p3"><span class="vars">vars <b>nested</b></span> <span class="shadow">shadow text</span> <span class="shadow sh2">shadow sel</span></p>
+<p id="p4"><span class="deco">underlined text</span> <span class="red">red <b>nested red</b></span> end</p>
+<p id="p5" style="background:#123; color:#eee">dark default selection on a dark block</p>
+</body></html>

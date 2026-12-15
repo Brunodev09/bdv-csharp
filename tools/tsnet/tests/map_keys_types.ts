@@ -1,0 +1,20 @@
+// keys of different types: NaN, -0/0, objects, booleans, null/undefined, number vs string
+const m = new Map<unknown, string>();
+m.set(NaN, 'nan1'); m.set(NaN, 'nan2');
+m.set(0, 'zero'); m.set(-0, 'negzero');
+m.set('0', 'str0'); m.set(1, 'one'); m.set('1', 'str1');
+m.set(true, 'T'); m.set(null, 'null'); m.set(undefined, 'undef');
+const o1 = {}, o2 = {};
+m.set(o1, 'o1'); m.set(o2, 'o2');
+const arr = [1];
+m.set(arr, 'arr');
+console.log(m.size, m.get(NaN), m.get(0), m.get(-0), m.get('0'), m.get(1), m.get('1'), m.get(true), m.get(null), m.get(undefined), m.get(o1), m.get({}), m.get(arr), m.get([1]));
+console.log([...m.keys()].map(k => typeof k + ':' + String(k)).join(' '));
+console.log(Object.is([...m.keys()][1], -0), Object.is([...m.keys()][1], 0));
+const s = new Set<unknown>([NaN, NaN, 0, -0, '', false, null, undefined, 'a', 'a', [], []]);
+console.log(s.size, s.has(NaN), s.has(-0), s.has(''), s.has('a'));
+const numKeys = new Map<number, number>();
+for (let i = 0; i < 5; i++) numKeys.set(i * 0.1, i);
+console.log([...numKeys.keys()].join(), numKeys.get(0.30000000000000004), numKeys.get(0.3));
+const big = new Map<number, string>([[2 ** 53, 'big'], [-(2 ** 31), 'min'], [4294967295, 'u32']]);
+console.log(big.get(2 ** 53 + 1), big.get(-2147483648), big.get(0xffffffff));

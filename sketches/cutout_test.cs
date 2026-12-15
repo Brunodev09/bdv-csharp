@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // Alpha-tested (cutout) shadow casting for foliage.
 //
 //   dotnet run sketches/cutout_test.cs -- --shot /tmp/cutout.png --frames 40
@@ -7,11 +8,11 @@
 // A quad with a holed texture must cast a HOLED shadow, not the rectangle it is modelled as.
 // --solid renders the same quad as a plain opaque material for comparison.
 //
-// The CARD looks identical in both runs, and that is exactly the bug. GL blending is on globally,
-// so an alpha-0 texel blends away in the colour pass whether or not the material is a cutout — the
-// card reads as a leaf either way. Only the depth pass differs: without alpha testing it writes
-// the whole quad, so a leaf-shaped card casts a rectangular shadow. Run
-// tools/check_cutout.py for the measured version.
+// The CARD must look identical in both runs so only the shadow differs: --solid uses an
+// alpha-BLENDED material forced to cast shadows — its holes blend away in the colour pass, but the
+// depth pass (no alpha test) writes the whole quad, so it casts the rectangular shadow a cutout
+// must not. (Opaque materials ignore texture alpha, as in three.js, so a plain opaque card would
+// show its holes filled in.) Run tools/check_cutout.cs for the measured version.
 //
 // The texture is generated in code — a ring with four gaps — so the test needs no binary asset and
 // the expected hole pattern is known exactly.
@@ -65,6 +66,11 @@ Sketch.Run(setup: w =>
     {
         mat.Blend = BlendMode.Cutout;    // must be explicit: the transparency is in the TEXTURE
         mat.AlphaCutoff = 0.5f;
+    }
+    else
+    {
+        mat.Blend = BlendMode.Alpha;     // same look (holes blend away) ...
+        mat.CastShadows = true;          // ... but a full-quad shadow: the "before" picture
     }
     mat.DoubleSided = true;              // a flat card seen from either side
     MaterialManager.Register(mat);

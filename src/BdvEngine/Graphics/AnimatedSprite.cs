@@ -55,7 +55,8 @@ public sealed class AnimatedSprite : Sprite, IMessageHandler
 
     public void SetFrameSequence(int[] seq)
     {
-        if (_frameSequence.Length == seq.Length && _frameSequence.SequenceEqual(seq)) return;
+        if (_frameSequence.Length == seq.Length && _frameSequence.SequenceEqual(seq))
+            return;
         _frameSequence = seq;
         _currentFrame = 0;
         _currentTime = 0;
@@ -66,7 +67,8 @@ public sealed class AnimatedSprite : Sprite, IMessageHandler
 
     public override void Update(double deltaTime)
     {
-        if (!_assetLoaded) return;
+        if (!_assetLoaded)
+            return;
         _currentTime += deltaTime;
         if (_currentTime > _frameTime)
         {
@@ -84,8 +86,8 @@ public sealed class AnimatedSprite : Sprite, IMessageHandler
         {
             int col = i % colsPerRow;
             int row = i / colsPerRow;
-            float u  = col * _frameWidth / (float)_assetWidth;
-            float v  = row * _frameHeight / (float)_assetHeight;
+            float u = col * _frameWidth / (float)_assetWidth;
+            float v = row * _frameHeight / (float)_assetHeight;
             float uM = (col + 1) * _frameWidth / (float)_assetWidth;
             float vM = (row + 1) * _frameHeight / (float)_assetHeight;
             list.Add((u, v, uM, vM));
@@ -96,19 +98,21 @@ public sealed class AnimatedSprite : Sprite, IMessageHandler
 
     private void UploadFrameUVs()
     {
-        if (_frameUVs.Length == 0 || _vertices.Count == 0) return;
+        if (_frameUVs.Length == 0 || _vertices.Count == 0)
+            return;
 
         int frameIdx = _frameSequence[_currentFrame];
-        if (frameIdx >= _frameUVs.Length) return;
+        if (frameIdx >= _frameUVs.Length)
+            return;
         var f = _frameUVs[frameIdx];
 
         // Vertices order matches Sprite.Load: (0,0) (0,H) (W,H) (W,H) (W,0) (0,0)
-        _vertices[0] = new Vertex(0, 0, 0,    f.UMinX, f.UMinY);
+        _vertices[0] = new Vertex(0, 0, 0, f.UMinX, f.UMinY);
         _vertices[1] = new Vertex(0, Height, 0, f.UMinX, f.UMaxY);
         _vertices[2] = new Vertex(Width, Height, 0, f.UMaxX, f.UMaxY);
         _vertices[3] = new Vertex(Width, Height, 0, f.UMaxX, f.UMaxY);
-        _vertices[4] = new Vertex(Width, 0, 0,    f.UMaxX, f.UMinY);
-        _vertices[5] = new Vertex(0, 0, 0,        f.UMinX, f.UMinY);
+        _vertices[4] = new Vertex(Width, 0, 0, f.UMaxX, f.UMinY);
+        _vertices[5] = new Vertex(0, 0, 0, f.UMinX, f.UMinY);
     }
 
     public override void Dispose()

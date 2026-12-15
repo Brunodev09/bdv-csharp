@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // Phase 4 gate: materials.json and the [Tunable] registry.
 //
 //   dotnet run sketches/tunables_test.cs -- --shot /tmp/tunables.png --frames 40 --editor

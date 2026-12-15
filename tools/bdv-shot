@@ -1,0 +1,16 @@
+#!/bin/bash
+# Screenshot a sketch or a project dev view — the C# twin of the TS `shot.mjs` (AGENTS.md "Live reload").
+#
+#   tools/bdv-shot sketches/foo.cs out.png [--frames 30] [--size 1600x900] [--dt 0.016667] [--keep] [--start] -- <app args>
+#   tools/bdv-shot src/Examples/Netherreign out.png -- --view nature --night 0.9
+#
+# Uses the live host serving that target when one is running (~1 s after an edit); --start launches a
+# headless one in the background first (later shots reuse it); otherwise falls back to a plain
+# `dotnet run … --shot`. Prints one JSON line (path, compile/load/step/capture ms, draw calls, errors,
+# console tail) on stdout; a one-line summary on stderr; exit code 0 when ok.
+# --keep: N more frames of the host's running program instead of a restart. Leave the app args out (or repeat the
+# same ones): a running program can't take new args. When it can't continue, the shot starts it fresh and says
+# so ("kept": false + "keepNote", and a `[bdv-shot] --keep:` line on stderr). AGENTS.md "Screenshots".
+set -u
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+exec "$ROOT/tools/bdv-live" shot "$@"

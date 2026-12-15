@@ -23,10 +23,11 @@ uniform float u_zBias;   // per-frame min sortY, so absolute world Y can't overf
 
 out vec2 v_textCoord;
 out vec4 v_color;
+" + RasterNudge.ClipGlsl + @"
 
 void main()
 {
-    gl_Position = u_proj * vec4(a_pos.xy, 0.0, 1.0);
+    gl_Position = bdvNudge(u_proj * vec4(a_pos.xy, 0.0, 1.0));   // [webgpu] solid batches only (RasterNudge; no-op on GL)
     gl_Position.z = 1.0 - (a_pos.z - u_zBias) * u_zScale;
     v_textCoord = a_textCoord;
     v_color = a_color;

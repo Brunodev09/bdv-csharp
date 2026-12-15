@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- tsnet differential-test runner: compiles tsnet's generated C# in memory with Roslyn (from the installed SDK, no
+       package download) against BdvEngine, runs each test entry and compares its console output with Node's. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>TsnetRunner</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>   <!-- the C# console compiler (../../Live/EvalCompiler.cs) reads metadata blobs -->
+    <!-- tiered JIT, no call-counting delay (see docs/TSNET.md §9): cold straight-line code (module init) is compiled
+         quickly at tier 0, a method called 30 times is re-compiled fully optimised on a background thread right away.
+         (The default 100 ms delay restarts with every new tier-0 method, which postpones tier 1 for seconds in a big
+         program; TieredCompilation=false compiles every method fully optimised on first call — boot pays for all of it.) -->
+    <TieredCompilation>true</TieredCompilation>
+    <!-- methods with loops are compiled optimised straight away (no tier 0 + on-stack replacement on the main thread);
+         the runner's background pre-JIT does most of that work on spare cores before the code is first called -->
+    <TieredCompilationQuickJitForLoops>false</TieredCompilationQuickJitForLoops>
+    <TieredPGO>false</TieredPGO>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <BdvRoslynDir>$(MSBuildBinPath)/Roslyn/bincore/</BdvRoslynDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.Runtime.TieredCompilation.CallCountingDelayMs" Value="0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../src/BdvEngine/BdvEngine.csproj" />
+    <!-- the opt-in editor plugin (F1, the editor flag) and, through it, the web plugin: what this project had inside the engine -->
+    <ProjectReference Include="../../../src/BdvEngine.Editor/BdvEngine.Editor.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the engine C# console (docs/native/console.md): the status port serves POST /eval with this Roslyn -->
+    <Compile Include="../../Live/EvalCompiler.cs" Link="EvalCompiler.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="Microsoft.CodeAnalysis"><HintPath>$(BdvRoslynDir)Microsoft.CodeAnalysis.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="Microsoft.CodeAnalysis.CSharp"><HintPath>$(BdvRoslynDir)Microsoft.CodeAnalysis.CSharp.dll</HintPath><Private>true</Private></Reference>
+  </ItemGroup>
+</Project>

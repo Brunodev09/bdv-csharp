@@ -36,6 +36,7 @@ public sealed class CollisionGame : Game
 
     public override void Init()
     {
+        Camera.Orthographic();                 // 2D game on the unified engine
         RigidBodyBehavior.ClearAll();
         Camera.X = 400; Camera.Y = 300; Camera.Zoom = 1f;
 
@@ -151,7 +152,13 @@ public sealed class CollisionGame : Game
     public override void Render(Shader shader)
     {
         _scene.Render(shader);
-        if (++_frame == 120) Screenshot.PendingPath = "/tmp/collision.ppm";
         _gui.Render(Camera, ViewportWidth, ViewportHeight);
+
+        _frame++;
+        if (System.Environment.GetEnvironmentVariable("UNIFIED_SHOT") is { } shot)
+        {
+            if (_frame == 60) Screenshot.PendingPath = shot;
+            else if (_frame == 75) System.Environment.Exit(0);
+        }
     }
 }

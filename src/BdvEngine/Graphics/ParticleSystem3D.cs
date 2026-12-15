@@ -177,7 +177,8 @@ public sealed class ParticleSystem3D : BaseComponent
     /// <see cref="EmissionRate"/> — explosions, impacts, pickups.</summary>
     public void Burst(int count)
     {
-        for (int i = 0; i < count; i++) Spawn();
+        for (int i = 0; i < count; i++)
+            Spawn();
     }
 
     /// <summary>Kill every live particle immediately.</summary>
@@ -194,7 +195,8 @@ public sealed class ParticleSystem3D : BaseComponent
     public override void Update(double deltaTime)
     {
         float dt = (float)deltaTime;
-        if (dt <= 0f) return;
+        if (dt <= 0f)
+            return;
 
         EnsurePool();
 
@@ -206,7 +208,11 @@ public sealed class ParticleSystem3D : BaseComponent
             while (_spawnDebt >= 1.0)
             {
                 _spawnDebt -= 1.0;
-                if (!Spawn()) { _spawnDebt = 0; break; }   // pool full: drop the backlog
+                if (!Spawn())
+                {
+                    _spawnDebt = 0;
+                    break;
+                }   // pool full: drop the backlog
             }
         }
 
@@ -227,7 +233,8 @@ public sealed class ParticleSystem3D : BaseComponent
             }
 
             p.Velocity += Gravity * dt;
-            if (drag > 0f) p.Velocity *= MathF.Max(1f - drag * dt, 0f);
+            if (drag > 0f)
+                p.Velocity *= MathF.Max(1f - drag * dt, 0f);
             p.Position += p.Velocity * dt;
             p.Rotation += p.Spin * dt;
 
@@ -235,7 +242,11 @@ public sealed class ParticleSystem3D : BaseComponent
             max = Vector3.Max(max, p.Position);
         }
 
-        if (_live == 0) { _boundsMin = _boundsMax = Vector3.Zero; return; }
+        if (_live == 0)
+        {
+            _boundsMin = _boundsMax = Vector3.Zero;
+            return;
+        }
 
         // Pad by the largest a particle can draw, so a quad whose centre is just off-screen isn't
         // culled while half of it is still visible.
@@ -248,7 +259,8 @@ public sealed class ParticleSystem3D : BaseComponent
         // in LOCAL coordinates. Culling and sorting both want world coordinates: without this a
         // local-space system is tested against a box sitting wherever its local origin happens to
         // be, which culls visible effects and draws off-screen ones.
-        if (!WorldSpace && _owner != null) (min, max) = TransformBounds(min, max, _owner.WorldMatrix);
+        if (!WorldSpace && _owner != null)
+            (min, max) = TransformBounds(min, max, _owner.WorldMatrix);
 
         _boundsMin = min;
         _boundsMax = max;
@@ -276,15 +288,18 @@ public sealed class ParticleSystem3D : BaseComponent
     private void EnsurePool()
     {
         int cap = Math.Max(MaxParticles, 0);
-        if (_pool.Length == cap) return;
+        if (_pool.Length == cap)
+            return;
         Array.Resize(ref _pool, cap);
-        if (_live > cap) _live = cap;
+        if (_live > cap)
+            _live = cap;
     }
 
     private bool Spawn()
     {
         EnsurePool();
-        if (_live >= _pool.Length) return false;
+        if (_live >= _pool.Length)
+            return false;
 
         var (localPos, dir) = SampleShape();
 
@@ -322,35 +337,35 @@ public sealed class ParticleSystem3D : BaseComponent
                 return (Vector3.Zero, axis);
 
             case EmitterShape.Sphere:
-            {
-                var d = RandomUnitVector();
-                // Cube-root keeps the distribution uniform by VOLUME; without it particles bunch
-                // at the centre, which reads as a dense core rather than a sphere.
-                return (d * Radius * MathF.Cbrt(Rand()), d);
-            }
+                {
+                    var d = RandomUnitVector();
+                    // Cube-root keeps the distribution uniform by VOLUME; without it particles bunch
+                    // at the centre, which reads as a dense core rather than a sphere.
+                    return (d * Radius * MathF.Cbrt(Rand()), d);
+                }
 
             case EmitterShape.Box:
-            {
-                var half = BoxSize * 0.5f;
-                var p = new Vector3((Rand() * 2f - 1f) * half.X,
-                                    (Rand() * 2f - 1f) * half.Y,
-                                    (Rand() * 2f - 1f) * half.Z);
-                return (p, axis);
-            }
+                {
+                    var half = BoxSize * 0.5f;
+                    var p = new Vector3((Rand() * 2f - 1f) * half.X,
+                                        (Rand() * 2f - 1f) * half.Y,
+                                        (Rand() * 2f - 1f) * half.Z);
+                    return (p, axis);
+                }
 
             default:   // Cone
-            {
-                Basis(axis, out var right, out var up);
-                float a = Rand() * MathF.Tau;
-                float r = MathF.Sqrt(Rand());                  // uniform over the disc
-                var offset = (right * MathF.Cos(a) + up * MathF.Sin(a)) * r * Radius;
+                {
+                    Basis(axis, out var right, out var up);
+                    float a = Rand() * MathF.Tau;
+                    float r = MathF.Sqrt(Rand());                  // uniform over the disc
+                    var offset = (right * MathF.Cos(a) + up * MathF.Sin(a)) * r * Radius;
 
-                float spread = MathF.Tan(ConeAngle * MathF.PI / 180f);
-                float ba = Rand() * MathF.Tau;
-                float br = MathF.Sqrt(Rand()) * spread;
-                var dir = Vector3.Normalize(axis + (right * MathF.Cos(ba) + up * MathF.Sin(ba)) * br);
-                return (offset, dir);
-            }
+                    float spread = MathF.Tan(ConeAngle * MathF.PI / 180f);
+                    float ba = Rand() * MathF.Tau;
+                    float br = MathF.Sqrt(Rand()) * spread;
+                    var dir = Vector3.Normalize(axis + (right * MathF.Cos(ba) + up * MathF.Sin(ba)) * br);
+                    return (offset, dir);
+                }
         }
     }
 
@@ -384,13 +399,17 @@ public sealed class ParticleSystem3D : BaseComponent
     /// </summary>
     internal int BuildInstances(ref float[] into, Vector3 camPos, ref int[] order)
     {
-        if (_live == 0) return 0;
+        if (_live == 0)
+            return 0;
 
         int need = _live * FloatsPerParticle;
-        if (into.Length < need) into = new float[Math.Max(need, into.Length * 2)];
+        if (into.Length < need)
+            into = new float[Math.Max(need, into.Length * 2)];
 
-        if (order.Length < _live) order = new int[Math.Max(_live, order.Length * 2)];
-        for (int i = 0; i < _live; i++) order[i] = i;
+        if (order.Length < _live)
+            order = new int[Math.Max(_live, order.Length * 2)];
+        for (int i = 0; i < _live; i++)
+            order[i] = i;
 
         var model = WorldSpace || _owner == null ? Matrix4x4.Identity : _owner.WorldMatrix;
 
@@ -420,10 +439,16 @@ public sealed class ParticleSystem3D : BaseComponent
             var col = Vector4.Lerp(c0, c1, t);
 
             int o = n * FloatsPerParticle;
-            into[o + 0] = world.X; into[o + 1] = world.Y; into[o + 2] = world.Z;
-            into[o + 3] = size;    into[o + 4] = size;
+            into[o + 0] = world.X;
+            into[o + 1] = world.Y;
+            into[o + 2] = world.Z;
+            into[o + 3] = size;
+            into[o + 4] = size;
             into[o + 5] = p.Rotation;
-            into[o + 6] = col.X; into[o + 7] = col.Y; into[o + 8] = col.Z; into[o + 9] = col.W;
+            into[o + 6] = col.X;
+            into[o + 7] = col.Y;
+            into[o + 8] = col.Z;
+            into[o + 9] = col.W;
         }
         return _live;
     }
@@ -431,7 +456,9 @@ public sealed class ParticleSystem3D : BaseComponent
     private sealed class ParticleData : IComponentData
     {
         public string Name { get; set; } = "particles";
-        public void SetFromJson(JsonElement json) { }
+        public void SetFromJson(JsonElement json)
+        {
+        }
     }
 }
 

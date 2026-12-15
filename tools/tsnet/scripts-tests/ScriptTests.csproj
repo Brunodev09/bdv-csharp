@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- tsnet phase 5: TypeScript scripts in an engine project (docs/TSNET.md "Script projects"). Each scripts/phase5_*.ts is
+       a test script with its expected output in a trailing comment; tools/check_tsscripts.cs builds and runs this project
+       headless and compares. -->
+  <ItemGroup>
+    <ProjectReference Include="../../../src/BdvEngine/BdvEngine.csproj" />
+    <!-- the opt-in editor plugin (F1, the editor flag) and, through it, the web plugin: what this project had inside the engine -->
+    <ProjectReference Include="../../../src/BdvEngine.Editor/BdvEngine.Editor.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>ScriptTests</RootNamespace>
+    <Description>tsnet's script-mode tests (phase 5).</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Remove="scenes\**;resources\**" />
+  </ItemGroup>
+
+  <Import Project="../BdvTsScripts.targets" />
+
+</Project>

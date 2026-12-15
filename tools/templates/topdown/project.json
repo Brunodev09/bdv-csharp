@@ -1,0 +1,19 @@
+{
+  "name": "__NAME__",
+  "version": "0.1.0",
+  "mainScene": "res://scenes/main.scene.json",
+  "window": { "title": "__NAME__", "width": 1600, "height": 900 },
+  "render": { "environment": "res://resources/look.env.json" },
+  "physics": { "tickRate": 60, "layers": ["world", "player", "pickups"] },
+  "autoload": [
+    { "name": "Game", "script": "GameState" }
+  ],
+  "input": {
+    "move_left":  ["A", "Left", "Pad:LeftX-"],
+    "move_right": ["D", "Right", "Pad:LeftX+"],
+    "move_up":    ["W", "Up", "Pad:LeftY-"],
+    "move_down":  ["S", "Down", "Pad:LeftY+"],
+    "pause":      ["Escape", "Pad:Start"]
+  },
+  "scripts": { "project": "__NAME__.csproj" }
+}

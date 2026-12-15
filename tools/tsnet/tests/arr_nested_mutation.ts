@@ -1,0 +1,30 @@
+// nested array mutation through aliases, 2D grid row sharing bug vs correct init, deep copy patterns
+const bad = new Array(3).fill(new Array<number>(3).fill(0));
+bad[0][0] = 1;
+console.log(JSON.stringify(bad));
+const good = Array.from({ length: 3 }, () => new Array<number>(3).fill(0));
+good[0][0] = 1;
+console.log(JSON.stringify(good));
+const rows = [[1, 2], [3, 4]];
+const alias = rows[0];
+alias.push(99);
+rows[1] = rows[1].concat([100]);
+console.log(JSON.stringify(rows), alias.length);
+const deep = JSON.parse(JSON.stringify(rows)) as number[][];
+const shallow = rows.map(r => r);
+const cloned = rows.map(r => [...r]);
+rows[0][0] = -1;
+console.log(deep[0][0], shallow[0][0], cloned[0][0], structuredClone(rows)[0][0]);
+const tree = { kids: [{ kids: [{ kids: [] as unknown[] }] }] };
+(tree.kids[0].kids[0].kids as number[]).push(42);
+console.log(JSON.stringify(tree));
+const matrix = [[1, 2, 3], [4, 5, 6], [7, 8, 9]];
+for (const row of matrix) row.reverse();
+matrix.reverse();
+console.log(JSON.stringify(matrix));
+const swapRows = (m: number[][], i: number, j: number) => { [m[i], m[j]] = [m[j], m[i]]; };
+swapRows(matrix, 0, 2);
+console.log(JSON.stringify(matrix));
+const jag: number[][] = [];
+for (let i = 0; i < 4; i++) { jag[i] = []; for (let j = 0; j <= i; j++) jag[i][j] = i === j || j === 0 ? 1 : jag[i - 1][j - 1] + jag[i - 1][j]; }
+console.log(jag.map(r => r.join(' ')).join(' / '));

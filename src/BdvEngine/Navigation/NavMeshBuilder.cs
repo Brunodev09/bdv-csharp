@@ -45,6 +45,7 @@ public sealed class NavBakeSettings
     public bool Verbose = true;
 }
 
+
 /// <summary>
 /// Bakes a <see cref="NavMesh"/> out of the live <see cref="PhysicsWorld"/>.
 ///
@@ -67,13 +68,45 @@ public sealed class NavBakeSettings
 /// world, so anything not in it — a purely visual mesh with no collider — is invisible here, which
 /// is usually what you want and occasionally a surprise.</para>
 /// </summary>
-public static class NavMeshBuilder
+public static class NavMeshBake
 {
+    /// <summary>The bake samples the world on a grid, so a wall thinner than a cell can fall between
+    /// samples and vanish from the navmesh (agents then walk through it). Say so once per bake.</summary>
+    private static void WarnThinWalls(NavBakeSettings settings, float cell)
+    {
+        float thinnest = float.MaxValue;
+        string? who = null;
+        foreach (var c in PhysicsWorld.Colliders)
+        {
+            if (!c.Enabled || c.IsTrigger || c.Dynamic)
+                continue;
+            var b = c.WorldBounds;
+            if (!b.Overlaps(settings.Bounds))
+                continue;
+            var sz = b.Size;
+            if (sz.Y < settings.StepHeight)
+                continue;                 // a step or a floor, not a wall
+            float t = MathF.Min(sz.X, sz.Z);
+            if (t < thinnest)
+            {
+                thinnest = t;
+                who = c.Owner?.Name;
+            }
+        }
+        if (thinnest < cell)
+            Console.WriteLine($"[navmesh] warning: wall '{who}' is {thinnest:F2} m thick but CellSize is {cell:F2} m — " +
+                              $"it can slip between samples. Use CellSize <= {thinnest * 0.9f:F2} or thicken the collider.");
+    }
+
+
     public static NavMesh Build(NavBakeSettings settings)
     {
+        // Bake against where things are now, even if the level was built this frame.
+        PhysicsWorld.SyncTransforms();
         var mesh = new NavMesh { CellSize = settings.CellSize, StepHeight = settings.StepHeight };
 
         float cell = MathF.Max(settings.CellSize, 0.01f);
+        WarnThinWalls(settings, cell);
         var size = settings.Bounds.Size;
         int nx = Math.Max((int)MathF.Ceiling(size.X / cell), 1);
         int nz = Math.Max((int)MathF.Ceiling(size.Z / cell), 1);
@@ -88,35 +121,37 @@ public static class NavMeshBuilder
         // ── 1 & 2: sample the floor and check headroom ──
         int found = 0;
         for (int z = 0; z < nz; z++)
-        for (int x = 0; x < nx; x++)
-        {
-            var origin = new Vector3(
-                settings.Bounds.Min.X + (x + 0.5f) * cell,
-                rayTop,
-                settings.Bounds.Min.Z + (z + 0.5f) * cell);
+            for (int x = 0; x < nx; x++)
+            {
+                var origin = new Vector3(
+                    settings.Bounds.Min.X + (x + 0.5f) * cell,
+                    rayTop,
+                    settings.Bounds.Min.Z + (z + 0.5f) * cell);
 
-            if (!PhysicsWorld.Raycast(origin, -Vector3.UnitY, rayLength, out var hit, settings.LayerMask))
-                continue;
+                if (!PhysicsWorld.Raycast(origin, -Vector3.UnitY, rayLength, out var hit, settings.LayerMask))
+                    continue;
 
-            if (hit.Normal.Y < cosLimit) continue;   // too steep to stand on
+                if (hit.Normal.Y < cosLimit)
+                    continue;   // too steep to stand on
 
-            // Headroom: start slightly above the floor so the ray doesn't immediately re-hit it.
-            var above = hit.Point + new Vector3(0, 0.05f, 0);
-            if (PhysicsWorld.Raycast(above, Vector3.UnitY, settings.AgentHeight - 0.05f, out _, settings.LayerMask))
-                continue;
+                // Headroom: start slightly above the floor so the ray doesn't immediately re-hit it.
+                var above = hit.Point + new Vector3(0, 0.05f, 0);
+                if (PhysicsWorld.Raycast(above, Vector3.UnitY, settings.AgentHeight - 0.05f, out _, settings.LayerMask))
+                    continue;
 
-            int i = z * nx + x;
-            walkable[i] = true;
-            height[i] = hit.Point.Y;
-            found++;
-        }
+                int i = z * nx + x;
+                walkable[i] = true;
+                height[i] = hit.Point.Y;
+                found++;
+            }
 
         // ── 3: erode by the agent radius ──
         int erodeCells = (int)MathF.Ceiling(settings.AgentRadius / cell);
-        if (erodeCells > 0) walkable = Erode(walkable, height, nx, nz, erodeCells, settings.StepHeight);
+        if (erodeCells > 0)
+            walkable = NavMeshBuilder.Erode(walkable, height, nx, nz, erodeCells, settings.StepHeight);
 
         // ── 4 & 5: merge into rectangles and link them ──
-        var rects = MergeRects(walkable, height, nx, nz, settings.HeightTolerance);
+        var rects = NavMeshBuilder.MergeRects(walkable, height, nx, nz, settings.HeightTolerance);
         foreach (var r in rects)
         {
             mesh.Add(new NavPoly
@@ -128,10 +163,12 @@ public static class NavMeshBuilder
                 Y = r.Y,
             });
         }
-        LinkAdjacent(mesh, settings.StepHeight);
+        NavMeshBuilder.LinkAdjacent(mesh, settings.StepHeight);
 
         int eroded = 0;
-        for (int i = 0; i < walkable.Length; i++) if (walkable[i]) eroded++;
+        for (int i = 0; i < walkable.Length; i++)
+        if (walkable[i])
+            eroded++;
         mesh.WalkableCells = eroded;
 
         if (settings.Verbose)
@@ -157,120 +194,7 @@ public static class NavMeshBuilder
     /// <para>Two separable passes (X then Z) rather than a square kernel: O(n) per axis instead of
     /// O(r²) per cell, for the same Chebyshev radius an axis-aligned grid implies.</para>
     /// </summary>
-    private static bool[] Erode(bool[] src, float[] height, int nx, int nz,
-                                int radiusCells, float stepHeight)
-    {
-        var tmp = new bool[src.Length];
-        var dst = new bool[src.Length];
 
-        for (int z = 0; z < nz; z++)
-        for (int x = 0; x < nx; x++)
-        {
-            int centre = z * nx + x;
-            bool ok = src[centre];
-            for (int d = -radiusCells; d <= radiusCells && ok; d++)
-            {
-                int sx = x + d;
-                ok = sx >= 0 && sx < nx
-                     && src[z * nx + sx]
-                     && MathF.Abs(height[z * nx + sx] - height[centre]) <= stepHeight;
-            }
-            tmp[centre] = ok;
-        }
-
-        for (int z = 0; z < nz; z++)
-        for (int x = 0; x < nx; x++)
-        {
-            int centre = z * nx + x;
-            bool ok = tmp[centre];
-            for (int d = -radiusCells; d <= radiusCells && ok; d++)
-            {
-                int sz = z + d;
-                ok = sz >= 0 && sz < nz
-                     && tmp[sz * nx + x]
-                     && MathF.Abs(height[sz * nx + x] - height[centre]) <= stepHeight;
-            }
-            dst[centre] = ok;
-        }
-        return dst;
-    }
-
-    private readonly record struct Rect(int X0, int Z0, int X1, int Z1, float Y);
-
-    /// <summary>
-    /// Greedy maximal-rectangle merge: take the longest run of unclaimed same-height cells in a
-    /// row, then extend it down as far as every row below matches.
-    ///
-    /// <para>Not the minimal decomposition — that is NP-hard for general shapes — but it is linear,
-    /// deterministic, and turns a big open floor into one polygon, which is what actually matters
-    /// for search cost.</para>
-    /// </summary>
-    private static List<Rect> MergeRects(bool[] walkable, float[] height, int nx, int nz, float tolerance)
-    {
-        var used = new bool[walkable.Length];
-        var rects = new List<Rect>();
-
-        for (int z = 0; z < nz; z++)
-        for (int x = 0; x < nx; x++)
-        {
-            int i = z * nx + x;
-            if (!walkable[i] || used[i]) continue;
-
-            float y = height[i];
-
-            // Extend right while the cells stay walkable, unclaimed and at a compatible height.
-            int x1 = x;
-            while (x1 + 1 < nx && Match(x1 + 1, z)) x1++;
-
-            // Extend down while EVERY cell of the next row matches across the full width.
-            int z1 = z;
-            while (z1 + 1 < nz)
-            {
-                bool rowOk = true;
-                for (int cx = x; cx <= x1 && rowOk; cx++) rowOk = Match(cx, z1 + 1);
-                if (!rowOk) break;
-                z1++;
-            }
-
-            for (int cz = z; cz <= z1; cz++)
-            for (int cx = x; cx <= x1; cx++)
-                used[cz * nx + cx] = true;
-
-            // Average height over the block, so a rect spanning a gentle rise sits in the middle of
-            // it rather than at whichever corner happened to be sampled first.
-            float sum = 0f;
-            int n = 0;
-            for (int cz = z; cz <= z1; cz++)
-            for (int cx = x; cx <= x1; cx++) { sum += height[cz * nx + cx]; n++; }
-
-            rects.Add(new Rect(x, z, x1, z1, sum / n));
-
-            bool Match(int cx, int cz)
-            {
-                int k = cz * nx + cx;
-                return walkable[k] && !used[k] && MathF.Abs(height[k] - y) <= tolerance;
-            }
-        }
-        return rects;
-    }
-
-
-    /// <summary>
-    /// Find and add jump and drop links automatically, by probing outward from every open edge of
-    /// the mesh.
-    ///
-    /// <para>An open edge is a polygon boundary with no portal across it — the lip of a ledge, the
-    /// near side of a gap, the rim of a platform. For each sample along one, this probes outward
-    /// for a landing polygon and, if the air between the two ends is clear, adds a link.</para>
-    ///
-    /// <para><b>The clearance check is not optional.</b> Two polygons either side of a wall are
-    /// exactly the geometry this looks for — near each other, unconnected — so without a ray
-    /// between the ends the generator cheerfully links straight through walls, which is worse than
-    /// having no links at all.</para>
-    ///
-    /// <para>At most one link is kept per ordered polygon pair (the shortest), or a 20m ledge
-    /// facing a 20m ledge would produce a link per sample.</para>
-    /// </summary>
     public static int GenerateLinks(NavMesh mesh, NavLinkSettings settings)
     {
         var best = new Dictionary<(int From, int To), NavLink>();
@@ -293,7 +217,13 @@ public static class NavMeshBuilder
         if (settings.Verbose)
         {
             int jumps = 0, drops = 0;
-            foreach (var l in best.Values) { if (l.Kind == NavLinkKind.Drop) drops++; else jumps++; }
+            foreach (var l in best.Values)
+            {
+                if (l.Kind == NavLinkKind.Drop)
+                    drops++;
+                else
+                    jumps++;
+            }
             Console.WriteLine($"[nav] generated {added} off-mesh links ({jumps} jump, {drops} drop)");
         }
         return added;
@@ -318,16 +248,20 @@ public static class NavMeshBuilder
             var probe = point + outward * d;
 
             int landing = FindLanding(mesh, probe, point.Y, settings);
-            if (landing < 0 || landing == fromPoly) continue;
-            if (SharesPortal(poly, landing)) continue;   // already walkable; no link wanted
+            if (landing < 0 || landing == fromPoly)
+                continue;
+            if (SharesPortal(poly, landing))
+                continue;   // already walkable; no link wanted
 
             var target = mesh.Polys[landing];
             var end = target.ClampXZ(probe.X, probe.Z);
             float drop = point.Y - end.Y;
             bool isDrop = drop > settings.MaxJumpUp;
 
-            if (isDrop && haveDrop) continue;            // already have the nearest drop
-            if (!HasClearance(point, end, settings)) continue;
+            if (isDrop && haveDrop)
+                continue;            // already have the nearest drop
+            if (!HasClearance(point, end, settings))
+                continue;
 
             Record(best, new NavLink
             {
@@ -341,8 +275,10 @@ public static class NavMeshBuilder
                 CostMultiplier = isDrop ? settings.DropCost : settings.JumpCost,
             });
 
-            if (isDrop) haveDrop = true;
-            else haveLevel = true;
+            if (isDrop)
+                haveDrop = true;
+            else
+                haveLevel = true;
         }
     }
 
@@ -363,13 +299,20 @@ public static class NavMeshBuilder
         for (int i = 0; i < mesh.Polys.Count; i++)
         {
             var poly = mesh.Polys[i];
-            if (!poly.ContainsXZ(probe.X, probe.Z)) continue;
+            if (!poly.ContainsXZ(probe.X, probe.Z))
+                continue;
 
             float dy = fromY - poly.Y;
-            if (dy > settings.MaxDropHeight) continue;      // too far to fall
-            if (dy < -settings.MaxJumpUp) continue;         // too high to reach
+            if (dy > settings.MaxDropHeight)
+                continue;      // too far to fall
+            if (dy < -settings.MaxJumpUp)
+                continue;         // too high to reach
 
-            if (poly.Y > bestY) { bestY = poly.Y; best = i; }
+            if (poly.Y > bestY)
+            {
+                bestY = poly.Y;
+                best = i;
+            }
         }
         return best;
     }
@@ -377,7 +320,8 @@ public static class NavMeshBuilder
     private static bool SharesPortal(NavPoly poly, int other)
     {
         for (int i = 0; i < poly.Portals.Count; i++)
-            if (poly.Portals[i].Neighbour == other) return true;
+            if (poly.Portals[i].Neighbour == other)
+                return true;
         return false;
     }
 
@@ -390,7 +334,8 @@ public static class NavMeshBuilder
         var to = b + new Vector3(0, lift, 0);
         var delta = to - from;
         float distance = delta.Length();
-        if (distance < 1e-4f) return false;
+        if (distance < 1e-4f)
+            return false;
         return !PhysicsWorld.Raycast(from, delta / distance, distance, out _, settings.LayerMask);
     }
 
@@ -426,7 +371,8 @@ public static class NavMeshBuilder
                 bool onThisSide = alongZ
                     ? MathF.Abs(portal.A.X - fixedCoord) < Eps && MathF.Abs(portal.B.X - fixedCoord) < Eps
                     : MathF.Abs(portal.A.Z - fixedCoord) < Eps && MathF.Abs(portal.B.Z - fixedCoord) < Eps;
-                if (!onThisSide) continue;
+                if (!onThisSide)
+                    continue;
 
                 float p0 = alongZ ? portal.A.Z : portal.A.X;
                 float p1 = alongZ ? portal.B.Z : portal.B.X;
@@ -438,7 +384,8 @@ public static class NavMeshBuilder
                 bool blocked = false;
                 for (int i = 0; i < covered.Count && !blocked; i++)
                     blocked = t >= covered[i].Lo - Eps && t <= covered[i].Hi + Eps;
-                if (blocked) continue;
+                if (blocked)
+                    continue;
 
                 var point = alongZ
                     ? new Vector3(fixedCoord, poly.Y, t)
@@ -450,44 +397,23 @@ public static class NavMeshBuilder
 
     /// <summary>Link rectangles that touch along an edge and are within step height of each other.
     /// The shared segment becomes the portal the funnel steers through.</summary>
-    private static void LinkAdjacent(NavMesh mesh, float stepHeight)
+    /// <summary>
+    /// [malleus-physics] A navmesh from a walkability grid the game already keeps (its own colliders rasterised at its own
+    /// resolution, the body radius already applied): the same maximal-rectangle merge, linked through the grid in one pass
+    /// (each rectangle's right column and bottom row: O(cells), not the O(polys²) of <see cref="Bake"/>), with a cell →
+    /// polygon map for O(1) lookups and connected components, so an unreachable goal is refused at once instead of after
+    /// an exhaustive search. Heights are flat (the game follows the ground itself).
+    /// </summary>
+}
+
+/// <summary>2026-11-18: the bake and the links, where they were (<c>NavMeshBuilder.Build(settings)</c>, <c>GenerateLinks</c>):
+/// the grid builder moved to BdvEngine.Core.</summary>
+public static class NavMeshBuilderBake
+{
+    extension(NavMeshBuilder)
     {
-        var polys = mesh.Polys;
-        const float Touch = 1e-3f;
-
-        for (int a = 0; a < polys.Count; a++)
-        for (int b = a + 1; b < polys.Count; b++)
-        {
-            var pa = polys[a];
-            var pb = polys[b];
-            if (MathF.Abs(pa.Y - pb.Y) > stepHeight) continue;
-
-            // Vertical shared edge: one's right side touching the other's left.
-            bool xTouch = MathF.Abs(pa.MaxX - pb.MinX) < Touch || MathF.Abs(pb.MaxX - pa.MinX) < Touch;
-            if (xTouch)
-            {
-                float z0 = MathF.Max(pa.MinZ, pb.MinZ), z1 = MathF.Min(pa.MaxZ, pb.MaxZ);
-                if (z1 - z0 > Touch)
-                {
-                    float x = MathF.Abs(pa.MaxX - pb.MinX) < Touch ? pa.MaxX : pb.MaxX;
-                    float y = (pa.Y + pb.Y) * 0.5f;
-                    mesh.Link(a, b, new Vector3(x, y, z0), new Vector3(x, y, z1));
-                    continue;
-                }
-            }
-
-            bool zTouch = MathF.Abs(pa.MaxZ - pb.MinZ) < Touch || MathF.Abs(pb.MaxZ - pa.MinZ) < Touch;
-            if (zTouch)
-            {
-                float x0 = MathF.Max(pa.MinX, pb.MinX), x1 = MathF.Min(pa.MaxX, pb.MaxX);
-                if (x1 - x0 > Touch)
-                {
-                    float z = MathF.Abs(pa.MaxZ - pb.MinZ) < Touch ? pa.MaxZ : pb.MaxZ;
-                    float y = (pa.Y + pb.Y) * 0.5f;
-                    mesh.Link(a, b, new Vector3(x0, y, z), new Vector3(x1, y, z));
-                }
-            }
-        }
+        public static NavMesh Build(NavBakeSettings settings) => NavMeshBake.Build(settings);
+        public static int GenerateLinks(NavMesh mesh, NavLinkSettings settings) => NavMeshBake.GenerateLinks(mesh, settings);
     }
 }
 

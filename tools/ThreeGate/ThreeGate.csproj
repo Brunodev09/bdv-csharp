@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- In-process checks of BdvEngine.Three against three.js r186 reference data (ref/*.json, recorded by the
+       ref/*.mjs scripts with node + three). Used by tools/check_three.cs; not referenced by the engine or games. -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>ThreeGate</RootNamespace>
+    <OutputType>Exe</OutputType>
+    <NoWarn>CS0649;CS0414;CS0169;CS8618;CS8602;CS8604;CS8600</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/BdvEngine/BdvEngine.csproj" />
+    <!-- the opt-in editor plugin (F1, the editor flag) and, through it, the web plugin: what this project had inside the engine -->
+    <ProjectReference Include="../../src/BdvEngine.Editor/BdvEngine.Editor.csproj" />
+  </ItemGroup>
+
+</Project>

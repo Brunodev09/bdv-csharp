@@ -1,0 +1,67 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 2026-11-17 (the user: "So let's make this right"): the engine's half that runs without a GPU, a window or a sound
+       device — the scene graph (SimObject, Scene, SceneTree, NodeScript, signals), the component and behaviour contracts,
+       the network (sessions, transports, replication), the dedicated server, math and jobs. NO graphics, windowing, input,
+       audio or UI package may be referenced here: a dedicated server links only this, and the compiler keeps drawing out
+       of it. BdvEngine (the renderer, audio, UI, editor) builds on it; games see both through BdvEngine as before. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- (2026-11-27, user: "make the engine build optimized in debug too") Debug is what `dotnet run` builds — every gate, sketch,
+         editor and live-host run — and unoptimised engine code made timing gates read 4–10× slow (MALLEUS learned the same:
+         its csproj sets Optimize). Optimised IL + JIT in Debug too; symbols and DEBUG stay, stepping is coarser. -->
+    <Optimize>true</Optimize>
+    <RootNamespace>BdvEngine</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- [wyrdmark-physics] 2026-11-26: Jolt (MIT) is the engine's 3D physics backend, wrapped by BdvEngine.Physics3D —
+         games never reference Jolt directly. Physics is not a graphics/window/audio/UI package, so it belongs here: the
+         dedicated server and Core-only game sims (Wyrdmark.Sim) simulate bodies and characters too. User approved the
+         download (JoltPhysicsSharp 2.26.0 + JoltPhysics.Native 1.3.0, nuget.org). -->
+    <!-- [wyrdmark-physics] restored as packages, consumed by hand: the native joltc ships 8 RIDs (~38 MB, android and linux
+         included) and NuGet would copy them all next to every app that references this project (a transitive package's
+         runtimes/ flow whatever this project excludes). So neither package flows (PrivateAssets): the managed binding is a
+         plain reference (copied next to Core.dll, and from there next to every app), and only the TARGET's native library
+         is copied (below), like shaderc in BdvEngine. -->
+    <PackageReference Include="JoltPhysicsSharp" Version="2.26.0" PrivateAssets="all" ExcludeAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="JoltPhysics.Native" Version="1.3.0" PrivateAssets="all" ExcludeAssets="all" GeneratePathProperty="true" />
+    <Reference Include="JoltPhysicsSharp" HintPath="$(PkgJoltPhysicsSharp)/lib/net10.0/JoltPhysicsSharp.dll" Private="true" />
+  </ItemGroup>
+
+  <!-- [wyrdmark-physics] Which joltc to ship follows the TARGET (dotnet publish -r <rid>, handed down as BdvTargetRid: an app's
+       ProjectReference AdditionalProperties, as for wgpu-native — .NET does not hand -r down), else the build machine:
+       macOS → runtimes/osx (a universal arm64 + x86_64 dylib), Windows x64 / arm64 → joltc.dll (the single-precision build;
+       joltc_double.dll is not used), Linux → libjoltc.so. A Windows build made on the Mac carries the Windows library. -->
+  <PropertyGroup>
+    <!-- (its own property: an app that passes BdvTargetRid=$(RuntimeIdentifier) without a RID sets an EMPTY global property,
+         which no project can redefine — the fallbacks go here) -->
+    <BdvJoltTarget>$(BdvTargetRid)</BdvJoltTarget>
+    <BdvJoltTarget Condition="'$(BdvJoltTarget)' == ''">$(RuntimeIdentifier)</BdvJoltTarget>
+    <BdvJoltTarget Condition="'$(BdvJoltTarget)' == ''">$(NETCoreSdkRuntimeIdentifier)</BdvJoltTarget>
+    <BdvJoltRid Condition="$(BdvJoltTarget.StartsWith('osx'))">osx</BdvJoltRid>
+    <BdvJoltLib Condition="$(BdvJoltTarget.StartsWith('osx'))">libjoltc.dylib</BdvJoltLib>
+    <BdvJoltRid Condition="$(BdvJoltTarget.StartsWith('win-arm64'))">win-arm64</BdvJoltRid>
+    <BdvJoltRid Condition="$(BdvJoltTarget.StartsWith('win-')) And '$(BdvJoltRid)' == ''">win-x64</BdvJoltRid>
+    <BdvJoltLib Condition="$(BdvJoltTarget.StartsWith('win-'))">joltc.dll</BdvJoltLib>
+    <BdvJoltRid Condition="$(BdvJoltTarget.StartsWith('linux-arm64'))">linux-arm64</BdvJoltRid>
+    <BdvJoltRid Condition="'$(BdvJoltRid)' == ''">linux-x64</BdvJoltRid>
+    <BdvJoltLib Condition="'$(BdvJoltLib)' == ''">libjoltc.so</BdvJoltLib>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(PkgJoltPhysics_Native)/runtimes/$(BdvJoltRid)/native/$(BdvJoltLib)"
+          Condition="Exists('$(PkgJoltPhysics_Native)/runtimes/$(BdvJoltRid)/native/$(BdvJoltLib)')"
+          Link="$(BdvJoltLib)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- the renderer half wires its hooks (the 2D Render walk, the camera node, the editor's creation sites) into internals -->
+    <InternalsVisibleTo Include="BdvEngine" />
+    <InternalsVisibleTo Include="BdvEngine.WebCompat" />
+    <InternalsVisibleTo Include="BdvEngine.Editor" />
+  </ItemGroup>
+
+</Project>

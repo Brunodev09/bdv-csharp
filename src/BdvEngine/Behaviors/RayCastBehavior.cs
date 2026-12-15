@@ -11,7 +11,8 @@ public sealed class RayCastBehaviorData : IBehaviorData
 
     public void SetFromJson(JsonElement json)
     {
-        if (json.TryGetProperty("name", out var n)) Name = n.GetString() ?? Name;
+        if (json.TryGetProperty("name", out var n))
+            Name = n.GetString() ?? Name;
     }
 }
 
@@ -50,8 +51,10 @@ public sealed class RayCastBehavior : BaseBehavior
         var pos = _owner.Transform.Position;
         float dx = TargetX - pos.X, dy = TargetY - pos.Y;
         float len = MathF.Sqrt(dx * dx + dy * dy);
-        if (len == 0f) return;
-        dx /= len; dy /= len;
+        if (len == 0f)
+            return;
+        dx /= len;
+        dy /= len;
 
         HasHit = false;
         float closestT = float.PositiveInfinity;
@@ -59,8 +62,10 @@ public sealed class RayCastBehavior : BaseBehavior
 
         foreach (var body in RigidBodyBehavior.AllBodies)
         {
-            if (body == ownRb) continue;
-            if (body.Collider == null) continue;
+            if (body == ownRb)
+                continue;
+            if (body.Collider == null)
+                continue;
             var col = body.Collider;
             float t = -1f;
 
@@ -80,7 +85,8 @@ public sealed class RayCastBehavior : BaseBehavior
                 if (disc >= 0f)
                 {
                     t = (-b2 - MathF.Sqrt(disc)) / a;
-                    if (t < 0f) t = (-b2 + MathF.Sqrt(disc)) / a;
+                    if (t < 0f)
+                        t = (-b2 + MathF.Sqrt(disc)) / a;
                 }
             }
 

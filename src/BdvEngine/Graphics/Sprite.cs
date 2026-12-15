@@ -8,9 +8,18 @@ public class Sprite : IDisposable
     protected readonly Material _material;
     protected readonly string _materialName;
 
-    public string Name { get; }
-    public float Width { get; }
-    public float Height { get; }
+    public string Name
+    {
+        get;
+    }
+    public float Width
+    {
+        get;
+    }
+    public float Height
+    {
+        get;
+    }
     public bool HasCustomShader => _material.HasCustomShader;
     public Material Material => _material;
     public IReadOnlyList<Vertex> Vertices => _vertices;
@@ -39,7 +48,9 @@ public class Sprite : IDisposable
         });
     }
 
-    public virtual void Update(double tick) { }
+    public virtual void Update(double tick)
+    {
+    }
 
     /// <summary>
     /// Queue this sprite into the batcher. One draw call per (texture × shader) at flush time.
@@ -52,8 +63,13 @@ public class Sprite : IDisposable
         SpriteBatcher.Push(_vertices, _material, modelMatrix, Layer, sortY);
     }
 
+    private bool _released;
+
     public virtual void Dispose()
     {
-        MaterialManager.Flush(_materialName);
+        if (_released)
+            return;   // disposing twice gives the material reference back once
+        _released = true;
+        MaterialManager.Release(_material);
     }
 }

@@ -1,0 +1,18 @@
+<!doctype html><!-- size 800x600 --><html><head><style>
+html { background: #fff } body { margin: 8px; font: 14px Arial; color: #111 }
+.wrap { container-type: inline-size; border: 1px solid #999; margin-bottom: 8px }
+.grid { display: grid; grid-template-columns: 200px 1fr; gap: 10px }
+.grid > div { background: #eef }
+@container (max-width: 400px) { .grid { grid-template-columns: 1fr } .t { color: red; font-size: 20px } }
+@container side (min-width: 300px) { .s { background: #fd8; padding: 6px } }
+@container (width > 500px) and (width < 700px) { .r { font-weight: bold; padding-left: 30px } }
+.side { container: side / inline-size; width: 320px }
+.sz { container-type: size; border: 2px solid green; width: 100px }
+.ib { display: inline-block; container-type: inline-size; background: #fee }
+</style></head><body>
+<div class="wrap" id="w1" style="width:600px"><div class="grid" id="g1"><div id="g1a">A</div><div id="g1b">B</div></div><p class="t r" id="t1">title</p></div>
+<div class="wrap" id="w2" style="width:350px"><div class="grid" id="g2"><div id="g2a">A</div><div id="g2b">B</div></div><p class="t r" id="t2">title</p></div>
+<div class="side" id="sd"><div class="s" id="s1">named</div><div class="wrap" style="width:250px"><div class="s" id="s2">inner unnamed container but named query → side</div></div></div>
+<div class="sz" id="z1"><div id="z2">size contained: auto height 0</div></div>
+<div class="ib" id="ib">inline-size contained inline-block</div>
+</body></html>

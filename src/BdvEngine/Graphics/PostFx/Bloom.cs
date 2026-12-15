@@ -45,9 +45,9 @@ public static class Bloom
     private static Framebuffer? _emissive;
     private static Framebuffer? _pingA;
     private static Framebuffer? _pingB;
-    private static BlurShader?           _blur;
+    private static BlurShader? _blur;
     private static BloomCompositeShader? _composite;
-    private static SolidGlowShader?      _pointGlow;
+    private static SolidGlowShader? _pointGlow;
     private static uint _emptyVao;
     private static uint _pointVbo;
     private static bool _hostBound;
@@ -58,7 +58,7 @@ public static class Bloom
     /// Retina displays. Without this, we'd restore to the LOGICAL
     /// size and UI would render into a smaller sub-rect of the
     /// framebuffer.</summary>
-    private static int  _savedVpX, _savedVpY, _savedVpW, _savedVpH;
+    private static int _savedVpX, _savedVpY, _savedVpW, _savedVpH;
     private static Matrix4x4 _hostProj;
 
     /// <summary>Emissive point glows queued between <see cref="Begin"/>
@@ -83,11 +83,17 @@ public static class Bloom
 
         // Save the current viewport in physical pixels. glGetInteger4
         // reads the 4-tuple {x, y, w, h}.
-        var gl = Gfx.Gl;
+        var gl = Gfx.Ctx;
         Span<int> vp = stackalloc int[4];
-        unsafe { fixed (int* p = vp) gl.GetInteger(GetPName.Viewport, p); }
-        _savedVpX = vp[0]; _savedVpY = vp[1];
-        _savedVpW = vp[2]; _savedVpH = vp[3];
+        unsafe
+        {
+            fixed (int* p = vp)
+                gl.GetInteger(GetPName.Viewport, p);
+        }
+        _savedVpX = vp[0];
+        _savedVpY = vp[1];
+        _savedVpW = vp[2];
+        _savedVpH = vp[3];
 
         // Clear ALL three targets — the ping-pong buffers hold last
         // frame's blurred content, and the blur passes below run
@@ -95,8 +101,8 @@ public static class Bloom
         // that leaves state dirty would otherwise accumulate. Cheap
         // safety net.
         _emissive!.Clear(0f, 0f, 0f, 1f);
-        _pingA!  .Clear(0f, 0f, 0f, 1f);
-        _pingB!  .Clear(0f, 0f, 0f, 1f);
+        _pingA!.Clear(0f, 0f, 0f, 1f);
+        _pingB!.Clear(0f, 0f, 0f, 1f);
         _emissive.Bind();
         _points.Clear();
         _hostBound = true;
@@ -109,24 +115,30 @@ public static class Bloom
     public static void AddPoint(float cx, float cy, float radius,
                                 float r, float g, float b, float intensity = 1f)
     {
-        if (radius <= 0f) return;
+        if (radius <= 0f)
+            return;
         // Emit a single quad — four corners in world coords, each
         // with a local-space [-1..1] uv for the fragment shader to
         // compute the soft radial falloff from. Two triangles.
         float x0 = cx - radius, y0 = cy - radius;
         float x1 = cx + radius, y1 = cy + radius;
         Push(x0, y0, -1, -1, r, g, b, intensity);
-        Push(x1, y0,  1, -1, r, g, b, intensity);
-        Push(x1, y1,  1,  1, r, g, b, intensity);
+        Push(x1, y0, 1, -1, r, g, b, intensity);
+        Push(x1, y1, 1, 1, r, g, b, intensity);
         Push(x0, y0, -1, -1, r, g, b, intensity);
-        Push(x1, y1,  1,  1, r, g, b, intensity);
-        Push(x0, y1, -1,  1, r, g, b, intensity);
+        Push(x1, y1, 1, 1, r, g, b, intensity);
+        Push(x0, y1, -1, 1, r, g, b, intensity);
 
         static void Push(float x, float y, float u, float v, float r, float g, float b, float i)
         {
-            _points.Add(x); _points.Add(y);
-            _points.Add(u); _points.Add(v);
-            _points.Add(r); _points.Add(g); _points.Add(b); _points.Add(i);
+            _points.Add(x);
+            _points.Add(y);
+            _points.Add(u);
+            _points.Add(v);
+            _points.Add(r);
+            _points.Add(g);
+            _points.Add(b);
+            _points.Add(i);
         }
     }
 
@@ -135,8 +147,9 @@ public static class Bloom
     /// for downstream UI passes.</summary>
     public static unsafe void Composite()
     {
-        if (!_hostBound) return;
-        var gl = Gfx.Gl;
+        if (!_hostBound)
+            return;
+        var gl = Gfx.Ctx;
 
         // 1. Flush queued point glows into the emissive target
         //    (this pass USES additive blending — multiple lights
@@ -178,7 +191,7 @@ public static class Bloom
         //    in Begin) — NOT any logical size — so the composite
         //    triangle covers the full framebuffer and every
         //    downstream draw (UI, HUD, hover) does too.
-        gl.BindFramebuffer(FramebufferTarget.Framebuffer, 0);
+        gl.BindFramebuffer(FramebufferTarget.Framebuffer, Gfx.DefaultFramebuffer);
         gl.Viewport(_savedVpX, _savedVpY, (uint)_savedVpW, (uint)_savedVpH);
         gl.Enable(EnableCap.Blend);
         gl.BlendFunc(BlendingFactor.One, BlendingFactor.One);
@@ -199,19 +212,19 @@ public static class Bloom
 
     private static void EnsureResources(int w, int h)
     {
-        var gl = Gfx.Gl;
+        var gl = Gfx.Ctx;
         int dw = System.Math.Max(1, w / DownsampleFactor);
         int dh = System.Math.Max(1, h / DownsampleFactor);
         if (_emissive == null)
         {
-            _emissive  = new Framebuffer(w,  h);
-            _pingA     = new Framebuffer(dw, dh);
-            _pingB     = new Framebuffer(dw, dh);
-            _blur      = new BlurShader();
+            _emissive = new Framebuffer(w, h);
+            _pingA = new Framebuffer(dw, dh);
+            _pingB = new Framebuffer(dw, dh);
+            _blur = new BlurShader();
             _composite = new BloomCompositeShader();
             _pointGlow = new SolidGlowShader();
-            _emptyVao  = gl.GenVertexArray();
-            _pointVbo  = gl.GenBuffer();
+            _emptyVao = gl.GenVertexArray();
+            _pointVbo = gl.GenBuffer();
             return;
         }
         _emissive.Resize(w, h);
@@ -219,9 +232,10 @@ public static class Bloom
         _pingB!.Resize(dw, dh);
     }
 
-    private static unsafe void FlushPoints(GL gl)
+    private static unsafe void FlushPoints(GfxContext gl)
     {
-        if (_points.Count == 0) return;
+        if (_points.Count == 0)
+            return;
         _emissive!.Bind();
         // Additive so overlapping glows combine correctly instead
         // of the last-drawn one clobbering.
@@ -250,7 +264,7 @@ public static class Bloom
         gl.BindVertexArray(0);
     }
 
-    private static void BlitCopy(GL gl, Framebuffer src, Framebuffer dst)
+    private static void BlitCopy(GfxContext gl, Framebuffer src, Framebuffer dst)
     {
         dst.Bind();
         _blur!.Use();
@@ -261,7 +275,7 @@ public static class Bloom
         DrawFullscreen(gl);
     }
 
-    private static void DrawFullscreen(GL gl)
+    private static void DrawFullscreen(GfxContext gl)
     {
         gl.BindVertexArray(_emptyVao);
         gl.DrawArrays(PrimitiveType.Triangles, 0, 3);

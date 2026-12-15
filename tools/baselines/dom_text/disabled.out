@@ -1,0 +1,12 @@
+DIS b1 color=rgb(0, 0, 0) bg=rgb(239, 239, 239) border=rgb(0, 0, 0) opacity=1
+DIS b2 color=rgba(16, 16, 16, 0.3) bg=rgba(239, 239, 239, 0.3) border=rgba(118, 118, 118, 0.3) opacity=1
+DIS i1 color=rgba(16, 16, 16, 0.3) bg=rgba(239, 239, 239, 0.3) border=rgba(118, 118, 118, 0.3) opacity=1
+DIS i5 color=rgba(16, 16, 16, 0.3) bg=rgba(239, 239, 239, 0.3) border=rgba(118, 118, 118, 0.3) opacity=1
+DIS i2 color=rgb(84, 84, 84) bg=rgba(239, 239, 239, 0.3) border=rgba(118, 118, 118, 0.3) opacity=1
+DIS t1 color=rgb(84, 84, 84) bg=rgba(239, 239, 239, 0.3) border=rgba(118, 118, 118, 0.3) opacity=1
+DIS s1 color=rgb(128, 128, 128) bg=rgb(255, 255, 255) border=rgba(118, 118, 118, 0.3) opacity=0.7
+DIS i3 color=rgb(84, 84, 84) bg=rgba(0, 0, 0, 0) border=rgb(84, 84, 84) opacity=1
+DIS i4 color=rgb(84, 84, 84) bg=rgba(0, 0, 0, 0) border=rgb(84, 84, 84) opacity=1
+DIS r1 color=rgb(197, 197, 197) bg=rgba(0, 0, 0, 0) border=rgba(118, 118, 118, 0.3) opacity=1
+DIS b3 color=rgb(204, 0, 0) bg=rgba(239, 239, 239, 0.3) border=rgba(118, 118, 118, 0.3) opacity=1
+DIS b4 color=rgba(16, 16, 16, 0.3) bg=rgba(239, 239, 239, 0.3) border=rgba(118, 118, 118, 0.3) opacity=1

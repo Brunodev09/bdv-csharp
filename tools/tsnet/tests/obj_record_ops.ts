@@ -1,0 +1,23 @@
+// Object.keys/values/entries/fromEntries/assign/in/delete on Record types
+const inv: Record<string, number> = { sword: 1, potion: 5, arrow: 30 };
+console.log(Object.keys(inv).length, Object.values(inv).reduce((a, b) => a + b, 0), 'potion' in inv, 'shield' in inv, inv.shield, inv['arrow']);
+inv.potion -= 2;
+inv.shield = (inv.shield ?? 0) + 1;
+delete inv.sword;
+console.log(JSON.stringify(inv), 'sword' in inv, delete inv.nothing, Object.keys(inv).join());
+const doubled = Object.fromEntries(Object.entries(inv).map(([k, v]) => [k.toUpperCase(), v * 2]));
+console.log(JSON.stringify(doubled));
+const filtered = Object.fromEntries(Object.entries(inv).filter(([, v]) => v > 1));
+console.log(JSON.stringify(filtered), JSON.stringify(Object.fromEntries([['a', 1], ['a', 2], ['b', 3]])));
+const byLen: Record<number, string[]> = {};
+for (const w of ['a', 'bb', 'cc', 'ddd', 'e']) (byLen[w.length] ||= []).push(w);
+console.log(JSON.stringify(byLen), Object.keys(byLen).map(Number).reduce((a, b) => a + b, 0));
+const counts: { [k: string]: number } = {};
+for (const ch of 'hello world') if (ch !== ' ') counts[ch] = (counts[ch] || 0) + 1;
+console.log(Object.entries(counts).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([k, v]) => k + v).join(''));
+console.log(Object.keys([4, 5, 6]).join(), Object.values('ab').join(), Object.entries([7, 8]).join(';'));
+const frozen = Object.freeze({ a: 1 });
+console.log(Object.isFrozen(frozen), Object.keys(frozen).join());
+const nested: Record<string, Record<string, number>> = { x: { a: 1 }, y: { b: 2, c: 3 } };
+for (const [k, sub] of Object.entries(nested)) for (const [k2, v] of Object.entries(sub)) console.log(k, k2, v);
+console.log(Object.entries(nested).flatMap(([k, s]) => Object.keys(s).map(k2 => k + k2)).join());

@@ -1,0 +1,22 @@
+// Map insertion order, delete & re-add moves to end, set existing keeps position
+const m = new Map<string, number>();
+m.set('c', 1).set('a', 2).set('b', 3);
+console.log([...m.keys()].join(), m.size);
+m.set('c', 10);
+console.log([...m.entries()].map(([k, v]) => k + v).join());
+m.delete('c'); m.set('c', 100);
+console.log([...m.keys()].join(), m.get('c'), m.delete('zz'), m.delete('a'), m.size);
+m.clear();
+console.log(m.size, [...m].length, m.get('b'));
+const nums = new Map<number, string>([[10, 'ten'], [2, 'two'], [-1, 'neg'], [1.5, 'frac']]);
+console.log([...nums.keys()].join(), JSON.stringify([...nums]));
+const s = new Set([3, 1, 2, 3, 1]);
+s.add(0); s.delete(3); s.add(3);
+console.log([...s].join(), s.size, s.has(3), s.has(4));
+const fromObj = new Map(Object.entries({ z: 1, y: 2, 5: 3 }));
+console.log([...fromObj.keys()].join());
+const sm = new Map<string, number>();
+for (const w of 'the cat and the hat and the bat'.split(' ')) sm.set(w, (sm.get(w) ?? 0) + 1);
+console.log([...sm].map(([k, v]) => `${k}:${v}`).join(' '));
+const sorted = new Map([...sm].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
+console.log([...sorted.keys()].join());

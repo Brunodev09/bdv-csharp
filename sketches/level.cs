@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // The whole point of Phase 1: the level is a FILE, and this is all the C# it takes to run it.
 // Edit sketches/levels/handwritten.scene.json while this is running — it reloads live.
 //   dotnet run sketches/level.cs

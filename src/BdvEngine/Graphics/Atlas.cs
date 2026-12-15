@@ -114,8 +114,10 @@ public static class Atlas
             }
             placed.Add(new Placed { E = e, X = cursorX, Y = cursorY });
             cursorX += cellW;
-            if (cellH > shelfH) shelfH = cellH;
-            if (cursorX > usedW) usedW = cursorX;
+            if (cellH > shelfH)
+                shelfH = cellH;
+            if (cursorX > usedW)
+                usedW = cursorX;
         }
         int totalH = cursorY + shelfH + Padding;
         int atlasW = CeilPow2(Math.Max(16, usedW));
@@ -123,7 +125,8 @@ public static class Atlas
 
         // ── Composite all source pixels into one big RGBA buffer. ─────
         byte[] atlasPixels = new byte[atlasW * atlasH * 4];   // zeroed = transparent
-        foreach (var p in placed) Blit(atlasPixels, atlasW, p.X, p.Y, p.E.Pixels, p.E.W, p.E.H);
+        foreach (var p in placed)
+            Blit(atlasPixels, atlasW, p.X, p.Y, p.E.Pixels, p.E.W, p.E.H);
 
         // ── Upload as a procedural texture + register with the manager
         //    so any Material can reference it by name.
@@ -144,10 +147,18 @@ public static class Atlas
             float v1 = (float)(p.Y + sheetH) / atlasH;
             regions[e.Src.Id] = new AtlasRegion
             {
-                AtlasX = p.X, AtlasY = p.Y, SheetW = sheetW, SheetH = sheetH,
-                FrameW = frameW, FrameH = frameH,
-                GridCols = e.Src.GridCols, GridRows = e.Src.GridRows,
-                U0 = u0, V0 = v0, U1 = u1, V1 = v1,
+                AtlasX = p.X,
+                AtlasY = p.Y,
+                SheetW = sheetW,
+                SheetH = sheetH,
+                FrameW = frameW,
+                FrameH = frameH,
+                GridCols = e.Src.GridCols,
+                GridRows = e.Src.GridRows,
+                U0 = u0,
+                V0 = v0,
+                U1 = u1,
+                V1 = v1,
                 FrameUSpan = (u1 - u0) / e.Src.GridCols,
                 FrameVSpan = (v1 - v0) / e.Src.GridRows,
             };
@@ -155,8 +166,11 @@ public static class Atlas
 
         return new AtlasResult
         {
-            Texture = texture, TextureName = name,
-            Width = atlasW, Height = atlasH, Regions = regions,
+            Texture = texture,
+            TextureName = name,
+            Width = atlasW,
+            Height = atlasH,
+            Regions = regions,
         };
     }
 
@@ -206,7 +220,8 @@ public static class Atlas
     private static int CeilPow2(int n)
     {
         int p = 1;
-        while (p < n) p *= 2;
+        while (p < n)
+            p *= 2;
         return p;
     }
 }

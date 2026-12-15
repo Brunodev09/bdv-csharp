@@ -56,7 +56,7 @@ return Gate.Report("CULLING+INSTANCING PASS — cost falls, picture holds", "CUL
 
 static (int Calls, string Png) Run(string name, string[] extra)
 {
-    string png = $"/tmp/cullgate_{name}.png";
+    string png = Gate.TempFile($"cullgate_{name}.png");
     var args = new List<string> { "--shot", png, "--frames", "40" };
     args.AddRange(extra);
     string output = Gate.RunSketch("sketches/culling_test.cs", args.ToArray());

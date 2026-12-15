@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // Spatialised audio gate.
 //
 //   dotnet run sketches/audio3d_test.cs -- --frames 90 --shot /tmp/audio3d.png

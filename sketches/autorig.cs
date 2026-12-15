@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // Procedurally rig and animate a STATIC model, to see the skinning path run on real content.
 //
 //   dotnet run sketches/autorig.cs -- --model "/path/to/model.glb" --shot /tmp/rig.png --frames 60

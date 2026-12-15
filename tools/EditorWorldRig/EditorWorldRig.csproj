@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- [wyrdmark-editor] ENGINE TEST RIG for the open-world editor tools (docs/native/editor_world.md): WYRDMARK's REAL world
+       generator (Wyrdmark.Sim, read-only: worldgen, scatter, locations, mapgen) under the engine's TerrainComponent, a
+       WorldStreamer (physics heightfields + vegetation zones), an InstancePool of the EXPORTED WYRDMARK vegetation
+       (port-assets), Physics3D (walls, crates, characters), a nav mesh over a levelled base with agents, a ChunkStore —
+       so every world panel shows real data. Placeholder geometry: walls, crates, characters (shots rig_*).
+         the editor:  tools/bdv-editor tools/EditorWorldRig (then the game args: seed 1234, biome gloam)
+         a plain run: dotnet run -c Release (in tools/EditorWorldRig), shot = /abs/x.png -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>EditorWorldRig</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <LangVersion>latest</LangVersion>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Optimize>true</Optimize>
+    <TieredCompilationQuickJitForLoops>false</TieredCompilationQuickJitForLoops>
+    <Description>Engine test rig for the open-world editor panels on WYRDMARK's real world generator.</Description>
+    <BdvEditorArgs>--seed 1234 --biome gloam</BdvEditorArgs>
+    <NoWarn>$(NoWarn);CS8618;CS0649;CS0169;CS0414</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BdvEngine\BdvEngine.csproj" AdditionalProperties="BdvTargetRid=$(RuntimeIdentifier)" />
+    <!-- the opt-in editor plugin (F1, the editor flag) and, through it, the web plugin: what this project had inside the engine -->
+    <ProjectReference Include="..\..\src\BdvEngine.Editor\BdvEngine.Editor.csproj" AdditionalProperties="BdvTargetRid=$(RuntimeIdentifier)" />
+    <ProjectReference Include="..\..\src\Examples\Wyrdmark.Sim\Wyrdmark.Sim.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="System.Numerics" />
+    <Using Include="System.Text.Json.Nodes" />
+    <Using Include="BdvEngine" />
+    <Using Include="Wyrdmark" />
+  </ItemGroup>
+</Project>

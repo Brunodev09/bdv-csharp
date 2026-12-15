@@ -1,0 +1,18 @@
+<!doctype html><!-- size 800x600 --><html><head><style>
+html { background: #fff } body { margin: 8px; font: 14px Arial; color: #111 }
+.cnt { counter-reset: n } .cnt div { counter-increment: n } .cnt div::before { content: counter(n) ": "; color: #a00 }
+.dz { counter-reset: d } .dz li { counter-increment: d; list-style: none; position: relative; padding-left: 30px } .dz li::before { content: counter(d, decimal-leading-zero); position: absolute; left: 0 }
+.mk li::marker { color: #f4a261; font: 700 18px Arial }
+</style></head><body>
+<ul id="u1"><li id="u1a">disc one</li><li id="u1b">disc <span id="u1s">two</span></li><li><div id="u1c">block child</div></li></ul>
+<ol id="o1"><li>first</li><li>second</li><li value="7">seven</li><li id="o1d">eight</li></ol>
+<ol id="o2" start="3" style="list-style-type: lower-roman"><li id="o2a">iii</li><li>iv</li></ol>
+<ol reversed id="o3"><li>three</li><li>two</li><li id="o3c">one</li></ol>
+<ul style="list-style: square inside" id="u2"><li id="u2a">inside square</li></ul>
+<ul id="u3" style="list-style-type: circle"><li>circle<ul style="list-style:disc"><li id="u3n">nested</li></ul></li></ul>
+<div class="cnt" id="c1"><div id="c1a">a</div><div id="c1b">b</div><div>c</div></div>
+<ol class="dz" id="d1"><li id="d1a">one</li><li>two</li></ol>
+<ol class="mk" id="m1"><li id="m1a">styled marker</li><li>second</li></ol>
+<details open id="det"><summary id="sum">Is it free?</summary><p id="detp">Yes.</p></details>
+<details id="det2"><summary id="sum2">Closed</summary><p>hidden</p></details>
+</body></html>

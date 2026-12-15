@@ -36,7 +36,8 @@ public static class Physics
     {
         var ab = b - a;
         float len2 = ab.LengthSquared();
-        if (len2 < 1e-12f) return a;
+        if (len2 < 1e-12f)
+            return a;
         float t = Math.Clamp(Vector3.Dot(p - a, ab) / len2, 0f, 1f);
         return a + ab * t;
     }
@@ -52,9 +53,12 @@ public static class Physics
 
         // Degenerate cases first: a zero-length segment is a point, and the general solve divides
         // by a determinant that vanishes there.
-        if (aa <= 1e-12f && e <= 1e-12f) return (a1, a2);
-        if (aa <= 1e-12f) return (a1, ClosestPointOnSegment(a1, a2, b2));
-        if (e <= 1e-12f) return (ClosestPointOnSegment(a2, a1, b1), a2);
+        if (aa <= 1e-12f && e <= 1e-12f)
+            return (a1, a2);
+        if (aa <= 1e-12f)
+            return (a1, ClosestPointOnSegment(a1, a2, b2));
+        if (e <= 1e-12f)
+            return (ClosestPointOnSegment(a2, a1, b1), a2);
 
         float c = Vector3.Dot(d1, r);
         float b = Vector3.Dot(d1, d2);
@@ -64,8 +68,16 @@ public static class Physics
         float s = denom > 1e-12f ? Math.Clamp((b * f - c * e) / denom, 0f, 1f) : 0f;
         float t = (b * s + f) / e;
 
-        if (t < 0f) { t = 0f; s = Math.Clamp(-c / aa, 0f, 1f); }
-        else if (t > 1f) { t = 1f; s = Math.Clamp((b - c) / aa, 0f, 1f); }
+        if (t < 0f)
+        {
+            t = 0f;
+            s = Math.Clamp(-c / aa, 0f, 1f);
+        }
+        else if (t > 1f)
+        {
+            t = 1f;
+            s = Math.Clamp((b - c) / aa, 0f, 1f);
+        }
 
         return (a1 + d1 * s, a2 + d2 * t);
     }
@@ -90,16 +102,27 @@ public static class Physics
             float mn = Axis(box.Min, a), mx = Axis(box.Max, a);
             if (MathF.Abs(d) < 1e-8f)
             {
-                if (o < mn || o > mx) return false;   // parallel and outside the slab
+                if (o < mn || o > mx)
+                    return false;   // parallel and outside the slab
                 continue;
             }
             float inv = 1f / d;
             float t1 = (mn - o) * inv, t2 = (mx - o) * inv;
             float s = -1f;
-            if (t1 > t2) { (t1, t2) = (t2, t1); s = 1f; }
-            if (t1 > tmin) { tmin = t1; axis = a; sign = s; }
+            if (t1 > t2)
+            {
+                (t1, t2) = (t2, t1);
+                s = 1f;
+            }
+            if (t1 > tmin)
+            {
+                tmin = t1;
+                axis = a;
+                sign = s;
+            }
             tmax = MathF.Min(tmax, t2);
-            if (tmin > tmax) return false;
+            if (tmin > tmax)
+                return false;
         }
 
         distance = tmin;
@@ -118,14 +141,18 @@ public static class Physics
         var m = origin - center;
         float b = Vector3.Dot(m, dir);
         float c = Vector3.Dot(m, m) - radius * radius;
-        if (c > 0f && b > 0f) return false;            // outside and pointing away
+        if (c > 0f && b > 0f)
+            return false;            // outside and pointing away
 
         float disc = b * b - c;
-        if (disc < 0f) return false;
+        if (disc < 0f)
+            return false;
 
         float t = -b - MathF.Sqrt(disc);
-        if (t < 0f) t = 0f;                            // origin inside the sphere
-        if (t > maxDistance) return false;
+        if (t < 0f)
+            t = 0f;                            // origin inside the sphere
+        if (t > maxDistance)
+            return false;
 
         distance = t;
         var hit = origin + dir * t;
@@ -145,7 +172,8 @@ public static class Physics
         var ba = b - a;
         var oa = origin - a;
         float baba = Vector3.Dot(ba, ba);
-        if (baba < 1e-12f) return RaySphere(origin, dir, maxDistance, a, radius, out distance, out normal);
+        if (baba < 1e-12f)
+            return RaySphere(origin, dir, maxDistance, a, radius, out distance, out normal);
 
         float bard = Vector3.Dot(ba, dir);
         float baoa = Vector3.Dot(ba, oa);
@@ -174,8 +202,18 @@ public static class Physics
         // Caps: take whichever hemisphere the ray reaches first.
         bool h1 = RaySphere(origin, dir, maxDistance, a, radius, out float d1, out var n1);
         bool h2 = RaySphere(origin, dir, maxDistance, b, radius, out float d2, out var n2);
-        if (h1 && (!h2 || d1 <= d2)) { distance = d1; normal = n1; return true; }
-        if (h2) { distance = d2; normal = n2; return true; }
+        if (h1 && (!h2 || d1 <= d2))
+        {
+            distance = d1;
+            normal = n1;
+            return true;
+        }
+        if (h2)
+        {
+            distance = d2;
+            normal = n2;
+            return true;
+        }
         return false;
     }
 
@@ -193,7 +231,8 @@ public static class Physics
         float step = MathF.Max(terrain.Terrain.CellSize * 0.5f, 0.05f);
         float prevT = 0f;
         float prevDelta = origin.Y - terrain.HeightAt(origin.X, origin.Z);
-        if (prevDelta < 0f) return false;   // starting underground: no meaningful surface hit
+        if (prevDelta < 0f)
+            return false;   // starting underground: no meaningful surface hit
 
         for (float t = step; t <= maxDistance; t += step)
         {
@@ -207,7 +246,10 @@ public static class Physics
                 {
                     float mid = (lo + hi) * 0.5f;
                     var pm = origin + dir * mid;
-                    if (pm.Y - terrain.HeightAt(pm.X, pm.Z) > 0f) lo = mid; else hi = mid;
+                    if (pm.Y - terrain.HeightAt(pm.X, pm.Z) > 0f)
+                        lo = mid;
+                    else
+                        hi = mid;
                 }
                 distance = hi;
                 var hp = origin + dir * hi;
@@ -241,7 +283,8 @@ public static class Physics
         // Signed distance answers both questions at once: whether we overlap, and by how much —
         // including when the centre is deep inside, where a closest-point difference degenerates.
         float sd = other.SignedDistance(center);
-        if (sd > radius) return false;
+        if (sd > radius)
+            return false;
 
         pushDirection = other.OutwardNormal(center);
         depth = radius - sd;      // sd < 0 when inside, so a buried sphere gets pushed further

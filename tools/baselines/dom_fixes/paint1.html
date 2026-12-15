@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- size 800x600 -->
+<html><head><style>
+body { margin: 0; font: 13px Arial; color: #222; background: #fff; }
+.b { display: inline-block; width: 70px; height: 40px; margin: 6px; vertical-align: top; }
+.d3 { border: 3px double #c33; } .d6 { border: 6px double #36c; } .d9 { border: 9px double #282; border-radius: 10px; } .d1 { border: 1px double #000; } .d2 { border: 2px double #000; }
+.dm { border-style: double; border-width: 4px 7px 10px 13px; border-color: #c33 #3c3 #33c #cc3; }
+.g4 { border: 4px groove #999; } .r4 { border: 4px ridge #999; } .i4 { border: 4px inset #999; } .o4 { border: 4px outset #999; }
+.g8 { border: 8px groove #c84; } .r8 { border: 8px ridge #48c; } .i3 { border: 3px inset #4a4; } .o3 { border: 3px outset #a44; }
+.g2 { border: 2px groove #000; } .r6r { border: 6px ridge #888; border-radius: 12px; } .i6r { border: 6px inset #c0c; border-radius: 50%; } .o1 { border: 1px outset #333; }
+.dash { display: inline-block; width: 90px; height: 50px; margin: 6px; border: 1px dashed #1a7; border-radius: 6px; vertical-align: top; }
+.dash2 { display: inline-block; width: 120px; height: 34px; margin: 6px; border: 1px dashed #c33; border-radius: 4px; vertical-align: top; }
+.dash3 { display: inline-block; width: 61px; height: 61px; margin: 6px; border: 2px dashed #333; border-radius: 10px; vertical-align: top; }
+.dot { display: inline-block; width: 90px; height: 50px; margin: 6px; border: 1px dotted #333; border-radius: 6px; vertical-align: top; }
+.ins input { display: block; margin: 4px 6px; width: 200px; font: 14px Arial; }
+.fh input { display: block; margin: 4px 6px; width: 160px; height: 30px; font: 13px Arial; border: 1px solid #888; padding: 0 6px; box-sizing: border-box; }
+.fh input.t2 { height: 24px; font: 12px Menlo; } .fh input.t3 { height: 40px; font: 16px Georgia; padding: 4px 8px; }
+.ta textarea { display: block; margin: 4px 6px; width: 220px; height: 70px; font: 13px Arial; border: 1px solid #888; padding: 3px; resize: none; }
+.ta textarea.m { font: 12px/18px Menlo; }
+.row { display: flex; align-items: flex-start; }
+</style></head><body>
+<div><span class="b d1" id="d1"></span><span class="b d2" id="d2"></span><span class="b d3" id="d3"></span><span class="b d6" id="d6"></span><span class="b d9" id="d9"></span><span class="b dm" id="dm"></span></div>
+<div><span class="b g4" id="g4"></span><span class="b r4" id="r4"></span><span class="b i4" id="i4"></span><span class="b o4" id="o4"></span><span class="b g8" id="g8"></span><span class="b r8" id="r8"></span><span class="b i3" id="i3"></span><span class="b o3" id="o3"></span></div>
+<div><span class="b g2" id="g2"></span><span class="b r6r" id="r6r"></span><span class="b i6r" id="i6r"></span><span class="b o1" id="o1"></span></div>
+<div><span class="dash" id="dash"></span><span class="dash2" id="dash2"></span><span class="dash3" id="dash3"></span><span class="dot" id="dot"></span></div>
+<div class="row">
+<div class="ins"><input id="in_l" value="left aligned"><input id="in_c" value="centred value" style="text-align:center"><input id="in_r" value="right aligned" style="text-align:right"><input id="in_p" placeholder="centred placeholder" style="text-align:center"><input id="in_e" value="end" style="text-align:end"></div>
+<div class="fh"><input id="fh1" value="Fixed 30px height"><input id="fh2" class="t2" value="menlo 24px"><input id="fh3" class="t3" value="Georgia 40px"></div>
+<div class="ta"><textarea id="ta1">First line of text
+second line</textarea><textarea id="ta2" class="m">A long line that has to wrap softly at the edge of the textarea because it is longer than the box</textarea></div>
+</div>
+</body></html>

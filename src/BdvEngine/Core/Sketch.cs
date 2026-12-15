@@ -9,6 +9,7 @@ namespace BdvEngine;
 /// .NET 10 single-file programs so a whole prototype is ONE <c>.cs</c> you run directly:
 /// <code>
 /// #:project ../src/BdvEngine/BdvEngine.csproj
+/// #:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 /// using BdvEngine; using System.Numerics;
 /// Sketch.Run(w => {
 ///     w.Camera.Perspective(60); w.Camera.Position = new(4, 4, 7); w.Camera.LookAt(Vector3.Zero);
@@ -19,8 +20,12 @@ namespace BdvEngine;
 /// Command-line flags (parsed automatically; pass after <c>--</c>):
 ///   <c>--shot &lt;path.png&gt;</c> render a few frames, save a PNG, exit (headless preview);
 ///   <c>--frames &lt;n&gt;</c> which frame to capture (default 30);
-///   <c>--size &lt;WxH&gt;</c> window size; <c>--title &lt;text&gt;</c> window title.
-/// So the AI loop is: write scene.cs → <c>dotnet run scene.cs -- --shot out.png</c> → read out.png → iterate.
+///   <c>--size &lt;WxH&gt;</c> window size; <c>--title &lt;text&gt;</c> window title; <c>--nostats</c> no FPS box;
+///   <c>--exit-after &lt;n&gt;</c> run n frames and exit (no PNG); <c>--fixed-dt &lt;s&gt;</c> deterministic clock;
+///   <c>--offscreen</c> / <c>--dpr &lt;r&gt;</c> render at exactly <c>--size</c> (× r), however big.
+/// So the AI loop is: write scene.cs → <c>tools/bdv-shot scene.cs out.png</c> (live host, ~1 s) or
+/// <c>dotnet run scene.cs -- --shot out.png</c> (one-shot) → read out.png → iterate.
+/// Under the live host (<c>tools/Live</c>) the same file runs unchanged; it is recompiled and restarted on save.
 /// </summary>
 public static class Sketch
 {
@@ -35,9 +40,14 @@ public static class Sketch
         Action<World>? hud = null,
         string title = "BdvEngine Sketch",
         int width = 1280,
-        int height = 720)
+        int height = 720,
+        bool? stats = null,
+        [System.Runtime.CompilerServices.CallerFilePath] string sketchFile = "")
     {
-        var args = Environment.GetCommandLineArgs();
+        // [editor-save] where the sketch's saved overrides live (sketches/editor/<name>.overrides.json); none for the
+        // engine's own callers (ThreeApp in the web plugin, LiveHosting)
+        Engine.SketchFile = EngineSourcePaths.IsEngineSource(sketchFile) ? null : sketchFile;
+        var args = BdvEngine.Dev.LiveHosting.CommandLineArgs();   // = Environment.GetCommandLineArgs() outside the live host
         string? shot = ArgVal(args, "--shot");
         int frames = int.TryParse(ArgVal(args, "--frames"), out var fr) ? fr : 30;
         title = ArgVal(args, "--title") ?? title;
@@ -57,7 +67,7 @@ public static class Sketch
         {
             Title = title,
             Size = new Vector2D<int>(width, height),
-            ShowStats = true,
+            ShowStats = stats ?? !args.Contains("--nostats"),   // --nostats: clean screenshots (no FPS box over your UI); a game passes stats: to choose itself
             CapturePath = shot,
             CaptureFrame = frames,
         };
@@ -72,8 +82,18 @@ public static class Sketch
         return null;
     }
 
+    /// <summary>[wyrdmark-editor] The assembly a sketch's own code was compiled into (the editor finds its providers there), or
+    /// null when <paramref name="game"/> is not a sketch.</summary>
+    internal static System.Reflection.Assembly? UserAssemblyOf(Game game) => game switch
+    {
+        SketchGame sketch => sketch.UserAssembly,
+        SceneHostGame scenes => scenes.UserAssembly,   // a BdvGame.Run game: its start scene's assembly
+        _ => null,
+    };
+
     private sealed class SketchGame : Game
     {
+        internal System.Reflection.Assembly? UserAssembly => _setup.Method.DeclaringType?.Assembly;   // [wyrdmark-editor]
         private readonly Action<World> _setup;
         private readonly Action<World, double>? _update;
         private readonly Action<World>? _draw;

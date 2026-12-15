@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hello Web</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+    <style>
+      html, body { margin: 0; height: 100%; background: #0b0810; overflow: hidden; font-family: Lora, Georgia, serif; user-select: none; }
+      #app { position: absolute; inset: 0; }
+      canvas { display: block; }
+      .menu { position: absolute; left: 48px; top: 48px; width: 300px; padding: 18px 22px 22px; color: #eadfc8;
+              background: linear-gradient(#2b2a30ee, #1c1b21ee); border: 1px solid #9a6440; border-radius: 6px;
+              box-shadow: 0 8px 24px rgba(0, 0, 0, .55); }
+      .menu h1 { margin: 0 0 6px; font: 700 30px Cinzel, Georgia, serif; letter-spacing: 1px; color: #f3c46b; }
+      .menu .status { margin: 0 0 14px; font-size: 16px; font-style: italic; }
+      .menu button { display: block; width: 100%; margin: 8px 0 0; padding: 8px 0; font: 600 18px Cinzel, Georgia, serif;
+                     color: #f6ead2; background: #6e1414; border: 1px solid #c8903a; border-radius: 4px; cursor: pointer; }
+      .menu button:hover { background: #8e2020; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- size 640x400 -->
+<!-- mix-blend-mode in a scrolled, composited scroller (engine-scroll 2026-12-09, NSD's reading room): the page is scrolled
+     after a first frame, so the cards' cached instances are copied into the next list in the place they had before the
+     scroll; the isolation groups of the blended stamps must measure them where the scroll put them, or the group's target
+     ends above the viewport and the cards that scrolled into view vanish (a blank band). Multiply stamps over striped cards,
+     one in a positioned overlay over the whole page (z-index 5), one inside each of two cards (overflow: hidden). -->
+<html><head><style>
+body { margin: 0; background: #d9dde3; }
+.view { position: absolute; left: 10px; top: 10px; width: 600px; height: 380px; z-index: 0; }
+.vp { position: absolute; inset: 0; overflow: auto; background: #eef1f4; }
+.vp::-webkit-scrollbar { width: 0; height: 0; }
+.main { position: relative; padding: 20px; }
+.stamps { position: absolute; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+.stamp { position: absolute; mix-blend-mode: multiply; width: 160px; height: 50px; border: 5px solid #2a5bd7; background: #a9bdf0; }
+.table { position: relative; z-index: 2; height: 600px; border: 1px solid #889; margin-bottom: 20px; background: repeating-linear-gradient(#fff 0 30px, #e4e8f0 30px 60px); }
+.docs { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; position: relative; z-index: 1; }
+.doc { position: relative; overflow: hidden; height: 220px; background: repeating-linear-gradient(#f7f1df 0 20px, #e9dcb4 20px 40px); border: 1px solid #c9b98a; }
+.doc .stamp { border-color: #c0392b; background: #eeb4ab; }
+.wide { grid-column: span 2; }
+</style></head><body>
+<div class="view" id="view"><div class="vp" id="vp" data-scrolltop="520"><div class="main" id="main">
+  <div class="stamps" id="stamps"><div class="stamp" id="s0" style="left: 60%; top: 40px"></div></div>
+  <div class="table" id="table"></div>
+  <div class="docs" id="docs">
+    <div class="doc" id="d1"><div class="stamp" id="s1" style="left: 50%; top: 70%"></div></div>
+    <div class="doc" id="d2"></div>
+    <div class="doc wide" id="d3"><div class="stamp" id="s3" style="left: 48%; top: 6%"></div></div>
+  </div>
+  <div style="height: 200px"></div>
+</div></div></div>
+</body></html>

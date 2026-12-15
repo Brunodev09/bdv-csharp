@@ -13,8 +13,8 @@ namespace BdvEngine;
 /// </summary>
 internal sealed class ParticleRenderer : IDisposable
 {
-    private readonly GL _gl = Gfx.Gl;
-    private readonly ParticleShader _shader = new();
+    private readonly GfxContext _gl = Gfx.Ctx;
+    private ParticleShader _shader = new();   // [wyrdmark-post] (rebuilt with the volumetric fog)
 
     private uint _vao, _vbo;
     private float[] _data = new float[1024];
@@ -27,24 +27,27 @@ internal sealed class ParticleRenderer : IDisposable
     {
         get
         {
-            if (_defaultTexture != null) return _defaultTexture;
+            if (_defaultTexture != null)
+                return _defaultTexture;
 
             const int N = 64;
             var px = new byte[N * N * 4];
             for (int y = 0; y < N; y++)
-            for (int x = 0; x < N; x++)
-            {
-                float u = (x + 0.5f) / N * 2f - 1f;
-                float v = (y + 0.5f) / N * 2f - 1f;
-                float r = MathF.Sqrt(u * u + v * v);
-                // smoothstep(1, 0, r) — 1 at the centre, 0 at the rim, with no hard edge.
-                float t = Math.Clamp(1f - r, 0f, 1f);
-                float a = t * t * (3f - 2f * t);
+                for (int x = 0; x < N; x++)
+                {
+                    float u = (x + 0.5f) / N * 2f - 1f;
+                    float v = (y + 0.5f) / N * 2f - 1f;
+                    float r = MathF.Sqrt(u * u + v * v);
+                    // smoothstep(1, 0, r) — 1 at the centre, 0 at the rim, with no hard edge.
+                    float t = Math.Clamp(1f - r, 0f, 1f);
+                    float a = t * t * (3f - 2f * t);
 
-                int o = (y * N + x) * 4;
-                px[o + 0] = 255; px[o + 1] = 255; px[o + 2] = 255;
-                px[o + 3] = (byte)(a * 255f);
-            }
+                    int o = (y * N + x) * 4;
+                    px[o + 0] = 255;
+                    px[o + 1] = 255;
+                    px[o + 2] = 255;
+                    px[o + 3] = (byte)(a * 255f);
+                }
 
             _defaultTexture = Texture.CreateBlank("__particle_dot", N, N);
             _defaultTexture.UploadRgba(N, N, px);
@@ -54,7 +57,8 @@ internal sealed class ParticleRenderer : IDisposable
 
     private unsafe void EnsureBuffers()
     {
-        if (_vao != 0) return;
+        if (_vao != 0)
+            return;
 
         _vao = _gl.GenVertexArray();
         _vbo = _gl.GenBuffer();
@@ -85,7 +89,8 @@ internal sealed class ParticleRenderer : IDisposable
     public unsafe void Draw(List<ParticleSystem3D> systems, Matrix4x4 proj, Matrix4x4 view,
                             Vector3 camPos, Vector3 camRight, Vector3 camUp)
     {
-        if (systems.Count == 0) return;
+        if (systems.Count == 0)
+            return;
         EnsureBuffers();
 
         _gl.Enable(EnableCap.DepthTest);
@@ -93,7 +98,13 @@ internal sealed class ParticleRenderer : IDisposable
         _gl.Disable(EnableCap.CullFace);
         _gl.Enable(EnableCap.Blend);
 
+        if (VolumetricFog.ShaderSupport && !_shader.VolFog)
+        {
+            _shader.Dispose();
+            _shader = new ParticleShader();
+        }   // [wyrdmark-post]
         _shader.Use();
+        VolumetricFog.Apply(_shader);   // [wyrdmark-post] particles fog through the froxel volume
         _shader.SetUniform("u_proj", proj);
         _shader.SetUniform("u_view", view);
         _shader.SetUniform("u_camRight", camRight);
@@ -104,13 +115,15 @@ internal sealed class ParticleRenderer : IDisposable
         foreach (var ps in systems)
         {
             int count = ps.BuildInstances(ref _data, camPos, ref _order);
-            if (count == 0) continue;
+            if (count == 0)
+                continue;
 
             _gl.BlendFunc(BlendingFactor.SrcAlpha,
                           ps.Blend == ParticleBlend.Additive
                               ? BlendingFactor.One                       // light adds
                               : BlendingFactor.OneMinusSrcAlpha);        // paint over
 
+            _shader.SetUniform("u_additive", ps.Blend == ParticleBlend.Additive ? 1 : 0);   // [wyrdmark-post] additive: × T only
             var tex = ResolveTexture(ps);
             tex.Activate(0);
             _shader.SetUniform("u_diffuse", 0);
@@ -137,14 +150,17 @@ internal sealed class ParticleRenderer : IDisposable
 
     private Texture ResolveTexture(ParticleSystem3D ps)
     {
-        if (string.IsNullOrEmpty(ps.Texture)) return DefaultTexture;
+        if (string.IsNullOrEmpty(ps.Texture))
+            return DefaultTexture;
         return TextureManager.Get(ps.Texture) ?? DefaultTexture;
     }
 
     public void Dispose()
     {
-        if (_vbo != 0) _gl.DeleteBuffer(_vbo);
-        if (_vao != 0) _gl.DeleteVertexArray(_vao);
+        if (_vbo != 0)
+            _gl.DeleteBuffer(_vbo);
+        if (_vao != 0)
+            _gl.DeleteVertexArray(_vao);
         _shader.Dispose();
     }
 }
@@ -154,6 +170,8 @@ internal sealed class ParticleRenderer : IDisposable
 internal sealed class ParticleShader : Shader
 {
     public ParticleShader() : base("particle3d") => Load(Vert, Frag);
+    /// <summary>[wyrdmark-post] Compiled with the volumetric fog.</summary>
+    internal readonly bool VolFog = VolumetricFog.ShaderSupport;
 
     private const string Vert = @"#version 410 core
 layout(location = 0) in vec3  i_center;
@@ -166,6 +184,7 @@ uniform vec3 u_camRight, u_camUp;
 
 out vec2 v_uv;
 out vec4 v_color;
+out vec3 v_world;   // [wyrdmark-post]
 
 void main() {
     // Triangle-strip corners from the vertex index: (0,0) (1,0) (0,1) (1,1), recentred to
@@ -177,6 +196,7 @@ void main() {
 
     vec3 world = i_center + u_camRight * (r.x * i_size.x) + u_camUp * (r.y * i_size.y);
     gl_Position = u_proj * u_view * vec4(world, 1.0);
+    v_world = world;
 
     // UVs use the UNROTATED corner, so the texture turns with the quad rather than sliding
     // across a spinning frame.
@@ -187,11 +207,17 @@ void main() {
     private const string Frag = @"#version 410 core
 in vec2 v_uv;
 in vec4 v_color;
+in vec3 v_world;
 uniform sampler2D u_diffuse;
+uniform int u_additive;
 out vec4 fragColor;
+" + VolumetricFog.ApplyGlsl + @"
 void main() {
     vec4 t = texture(u_diffuse, v_uv) * v_color;
     if (t.a <= 0.001) discard;   // additive blending still costs fill for fully faded particles
+    // [wyrdmark-post] the froxel fog: alpha-blended particles take the fog in front of them, additive ones only fade by it
+    vec4 st = bdvVolumetricFogST(v_world);
+    t.rgb = u_additive != 0 ? t.rgb * st.a : t.rgb * st.a + st.rgb;
     fragColor = t;
 }";
 }

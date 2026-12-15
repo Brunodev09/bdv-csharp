@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:#3a3530;font:15px Georgia,serif;color:#e6dcc8}
+.box{position:absolute;width:120px;height:80px}
+#op1{left:20px;top:20px;opacity:.45;background:#2a292e;border:1px solid #9a6440;padding:6px}
+#op1 span{display:block;background:#c88a58;height:30px;margin-top:-10px}
+#op2{left:170px;top:20px;opacity:.5}
+#op2 i{position:absolute;width:60px;height:60px;background:#d23a30}
+#op2 i+i{left:30px;top:20px;background:#3fb8a8}
+#ds{left:320px;top:20px;width:60px;height:60px;filter:drop-shadow(0 0 6px rgba(240,200,140,.8));background:#4a4852;transform:rotate(45deg) scale(1.18)}
+#ds2{left:460px;top:20px;width:80px;height:50px;filter:drop-shadow(4px 6px 3px #000);background:#c88a58;border-radius:10px}
+#bl{left:20px;top:140px;filter:blur(3px);background:linear-gradient(90deg,#e8b830,#d23a30);border:2px solid #fff}
+#cp1{left:170px;top:140px;width:34px;height:38px;background:#3a3840;border:1px solid #8a8290;box-shadow:0 0 0 1px #121115;clip-path:polygon(0 0,100% 0,100% 72%,50% 100%,0 72%)}
+#cp2{left:230px;top:140px;width:80px;height:80px;background:#4a8ad8;clip-path:circle(40%)}
+#cp3{left:330px;top:140px;width:100px;height:60px;background:#5ac84a;clip-path:inset(10px 20px 5px 15px)}
+#mix{left:460px;top:140px;opacity:.6;filter:drop-shadow(2px 2px 0 #000) grayscale(.5)}
+#mix b{display:block;padding:8px;background:#e6b07a;color:#201f24;font-size:18px}
+#z{left:20px;top:250px;width:500px;height:60px;opacity:0}
+</style></head><body>
+<div id="op1" class="box"><span></span>Text over</div>
+<div id="op2" class="box"><i></i><i></i></div>
+<div id="ds" class="box"></div>
+<div id="ds2" class="box"></div>
+<div id="bl" class="box">blurred</div>
+<div id="cp1" class="box"></div>
+<div id="cp2" class="box"></div>
+<div id="cp3" class="box"></div>
+<div id="mix" class="box"><b>Mixed</b></div>
+<div id="z" class="box">invisible</div>
+</body></html>

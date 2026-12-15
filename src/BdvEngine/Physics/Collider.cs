@@ -32,6 +32,80 @@ public abstract class Collider : BaseComponent
     /// that toggle, like a door that opens.</summary>
     public bool Enabled = true;
 
+    private bool _dynamic;
+
+    /// <summary>
+    /// Moves every frame — a character, a projectile, a lift. Dynamic colliders skip the
+    /// broadphase grid and are tested with their live bounds on every query, so they are never a
+    /// frame stale. <see cref="CharacterController"/> sets this on its capsule for you.
+    ///
+    /// <para>Leave it off for level geometry. A static collider that does move (a door, a teleported
+    /// crate) is noticed at the next frame's sync and promoted to dynamic automatically, then
+    /// demoted again once it has rested — so this is a hint for things you KNOW move, not a
+    /// requirement for correctness.</para>
+    /// </summary>
+    public bool Dynamic
+    {
+        get => _dynamic;
+        set
+        {
+            if (_dynamic == value)
+                return;
+            _dynamic = value;
+            PhysicsWorld.OnDynamicChanged(this);
+        }
+    }
+
+    // ── broadphase bookkeeping, owned by PhysicsWorld ────────────────────────
+    // Stored on the collider rather than in side tables so registration, removal and the per-query
+    // dedupe are all O(1) without a dictionary lookup.
+
+    /// <summary>Slot in PhysicsWorld's ordered registry; -1 when not registered.</summary>
+    internal int RegistryIndex = -1;
+    /// <summary>Registration order. Ties between equally-near hits go to the lowest, which is what
+    /// keeps grid results identical to the linear scan's.</summary>
+    internal long Seq;
+    internal BroadphaseSlot Slot;
+    /// <summary>Index in the list <see cref="Slot"/> names, for swap-removal.</summary>
+    internal int SlotIndex = -1;
+    internal Bounds CachedBounds;
+    internal CellRange Cells;
+    /// <summary>Last query that visited this collider — dedupes multi-cell colliders.</summary>
+    internal int Stamp;
+    /// <summary>Promoted to live testing because it was seen moving; demoted after resting.</summary>
+    internal bool Promoted;
+    internal int RestSyncs;
+    /// <summary>Bounds at the last sync, for a promoted collider's "has it come to rest" check —
+    /// separate from <see cref="CachedBounds"/>, which queries refresh as it moves.</summary>
+    internal Bounds SyncBounds;
+    // What the cached bounds were computed from. Comparing these is several times cheaper than
+    // recomputing the bounds, which is what makes the once-a-frame sync affordable at 5k+.
+    internal Matrix4x4 KeyMatrix;
+    internal Vector3 KeyA, KeyB;
+
+    /// <summary>Every input to <see cref="WorldBounds"/> other than the owner's world matrix. The
+    /// default (NaN) never compares equal, so a custom shape is always re-checked — correct, just
+    /// slower to sync.</summary>
+    internal virtual void ShapeKey(out Vector3 a, out Vector3 b)
+    {
+        a = Center;
+        b = new Vector3(float.NaN);
+    }
+
+    internal bool KeyChanged()
+    {
+        if (_owner == null)
+            return true;
+        ShapeKey(out var a, out var b);
+        return a != KeyA || b != KeyB || _owner.WorldMatrix != KeyMatrix;
+    }
+
+    internal void StoreKey()
+    {
+        KeyMatrix = _owner?.WorldMatrix ?? Matrix4x4.Identity;
+        ShapeKey(out KeyA, out KeyB);
+    }
+
     protected Collider(IComponentData data) : base(data) { }
 
     /// <summary>World-space centre, following the owner's transform.</summary>
@@ -46,7 +120,8 @@ public abstract class Collider : BaseComponent
     {
         get
         {
-            if (Owner == null) return Vector3.One;
+            if (Owner == null)
+                return Vector3.One;
             var m = Owner.WorldMatrix;
             return new Vector3(
                 new Vector3(m.M11, m.M12, m.M13).Length(),
@@ -67,7 +142,10 @@ public abstract class Collider : BaseComponent
         }
     }
 
-    public abstract Bounds WorldBounds { get; }
+    public abstract Bounds WorldBounds
+    {
+        get;
+    }
 
     /// <summary>Closest point on this shape's surface (or interior) to <paramref name="p"/>, plus
     /// how deep <paramref name="p"/> sits inside. Every narrowphase test in
@@ -91,7 +169,8 @@ public abstract class Collider : BaseComponent
     public virtual Vector3 OutwardNormal(Vector3 p)
     {
         var d = p - ClosestPoint(p);
-        if (d.LengthSquared() > 1e-10f && SignedDistance(p) > 0f) return Vector3.Normalize(d);
+        if (d.LengthSquared() > 1e-10f && SignedDistance(p) > 0f)
+            return Vector3.Normalize(d);
 
         const float e = 1e-3f;
         var g = new Vector3(
@@ -125,7 +204,9 @@ public abstract class Collider : BaseComponent
     protected sealed class ColliderData : IComponentData
     {
         public string Name { get; set; } = "collider3d";
-        public void SetFromJson(System.Text.Json.JsonElement json) { }
+        public void SetFromJson(System.Text.Json.JsonElement json)
+        {
+        }
     }
 }
 
@@ -149,9 +230,18 @@ public sealed class BoxCollider : Collider
 
     public override Vector3 ClosestPoint(Vector3 p) => WorldBounds.ClosestPoint(p);
 
-    public override float SignedDistance(Vector3 p)
+    public override float SignedDistance(Vector3 p) => BoxSignedDistance(WorldBounds, p);
+
+    internal override void ShapeKey(out Vector3 a, out Vector3 b)
     {
-        var b = WorldBounds;
+        a = Center;
+        b = Size;
+    }
+
+    /// <summary>Signed distance to an AABB. Shared with the broadphase, which answers it from the
+    /// cached bounds instead of recomputing them from the owner's matrix.</summary>
+    internal static float BoxSignedDistance(in Bounds b, Vector3 p)
+    {
         var d = Vector3.Max(b.Min - p, p - b.Max);
         float outside = Vector3.Max(d, Vector3.Zero).Length();
         // Inside the box every component of d is negative; the least-negative one is the distance
@@ -180,6 +270,12 @@ public sealed class SphereCollider : Collider
     public float WorldRadius => Radius * WorldScale;
 
     public override Bounds WorldBounds => Bounds.FromCenterExtents(WorldCenter, new Vector3(WorldRadius));
+
+    internal override void ShapeKey(out Vector3 a, out Vector3 b)
+    {
+        a = Center;
+        b = new Vector3(Radius, 0, 0);
+    }
 
     public override Vector3 ClosestPoint(Vector3 p)
     {
@@ -218,6 +314,12 @@ public sealed class CapsuleCollider : Collider
 
     public float WorldRadius => Radius * WorldScale;
     public float WorldHeight => MathF.Max(Height * WorldScale, WorldRadius * 2f);
+
+    internal override void ShapeKey(out Vector3 a, out Vector3 b)
+    {
+        a = Center;
+        b = new Vector3(Radius, Height, 0);
+    }
 
     /// <summary>Centres of the two hemisphere caps — the endpoints of the capsule's inner segment.
     /// Every capsule test reduces to a segment-distance query against these.</summary>
@@ -273,6 +375,12 @@ public sealed class TerrainCollider : Collider
     public TerrainCollider(HeightmapTerrain terrain) : base(new ColliderData()) => _terrain = terrain;
 
     public HeightmapTerrain Terrain => _terrain;
+
+    internal override void ShapeKey(out Vector3 a, out Vector3 b)
+    {
+        a = Center;
+        b = new Vector3(_terrain.WorldSize, 0, 0);
+    }
 
     /// <summary>Where the heightfield's own origin sits in the world. A terrain sampled in its
     /// local frame has to be offset by this, or a terrain placed anywhere but the world origin

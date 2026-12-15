@@ -13,9 +13,42 @@ public readonly struct PointerEvent
     public readonly float DeltaX;
     public readonly float DeltaY;
     public readonly bool LeftDown;
+    /// <summary>Which button this event is about (Left for moves).</summary>
+    public readonly PointerButton Button;
+    public readonly bool RightDown;
+    public readonly bool Shift, Ctrl, Alt;
 
     public PointerEvent(float x, float y, float dx, float dy, bool leftDown)
     {
-        X = x; Y = y; DeltaX = dx; DeltaY = dy; LeftDown = leftDown;
+        X = x;
+        Y = y;
+        DeltaX = dx;
+        DeltaY = dy;
+        LeftDown = leftDown;
+        Button = PointerButton.Left;
+        RightDown = false;
+        Shift = Ctrl = Alt = false;
     }
+
+    public PointerEvent(float x, float y, float dx, float dy, bool leftDown, bool rightDown,
+                        PointerButton button, bool shift, bool ctrl, bool alt)
+    {
+        X = x;
+        Y = y;
+        DeltaX = dx;
+        DeltaY = dy;
+        LeftDown = leftDown;
+        RightDown = rightDown;
+        Button = button;
+        Shift = shift;
+        Ctrl = ctrl;
+        Alt = alt;
+    }
+
+    public PointerEvent WithButton(PointerButton b) => new(X, Y, DeltaX, DeltaY, LeftDown, RightDown, b, Shift, Ctrl, Alt);
+}
+
+public enum PointerButton : byte
+{
+    Left, Right, Middle
 }

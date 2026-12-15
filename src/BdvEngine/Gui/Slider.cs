@@ -10,10 +10,10 @@ public sealed class Slider : Element
     public float Min;
     public float Max;
     public float Value;
-    public Color TrackColor  = new( 35,  40,  55, 230);
-    public Color FillColor   = new( 95, 140, 255, 255);
+    public Color TrackColor = new(35, 40, 55, 230);
+    public Color FillColor = new(95, 140, 255, 255);
     public Color HandleColor = new(255, 255, 255, 255);
-    public Color BorderColor = new( 80,  90, 120, 255);
+    public Color BorderColor = new(80, 90, 120, 255);
     public Action<float>? OnChangeCallback;
     public Action<float>? OnReleaseCallback;
 
@@ -21,30 +21,51 @@ public sealed class Slider : Element
 
     public Slider(float x, float y, float w, float h, float min, float max, float value)
     {
-        X = x; Y = y; Width = w; Height = h; Min = min; Max = max;
+        X = x;
+        Y = y;
+        Width = w;
+        Height = h;
+        Min = min;
+        Max = max;
         Value = Math.Clamp(value, min, max);
     }
 
-    public Slider OnChange(Action<float> cb) { OnChangeCallback = cb; return this; }
-    public Slider OnRelease(Action<float> cb) { OnReleaseCallback = cb; return this; }
+    public Slider OnChange(Action<float> cb)
+    {
+        OnChangeCallback = cb;
+        return this;
+    }
+    public Slider OnRelease(Action<float> cb)
+    {
+        OnReleaseCallback = cb;
+        return this;
+    }
     public Slider WithColors(Color track, Color fill, Color handle)
-    { TrackColor = track; FillColor = fill; HandleColor = handle; return this; }
+    {
+        TrackColor = track;
+        FillColor = fill;
+        HandleColor = handle;
+        return this;
+    }
 
     public override void OnPointerDown(PointerEvent e)
     {
-        if (!Enabled) return;
+        if (!Enabled)
+            return;
         _dragging = true;
         UpdateValueFromMouseX(e.X);
     }
 
     public override void OnPointerDrag(PointerEvent e)
     {
-        if (_dragging) UpdateValueFromMouseX(e.X);
+        if (_dragging)
+            UpdateValueFromMouseX(e.X);
     }
 
     public override void OnPointerUp(PointerEvent e)
     {
-        if (!_dragging) return;
+        if (!_dragging)
+            return;
         _dragging = false;
         OnReleaseCallback?.Invoke(Value);
     }
@@ -63,7 +84,8 @@ public sealed class Slider : Element
 
     public override void Render(Context ctx)
     {
-        if (!Visible) return;
+        if (!Visible)
+            return;
         var (ax, ay, aw, ah) = AbsoluteRect();
         float ws = ctx.WorldScale;
         var w0 = ctx.ToWorld(ax, ay);

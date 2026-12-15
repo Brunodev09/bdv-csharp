@@ -42,7 +42,7 @@ return Gate.Report("LOD PASS — cost falls, only the distance changes", "LOD FA
 
 static (string Png, int Verts, int Calls, string Levels) Run(string name, params string[] extra)
 {
-    string png = $"/tmp/lodgate_{name}.png";
+    string png = Gate.TempFile($"lodgate_{name}.png");
     var args = new List<string> { "--shot", png, "--frames", "40" };
     args.AddRange(extra);
     string output = Gate.RunSketch("sketches/lod_test.cs", args.ToArray());

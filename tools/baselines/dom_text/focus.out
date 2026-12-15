@@ -1,0 +1,4 @@
+FOCUS a@80,31 a:mousedown:0-0 a:focus:0-0 a:mouseup:0-21 a:click:0-21 a:select:0-21 a:select:0-21 | 0-21 active=a
+FOCUS b@60,71 b:mousedown:0-0 b:focus:0-0 b:mouseup:7-7 b:click:7-7 | 7-7 active=b
+FOCUS c@120,111 c:mousedown:0-0 c:focus:0-0 c:mouseup:2-5 c:click:2-5 c:select:2-5 c:select:2-5 | 2-5 active=c
+FOCUS a@40,31 a:mousedown:0-21 a:focus:0-0 a:mouseup:0-21 a:click:0-21 a:select:0-21 | 0-21 active=a

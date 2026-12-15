@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // 3D post-processing gate.
 //
 //   dotnet run sketches/postfx_test.cs -- --shot /tmp/pfx.png --frames 20
@@ -49,6 +50,20 @@ Sketch.Run(setup: w =>
     fx.Bloom.Threshold = Num("--threshold", 1.0f);
     fx.Bloom.Intensity = Num("--bloom", 0.9f);
     fx.Bloom.Iterations = (int)Num("--iterations", 3);
+
+    // --depthpass: a custom HDR pass that shows the scene depth it receives (PostPass.DepthUniform): near = bright
+    if (Has("--depthpass"))
+    {
+        fx.Tonemap = TonemapMode.None; fx.Bloom.Enabled = false; fx.Exposure = 1f;
+        var dp = new PostPass(new FullscreenShader("pfx_depth", @"
+uniform sampler2D u_input; uniform sampler2D u_depth; in vec2 v_uv; out vec4 fragColor;
+void main() {
+    float ndc = texture(u_depth, v_uv).r * 2.0 - 1.0, n = 0.2, f = 120.0;
+    float d = f * n / (ndc * (n - f) + f);
+    fragColor = vec4(vec3(clamp(1.0 - d / 20.0, 0.0, 1.0)), 1.0);
+}"), PostPassStage.Hdr) { DepthUniform = "u_depth" };
+        fx.AddPass(dp);
+    }
 
     w.Add(Primitives.Plane(60)).Material(Materials.Standard("ground", new Color(40, 42, 50)));
 

@@ -1,0 +1,48 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+html, body { margin: 0; background: #f4f1ea; color: #15171a; font: 14px/1.3 Helvetica, sans-serif; }
+body { padding: 10px; width: 860px; }
+.row { display: flex; gap: 8px; margin-bottom: 8px; }
+.cell { position: relative; width: 96px; height: 70px; background: linear-gradient(90deg, #102030, #e0b040 50%, #ffffff); }
+.cell::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 22px; background: linear-gradient(90deg, #f00, #0f0, #00f); }
+.blob { position: absolute; left: 18px; top: 8px; width: 60px; height: 54px; border-radius: 50%; background: rgba(40, 160, 220, .85); }
+.lab { position: absolute; left: 2px; top: 1px; font-size: 10px; color: #fff; mix-blend-mode: difference; }
+.paper { position: relative; width: 300px; height: 120px; background: repeating-linear-gradient(0deg, #fbf6e6 0 22px, #d9cfb4 22px 23px); padding: 10px; font: 16px Georgia, serif; }
+.stamp { position: absolute; right: 20px; top: 20px; transform: rotate(-12deg); border: 3px solid #b3241c; color: #b3241c; font: bold 22px Helvetica; padding: 4px 10px; mix-blend-mode: multiply; opacity: .85; }
+.dark { position: relative; width: 300px; height: 120px; background: radial-gradient(circle at 30% 40%, #203050, #05070a); color: #9fe; padding: 10px; }
+.glow { position: absolute; left: 120px; top: 30px; width: 120px; height: 60px; background: radial-gradient(#ff8040, transparent 70%); mix-blend-mode: screen; }
+.iso { position: relative; z-index: 1; width: 200px; height: 120px; background: transparent; }
+.iso .m { position: absolute; left: 20px; top: 20px; width: 120px; height: 80px; background: #8040c0; mix-blend-mode: multiply; }
+.under { position: absolute; left: 0; top: 0; width: 200px; height: 120px; background: #e08020; }
+.txt { mix-blend-mode: overlay; font: bold 28px Helvetica; color: #4080ff; position: absolute; left: 10px; top: 40px; }
+</style></head><body>
+<div class="row" id="r1">
+  <div class="cell"><div class="blob" style="mix-blend-mode: normal"></div><span class="lab">normal</span></div>
+  <div class="cell"><div class="blob" style="mix-blend-mode: multiply"></div><span class="lab">multiply</span></div>
+  <div class="cell"><div class="blob" style="mix-blend-mode: screen"></div><span class="lab">screen</span></div>
+  <div class="cell"><div class="blob" style="mix-blend-mode: overlay"></div><span class="lab">overlay</span></div>
+  <div class="cell"><div class="blob" style="mix-blend-mode: darken"></div><span class="lab">darken</span></div>
+  <div class="cell"><div class="blob" style="mix-blend-mode: lighten"></div><span class="lab">lighten</span></div>
+  <div class="cell"><div class="blob" style="mix-blend-mode: color-dodge"></div><span class="lab">color-dodge</span></div>
+  <div class="cell"><div class="blob" style="mix-blend-mode: color-burn"></div><span class="lab">color-burn</span></div>
+</div>
+<div class="row" id="r2">
+  <div class="cell"><div class="blob" style="mix-blend-mode: hard-light"></div><span class="lab">hard-light</span></div>
+  <div class="cell"><div class="blob" style="mix-blend-mode: soft-light"></div><span class="lab">soft-light</span></div>
+  <div class="cell"><div class="blob" style="mix-blend-mode: difference"></div><span class="lab">difference</span></div>
+  <div class="cell"><div class="blob" style="mix-blend-mode: exclusion"></div><span class="lab">exclusion</span></div>
+  <div class="cell"><div class="blob" style="mix-blend-mode: hue"></div><span class="lab">hue</span></div>
+  <div class="cell"><div class="blob" style="mix-blend-mode: saturation"></div><span class="lab">saturation</span></div>
+  <div class="cell"><div class="blob" style="mix-blend-mode: color"></div><span class="lab">color</span></div>
+  <div class="cell"><div class="blob" style="mix-blend-mode: luminosity"></div><span class="lab">luminosity</span></div>
+</div>
+<div class="row" id="r3">
+  <div class="paper">The ledger shows three payments to the same wallet.<div class="stamp">CLASSIFIED</div></div>
+  <div class="dark">phosphor glow over a dark screen<div class="glow"></div></div>
+  <div style="position: relative; width: 200px; height: 120px">
+    <div class="under"></div>
+    <div class="iso"><div class="m"></div><div class="txt">ISO</div></div>
+  </div>
+</div>
+</body></html>

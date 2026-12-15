@@ -1,0 +1,32 @@
+const a = [3, 1, 4, 1, 5, 9, 2, 6];
+console.log(a.length, a[0], a[100], a.indexOf(1), a.lastIndexOf(1), a.includes(9), a.includes(NaN), [NaN].includes(NaN), [NaN].indexOf(NaN));
+const b = a.slice().sort((x, y) => x - y);
+console.log(b.join(','), a.join(), a.slice(2, 5), a.slice(-2));
+console.log(a.map(x => x * 2), a.filter(x => x > 3), a.reduce((s, x) => s + x, 0), a.reduce((s, x) => s + x));
+console.log(a.find(x => x > 4), a.findIndex(x => x > 4), a.find(x => x > 100), a.some(x => x > 8), a.every(x => x > 0));
+const c: number[] = [];
+c.push(1); c.push(2, 3); c.unshift(0);
+console.log(c, c.pop(), c.shift(), c, c.length);
+c.length = 5;
+console.log(c.length);
+const d = [1, 2, 3, 4, 5];
+console.log(d.splice(1, 2), d, d.splice(1, 0, 9, 8), d, d.reverse(), d.concat([7, 7], 6));
+const e = ['b', 'a', 'c', 'B', '10', '9'];
+console.log(e.sort(), [10, 9, 1, 100].sort());
+console.log(Array.from({ length: 4 }, (_, i) => i * i), Array.from([1, 2], x => x + 1), Array.of(7, 8));
+const m = [[1, 2], [3], [4, 5, 6]];
+console.log(m.flat(), m.map(r => r.length), m.flatMap(r => r));
+const words = ['apple', 'bob', 'kiwi'];
+words.forEach((w, i) => console.log(i, w));
+console.log(words.entries().next().value, [...words.keys()], [...words.values()]);
+const filled = new Array<number>(3).fill(7);
+console.log(filled, [1, 2, 3].fill(0, 1), [1, 2, 3, 4].at(-1), [1, 2, 3].lastIndexOf(3));
+const nested = [1, [2, [3, [4]]]];
+console.log(JSON.stringify(nested));
+let total = 0;
+for (const x of a) { if (x === 1) continue; if (x === 9) break; total += x; }
+console.log(total);
+const live = [1, 2, 3];
+for (const x of live) { if (x < 3) live.push(x + 10); }
+console.log(live);
+console.log([3, 2, 1].toSorted((x, y) => x - y), [1, 2, 3].toReversed(), [1, 2, 3].with(1, 9));

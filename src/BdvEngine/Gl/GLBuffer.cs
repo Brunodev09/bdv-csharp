@@ -11,7 +11,7 @@ public sealed class GLAttrInfo
 
 public sealed class GLBuffer : IDisposable
 {
-    private readonly GL _gl = Gfx.Gl;
+    private readonly GfxContext _gl = Gfx.Ctx;
     private readonly uint _vao;
     private readonly uint _bufferId;
     private readonly BufferTargetARB _target;

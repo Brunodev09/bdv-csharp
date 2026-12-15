@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 2026-12-14 (engine refactor, refactor.md §3): the engine's web-compatibility layer, opt-in. Everything a web game or a
+       TypeScript port needs from a browser, with the same namespaces and APIs it had inside BdvEngine:
+         Dom/       HTML/CSS layout, painting, events, forms, SVG, canvas elements     (BdvEngine.Dom.*)
+         Three/     three.js r186 API parity                                           (BdvEngine.Three.*)
+         Web/       web app host, native web views (WebView2 on Windows)               (BdvEngine.Web)
+         WebAudio/  W3C Web Audio graph, AudioWorklet, workers                         (BdvEngine.WebAudio.*)
+         Js/ Wasm/ Npm/ Terminal/   tsnet's JS runtime, WebAssembly, npm shims, the terminal emulator
+       A game references this project to use any of it; the engine finds it at start-up (Core/EnginePlugins.cs) and its
+       module initializer (WebCompatPlugin.cs) plugs it into the engine's hooks. Native games never need it. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- optimised in Debug too, like BdvEngine: every gate, sketch and live-host run builds Debug -->
+    <Optimize>true</Optimize>
+    <RootNamespace>BdvEngine</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- (plain reference: an app's BdvTargetRid global property flows down to BdvEngine as it does for the app's own reference) -->
+    <ProjectReference Include="../BdvEngine/BdvEngine.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- [web-view] Windows web view (Core API only; docs/native/webview.md). Moved here from BdvEngine: its WPF reference is
+         what raised MSB3277 (WindowsBase 4.0 vs 5.0) in every project that built the engine. -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3485.44" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="BdvEngine.Editor" />
+  </ItemGroup>
+
+</Project>

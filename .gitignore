@@ -11,3 +11,50 @@ obj/
 # ColonySim is developed in this tree but is not part of this repo.
 src/Examples/ColonySim/
 src/Examples/ColonySim.AITests/
+
+# LATTICE-12 agent workspaces (src/Examples/Lattice12/tools/ws.mjs)
+src/LatticeWork/
+
+# Heavy local media and generated output (kept on disk, out of git — 2026-11-26 snapshot):
+# example-game assets (exported models/audio/reference dumps ~1.7 GB), screenshot folders, vendored TS compiler deps.
+src/Examples/*/assets/
+shots/
+src/Examples/*/shots/
+tools/tsnet/node_modules/
+# [wyrdmark-ocean] copies of exported WYRDMARK ships (port-assets) for the ocean sketch
+sketches/assets/wyrdmark-ships/
+# [wyrdmark-cloth] copies of exported WYRDMARK capes/sails/banners (port-assets) for the cloth sketch
+sketches/assets/wyrdmark-cloth/
+# Games live in their own repos since 2026-12-14: ~/dev/game-repos/<Game>.git (work tree src/Examples).
+src/Examples/AshenCoach/
+src/Examples/AshenCoach.Sim/
+src/Examples/DarkerBelow/
+src/Examples/Delvehold/
+src/Examples/HelloScenes/
+src/Examples/Lattice12/
+src/Examples/Mothlight/
+src/Examples/Netherreign/
+src/Examples/NovaRoma/
+src/Examples/RyeAndRuin/
+src/Examples/RyeAndRuin.Sim/
+src/Examples/Starter/
+src/Examples/TsGame/
+src/Examples/UnifiedDemo/
+src/Examples/WorldSim/
+src/Examples/Wyrdmark/
+src/Examples/Wyrdmark.Sim/
+src/Examples/Wyrdmark.Server/
+# MALLEUS is in no repo (user, 2026-12-14)
+src/Examples/Malleus/
+src/Examples/Malleus.Sim/
+src/Examples/Malleus.Server/
+# local state and tool output
+.bdv/
+.claude/
+.playwright-mcp/
+canvas_gpu_out/
+.rwlive/
+.live-save/
+_save-desk/
+server-data/
+**/.work/

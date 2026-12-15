@@ -1,0 +1,11 @@
+import { createRequire } from 'module';
+import fs from 'fs';
+const require = createRequire('/Users/brunogiannotti/Desktop/Work/bdv-architect/delvehold/package.json');
+const { chromium } = require('playwright-core');
+const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const page = await browser.newPage();
+const src = fs.readFileSync(process.argv[2], 'utf8').replace('console.log(JSON.stringify(out));', 'return JSON.stringify(out);');
+const res = await page.evaluate(new Function(src));
+fs.writeFileSync(process.argv[3], res);
+console.log('version', await browser.version());
+await browser.close();

@@ -74,9 +74,24 @@ public sealed class SpritesheetEditor : Game
     }
 
     private Config _cfg = new();
+    /// <summary>Base for resolving relative paths — set once in Init to
+    /// AppContext.BaseDirectory/assets. The path text inputs re-anchor against
+    /// this so typing a bare folder name behaves the same as editor.json.</summary>
+    private string _assetsDir = "";
     private string _inputDir = "";
     private string _outputPath = "";
     private string _metadataPath = "";
+
+    /// <summary>The input-dir text field, captured so the Browse picker can
+    /// refresh its displayed text once a folder is chosen.</summary>
+    private BdvEngine.Gui.TextInput? _inputDirField;
+    /// <summary>Folder chosen by the native picker on its background thread,
+    /// waiting to be applied by the next <see cref="Update"/> on the main
+    /// thread (ReloadFiles touches GPU textures — not picker-thread safe).</summary>
+    private volatile string? _pendingInputDir;
+    /// <summary>True while a native picker dialog is open — guards against
+    /// stacking multiple dialogs from repeated Browse clicks.</summary>
+    private volatile bool _pickerOpen;
     private readonly List<Loaded> _files = new();
     private int _cellW = 195;
     private int _cellH = 203;
@@ -103,6 +118,7 @@ public sealed class SpritesheetEditor : Game
 
         // Load config (relative paths anchored at assets/).
         string assetsDir = Path.Combine(AppContext.BaseDirectory, "assets");
+        _assetsDir = assetsDir;
         string cfgPath = Path.Combine(assetsDir, "editor.json");
         if (File.Exists(cfgPath))
         {
@@ -138,11 +154,40 @@ public sealed class SpritesheetEditor : Game
         ReloadFiles();
         BuildGui();
 
+        Camera.Orthographic();
         Camera.X = 0; Camera.Y = 0; Camera.Zoom = 1f;
+    }
+
+    /// <summary>Kick off the OS-native folder picker on a background thread.
+    /// Ignored if a dialog is already open. The chosen path is stashed in
+    /// <see cref="_pendingInputDir"/> for <see cref="Update"/> to apply on the
+    /// main thread.</summary>
+    private void BrowseForInputDir()
+    {
+        if (_pickerOpen) return;
+        _pickerOpen = true;
+        _ = NativeFolderPicker.PickAsync("Select spritesheet input folder")
+            .ContinueWith(t =>
+            {
+                if (t.Status == TaskStatus.RanToCompletion && !string.IsNullOrEmpty(t.Result))
+                    _pendingInputDir = t.Result;
+                _pickerOpen = false;
+            });
     }
 
     public override void Update(double deltaTime)
     {
+        // Apply a folder chosen by the native picker — must happen on the
+        // main thread because ReloadFiles uploads textures to the GL context.
+        var pending = _pendingInputDir;
+        if (pending != null)
+        {
+            _pendingInputDir = null;
+            _inputDir = Resolve(pending);
+            if (_inputDirField != null) _inputDirField.Text = _inputDir;
+            ReloadFiles();
+        }
+
         _gui.Update(Camera, ViewportWidth, ViewportHeight);
         if (_status.Length > 0 && Time.Total > _statusUntil) _status = "";
     }
@@ -154,6 +199,25 @@ public sealed class SpritesheetEditor : Game
     }
 
     // -------------------- file IO --------------------
+
+    /// <summary>Resolve a user-typed path the same way editor.json paths are
+    /// resolved at startup: absolute path → used verbatim; bare/relative →
+    /// anchored under assets/. Also expands a leading ~ and trims surrounding
+    /// whitespace/quotes (drag-and-drop from a file manager often quotes the
+    /// path). Empty input is left unchanged by the caller — Resolve returns
+    /// the assets dir itself for empty so it never silently points at the
+    /// process working directory.</summary>
+    private string Resolve(string raw)
+    {
+        string s = raw.Trim().Trim('"', '\'');
+        if (s.Length == 0) return _assetsDir;
+        if (s.StartsWith("~"))
+        {
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            s = home + s.Substring(1);
+        }
+        return Path.IsPathRooted(s) ? s : Path.Combine(_assetsDir, s);
+    }
 
     private void ReloadFiles()
     {
@@ -550,16 +614,23 @@ public sealed class SpritesheetEditor : Game
 
         // Path text inputs — tweak input/output paths live without editing editor.json.
         Lbl(sidebar, "Input dir", 0.26f, new Color(180, 190, 210, 255), 14);
-        sidebar.Add(new BdvEngine.Gui.TextInput(0, 0, 290, 26, _inputDir)
+        _inputDirField = new BdvEngine.Gui.TextInput(0, 0, 290, 26, _inputDir)
             .WithFont(_font, 0.26f)
-            .WithPlaceholder("/path/to/input/")
-            .OnSubmit(s => { _inputDir = s; ReloadFiles(); }));
+            .WithPlaceholder("/path/to/input/  (or a name relative to assets/)")
+            .OnSubmit(s => { _inputDir = Resolve(s); ReloadFiles(); });
+        sidebar.Add(_inputDirField);
+        // Native folder picker — Finder on macOS, Explorer on Windows,
+        // zenity/kdialog on Linux. Runs off-thread; result applied in Update.
+        sidebar.Add(new BdvEngine.Gui.Button(0, 0, 290, 28, "Browse…")
+            .WithFont(_font, 0.26f)
+            .OnClick(BrowseForInputDir)
+            .AddBehavior(new BdvEngine.Gui.PulseOnHoverBehavior()));
 
         Lbl(sidebar, "Output PNG", 0.26f, new Color(180, 190, 210, 255), 14);
         sidebar.Add(new BdvEngine.Gui.TextInput(0, 0, 290, 26, _outputPath)
             .WithFont(_font, 0.26f)
-            .WithPlaceholder("/path/to/sheet.png")
-            .OnSubmit(s => { _outputPath = s; _metadataPath = Path.ChangeExtension(s, ".json"); }));
+            .WithPlaceholder("/path/to/sheet.png  (or a name relative to assets/)")
+            .OnSubmit(s => { _outputPath = Resolve(s); _metadataPath = Path.ChangeExtension(_outputPath, ".json"); }));
 
         // Reload + Save buttons side-by-side via HorizontalLayout.
         var actions = new BdvEngine.Gui.HorizontalLayout(0, 0, 290, 32)

@@ -1,0 +1,29 @@
+<!doctype html><!-- size 900x760 --><html><head><style>
+html { background: #fff } body { margin: 8px; font: 14px Arial; color: #111 }
+table { margin: 0 0 8px; border-spacing: 3px }
+td, th { border: 1px solid #579; padding: 2px 4px }
+.big { font-size: 26px }
+</style></head><body>
+<!-- vertical-align: baseline (default for cells? no: middle from tbody), top / middle / bottom / baseline -->
+<table id="a"><tbody><tr id="ar"><td id="a1" class="big">Big</td><td id="a2" style="vertical-align:top">top</td><td id="a3" style="vertical-align:middle">mid</td><td id="a4" style="vertical-align:bottom">bot</td><td id="a5" style="vertical-align:baseline">base <span id="a5s">x</span></td><td id="a6" style="vertical-align:baseline" class="big">B2</td></tr></tbody></table>
+<!-- specified row / cell heights; height with padding -->
+<table id="b"><tbody><tr id="br1" style="height:40px"><td id="b1">r40</td><td id="b2">x</td></tr><tr id="br2"><td id="b3" style="height:30px">c30</td><td id="b4" style="height:10px; vertical-align:bottom">c10</td></tr></tbody></table>
+<!-- table height distributed to rows -->
+<table id="c" style="height:150px"><tbody><tr id="cr1"><td id="c1">one</td></tr><tr id="cr2"><td id="c2" class="big">two</td></tr><tr id="cr3"><td id="c3">three<br>lines</td></tr></tbody></table>
+<!-- rowspan taller than its rows -->
+<table id="d"><tbody><tr id="dr1"><td id="d1" rowspan="2" style="height:120px">tall</td><td id="d2">a</td></tr><tr id="dr2"><td id="d3" class="big">b</td></tr><tr id="dr3"><td id="d4">c</td><td id="d5">d</td></tr></tbody></table>
+<!-- inline tables on a line (baseline = first row) -->
+<div id="e">text <table id="e1" style="display:inline-table"><tbody><tr><td id="e11" class="big">I</td></tr><tr><td>2</td></tr></tbody></table> more <table id="e2" style="display:inline-table; vertical-align:middle"><tbody><tr><td id="e21">mid</td></tr></tbody></table> end</div>
+<!-- anonymous table objects: display:table-cell divs, a row with text, a lone cell -->
+<div id="f" style="background:#eef"><div id="f1" style="display:table-cell; border:1px solid red; padding:3px">cell one</div><div id="f2" style="display:table-cell; border:1px solid red; width:100px">cell two</div></div>
+<div id="g" style="display:table; border:2px solid green"><div id="g1" style="display:table-row"><span id="g11">loose text</span><div id="g12" style="display:table-cell">cell</div></div>text directly in the table</div>
+<!-- empty cells, empty-cells: hide, empty row -->
+<table id="h" style="empty-cells:hide"><tbody><tr><td id="h1"></td><td id="h2">x</td></tr><tr id="hr2"></tr><tr><td id="h3">y</td><td id="h4"> </td></tr></tbody></table>
+<!-- captions with margins, top + bottom, wider than the table -->
+<table id="i"><caption id="i1" style="margin:5px 10px; background:#ffd">a caption much wider than the table itself</caption><caption id="i2" style="caption-side:bottom">bottom</caption><tbody><tr><td id="i3">x</td></tr></tbody></table>
+<!-- nested table, percentage width inside a cell -->
+<table id="j" style="width:400px"><tbody><tr><td id="j1">outer<table id="j2" style="width:80%"><tbody><tr><td id="j3">inner</td><td id="j4">inner2</td></tr></tbody></table></td><td id="j5">side</td></tr></tbody></table>
+<!-- a table in a flex row; table with a block child in a cell, div height:100% in a cell -->
+<div id="k" style="display:flex; gap:6px; align-items:flex-start"><table id="k1"><tbody><tr><td id="k11">in flex</td></tr></tbody></table><div id="k2" style="flex:1; background:#eee">grow</div></div>
+<table id="l"><tbody><tr><td id="l1" style="height:60px"><div id="l2" style="height:100%; background:#fdd">full</div></td><td id="l3"><div id="l4" style="margin:10px 0; background:#dfd">margins</div></td></tr></tbody></table>
+</body></html>

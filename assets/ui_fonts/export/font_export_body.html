@@ -1,0 +1,70 @@
+<style>html,body{margin:0;background:transparent}</style>
+</head><body>
+<script>
+// Chrome glyph-atlas export (the port_ui.ts `what=fonts` procedure, standalone): one web-font face laid out as DOM text on a
+// transparent page; export_fonts.mjs screenshots the atlases. ?family=Grenze+Gotisch&weight=400&italic=0&sizes=9,10,…&big=86,100
+(async () => {
+  const q = new URLSearchParams(location.search);
+  const family = "'" + q.get('family') + "'", weight = +(q.get('weight') || 400), italic = q.get('italic') === '1';
+  const SIZES = (q.get('sizes') || '9,10,11,12,13,14,15,16,17,18,20,22,24,26,30,34,40,48,60,72').split(',').map(Number);
+  const BIG = (q.get('big') || '').split(',').filter(Boolean).map(Number);
+  const css = size => `${italic ? 'italic' : 'normal'} ${weight} ${size}px ${family}`;
+  await document.fonts.load(css(40)); await document.fonts.load(css(40), '0123456789'); await document.fonts.ready;
+  if (!document.fonts.check(css(40))) { window.__uiFonts = { error: 'font not loaded: ' + css(40) }; window.__ready = true; return; }
+  const set = new Set();
+  for (let c = 32; c < 127; c++) set.add(String.fromCharCode(c));
+  for (let c = 160; c < 256; c++) set.add(String.fromCharCode(c));
+  for (const ch of '·—→×…”“–−≤≥↔↓↑←◂▸▾◉◎♛☻⚡✕★✓’‘•♥♦♣♠✦✧†‡№°′″€£¥¢∞≈≠±÷√∑∏∫Ω') set.add(ch);
+  const chars = [...set].sort();
+  const ascii = chars.filter(c => c.charCodeAt(0) < 127 || '—–’‘“”…·•×'.includes(c));
+  const host = document.createElement('div');
+  host.style.cssText = 'position:absolute;left:0;top:0;width:1100px;pointer-events:none';
+  document.body.appendChild(host);
+  const span = (text, size) => { const s = document.createElement('span'); s.style.cssText = `position:absolute;left:0;top:0;white-space:pre;line-height:normal;color:#fff;font:${css(size)};-webkit-font-smoothing:antialiased;`; s.textContent = text; host.appendChild(s); return s; };
+  const canvas = () => document.createElement('canvas').getContext('2d');
+  const REF = 100;
+  const cg = canvas(); cg.font = css(REF);
+  const fm = cg.measureText('Hg');
+  const ascent = fm.fontBoundingBoxAscent / REF, descent = fm.fontBoundingBoxDescent / REF;
+  const probeBase = size => { const s = span('H', size); const pr = document.createElement('span'); pr.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline;'; s.appendChild(pr); const r = s.getBoundingClientRect(), p = pr.getBoundingClientRect(); s.remove(); return { base: p.top - r.top, height: r.height }; };
+  const adv = {};
+  for (const ch of chars) { const s = span(ch, REF); adv[ch] = s.getBoundingClientRect().width / REF; s.remove(); }
+  const kern = {};
+  const kc = chars.filter(c => c.charCodeAt(0) < 127 && c !== ' ');
+  for (const a of kc) {
+    const spans = [];
+    for (const b of kc) spans.push([b, span(a + b, REF)]);
+    for (const [b, s] of spans) { const k = s.getBoundingClientRect().width / REF - adv[a] - adv[b]; if (Math.abs(k) > 0.003) kern[a + b] = Math.round(k * 10000) / 10000; s.remove(); }
+  }
+  const atlases = [];
+  let y0 = 0;
+  for (const size of [...SIZES, ...BIG]) {
+    const set2 = size > 72 ? ascii : chars;
+    const pb = probeBase(size);
+    const mc = canvas(); mc.font = css(size);
+    const baseY = Math.ceil(pb.base) + Math.ceil(size * 0.4) + 2;
+    const cellH = baseY + Math.ceil(size * 0.55) + 2;
+    let x = 0, y = 0;
+    const glyphs = [];
+    for (const ch of set2) {
+      if (ch === ' ' || ch === ' ') continue;
+      const m = mc.measureText(ch);
+      const padL = Math.ceil(Math.max(0, m.actualBoundingBoxLeft)) + Math.ceil(size * 0.08) + 2;
+      const w = padL + Math.ceil(Math.max(adv[ch] * size, m.actualBoundingBoxRight)) + Math.ceil(size * 0.08) + 2;
+      if (x + w > 1024) { x = 0; y += cellH; }
+      const s = span(ch, size);
+      s.style.left = `${x + padL}px`; s.style.top = `${y0 + y + baseY - pb.base}px`;
+      glyphs.push([ch, x, y, w, cellH, padL, baseY]);
+      x += w;
+    }
+    const h = y + cellH;
+    atlases.push({ size, y: y0, w: 1024, h, glyphs });
+    y0 += h + 8;
+  }
+  host.style.height = `${y0}px`; document.body.style.minHeight = `${y0}px`;
+  await new Promise(r => setTimeout(r, 150));
+  window.__uiFonts = { face: q.get('id'), css: css(0).replace(' 0px', ''), family, weight, italic, ascent, descent, adv, kern, atlases, height: y0 };
+  window.__ready = true;
+})();
+</script>
+</body></html>

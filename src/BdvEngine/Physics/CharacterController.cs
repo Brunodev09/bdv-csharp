@@ -49,27 +49,46 @@ public sealed class CharacterController : BaseComponent
     public int MaxResolveIterations = 3;
 
     /// <summary>True when standing on a surface no steeper than <see cref="SlopeLimitDegrees"/>.</summary>
-    public bool IsGrounded { get; private set; }
+    public bool IsGrounded
+    {
+        get; private set;
+    }
 
     /// <summary>Upward normal of the ground under the character; <c>UnitY</c> when airborne.</summary>
     public Vector3 GroundNormal { get; private set; } = Vector3.UnitY;
 
     /// <summary>Current vertical speed. Positive is up; reset on landing.</summary>
-    public float VerticalVelocity { get; private set; }
+    public float VerticalVelocity
+    {
+        get; private set;
+    }
 
     /// <summary>True on the frame a collision stopped horizontal movement — useful for footstep
     /// sounds, or to know a path is blocked.</summary>
-    public bool HitWall { get; private set; }
+    public bool HitWall
+    {
+        get; private set;
+    }
+
+    // Reused overlap results: a Move makes several queries, and allocating a list for each is
+    // pure garbage at crowd scale.
+    private readonly List<Collider> _overlaps = new();
 
     public CharacterController(CapsuleCollider capsule) : base(new ControllerData())
-        => _capsule = capsule;
+    {
+        _capsule = capsule;
+        // A character moves every frame, so its capsule is tested live by every query rather than
+        // cached in the broadphase grid — other characters always see where it actually is.
+        capsule.Dynamic = true;
+    }
 
     public CapsuleCollider Capsule => _capsule;
 
     /// <summary>Launch upward. Ignored unless grounded, so holding jump can't fly.</summary>
     public void Jump(float speed)
     {
-        if (!IsGrounded) return;
+        if (!IsGrounded)
+            return;
         VerticalVelocity = speed;
         IsGrounded = false;
     }
@@ -88,9 +107,11 @@ public sealed class CharacterController : BaseComponent
     /// </summary>
     public void Move(Vector3 horizontalVelocity, double dt)
     {
-        if (Owner == null) return;
+        if (Owner == null)
+            return;
         float step = (float)dt;
-        if (step <= 0f) return;
+        if (step <= 0f)
+            return;
 
         HitWall = false;
         var t = Owner.Transform;
@@ -108,10 +129,12 @@ public sealed class CharacterController : BaseComponent
                 // Only the horizontal part of the push is a wall. Letting the vertical part through
                 // here would launch the character up ramps at walking speed.
                 var flat = new Vector3(pushed.X, 0f, pushed.Z);
-                if (flat.LengthSquared() > 1e-8f) HitWall = true;
+                if (flat.LengthSquared() > 1e-8f)
+                    HitWall = true;
 
                 // Step-up: if the blockage is short enough to walk over, lift and retry once.
-                if (HitWall && StepOffset > 0f && TryStepUp(before, wish)) HitWall = false;
+                if (HitWall && StepOffset > 0f && TryStepUp(before, wish))
+                    HitWall = false;
             }
         }
 
@@ -135,7 +158,8 @@ public sealed class CharacterController : BaseComponent
                 {
                     IsGrounded = true;
                     GroundNormal = n;
-                    if (VerticalVelocity < 0f) VerticalVelocity = 0f;
+                    if (VerticalVelocity < 0f)
+                        VerticalVelocity = 0f;
                 }
             }
             else if (vpush.Y < -0.001f && VerticalVelocity > 0f)
@@ -146,7 +170,8 @@ public sealed class CharacterController : BaseComponent
 
         // Ground probe: catch the case where the character is a hair above the floor, so walking
         // down a gentle slope doesn't alternate grounded/airborne every frame.
-        if (!IsGrounded && VerticalVelocity <= 0f) ProbeGround(wasGrounded);
+        if (!IsGrounded && VerticalVelocity <= 0f)
+            ProbeGround(wasGrounded);
     }
 
     /// <summary>Lift by <see cref="StepOffset"/>, retry the move, and settle back down. Returns
@@ -188,22 +213,25 @@ public sealed class CharacterController : BaseComponent
         {
             var (a, b) = _capsule.WorldSegment();
             float r = _capsule.WorldRadius + SkinWidth;
-            var candidates = PhysicsWorld.OverlapCapsule(a, b, r, CollisionMask, _capsule,
-                                                         includeTriggers: false);
-            if (candidates.Count == 0) break;
+            PhysicsWorld.OverlapCapsule(a, b, r, _overlaps, CollisionMask, _capsule,
+                                        includeTriggers: false);
+            if (_overlaps.Count == 0)
+                break;
 
             var push = Vector3.Zero;
-            foreach (var c in candidates)
+            foreach (var c in _overlaps)
             {
                 // Resolve against the point on our own axis nearest the obstacle: that reduces
                 // every capsule-vs-shape case to the sphere case Physics.ResolveSphere handles.
                 var target = c.ClosestPoint((a + b) * 0.5f);
                 var onAxis = Physics.ClosestPointOnSegment(target, a, b);
-                if (!Physics.ResolveSphere(onAxis, r, c, out var dir, out float depth)) continue;
+                if (!Physics.ResolveSphere(onAxis, r, c, out var dir, out float depth))
+                    continue;
                 push += dir * depth;
             }
 
-            if (push.LengthSquared() < 1e-10f) break;
+            if (push.LengthSquared() < 1e-10f)
+                break;
 
             Owner!.Transform.Position += push;
             Owner.RebakeMatrices();
@@ -225,26 +253,31 @@ public sealed class CharacterController : BaseComponent
             return;
 
         float slopeDeg = MathF.Acos(Math.Clamp(hit.Normal.Y, -1f, 1f)) * 180f / MathF.PI;
-        if (slopeDeg > SlopeLimitDegrees) return;
+        if (slopeDeg > SlopeLimitDegrees)
+            return;
 
         IsGrounded = true;
         GroundNormal = hit.Normal;
-        if (VerticalVelocity < 0f) VerticalVelocity = 0f;
+        if (VerticalVelocity < 0f)
+            VerticalVelocity = 0f;
 
         float delta = hit.Point.Y + r + SkinWidth - a.Y;
-        if (delta > -reach) TrySnapDown(delta);
+        if (delta > -reach)
+            TrySnapDown(delta);
     }
 
     /// <summary>Move down by <paramref name="deltaY"/>, but undo it if the landing spot is
     /// horizontally blocked. Returns whether the snap stuck.</summary>
     private bool TrySnapDown(float deltaY)
     {
-        if (deltaY >= 0f) return false;
+        if (deltaY >= 0f)
+            return false;
         var t = Owner!.Transform;
         var saved = t.Position;
         t.Position += new Vector3(0f, deltaY, 0f);
         Owner.RebakeMatrices();
-        if (!HasHorizontalOverlap()) return true;
+        if (!HasHorizontalOverlap())
+            return true;
         t.Position = saved;
         Owner.RebakeMatrices();
         return false;
@@ -256,13 +289,15 @@ public sealed class CharacterController : BaseComponent
     {
         var (a, b) = _capsule.WorldSegment();
         float r = _capsule.WorldRadius + SkinWidth;
-        foreach (var c in PhysicsWorld.OverlapCapsule(a, b, r, CollisionMask, _capsule,
-                                                      includeTriggers: false))
+        PhysicsWorld.OverlapCapsule(a, b, r, _overlaps, CollisionMask, _capsule, includeTriggers: false);
+        foreach (var c in _overlaps)
         {
             var target = c.ClosestPoint((a + b) * 0.5f);
             var onAxis = Physics.ClosestPointOnSegment(target, a, b);
-            if (!Physics.ResolveSphere(onAxis, r, c, out var dir, out _)) continue;
-            if (MathF.Abs(dir.X) > 0.3f || MathF.Abs(dir.Z) > 0.3f) return true;
+            if (!Physics.ResolveSphere(onAxis, r, c, out var dir, out _))
+                continue;
+            if (MathF.Abs(dir.X) > 0.3f || MathF.Abs(dir.Z) > 0.3f)
+                return true;
         }
         return false;
     }
@@ -270,6 +305,8 @@ public sealed class CharacterController : BaseComponent
     private sealed class ControllerData : IComponentData
     {
         public string Name { get; set; } = "characterController";
-        public void SetFromJson(System.Text.Json.JsonElement json) { }
+        public void SetFromJson(System.Text.Json.JsonElement json)
+        {
+        }
     }
 }

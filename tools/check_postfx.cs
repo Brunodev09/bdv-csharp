@@ -19,6 +19,7 @@ var tmNone   = Render("tmnone", "--tonemap", "none");
 var bright   = Render("bright", "--exposure", "2.3");
 var grey     = Render("grey", "--saturation", "0");
 var vign     = Render("vignette", "--vignette", "0.9");
+var depth    = Render("depth", "--depthpass");
 
 double bloomEffect = 100.0 * GateImage.CountDiffering(baseline, nobloom, 6) / baseline.PixelCount;
 double offEffect   = 100.0 * GateImage.CountDiffering(baseline, off, 6) / baseline.PixelCount;
@@ -52,6 +53,11 @@ Gate.Check("saturation 0 is greyscale", grey.ChannelSpread() < 2.0,
 Gate.Check("vignette darkens corners only", cornerDrop > 0.25 && centreDrop < 0.05,
            $"corners -{100 * cornerDrop:F0}%, centre -{100 * centreDrop:F0}%");
 
+// A pass with PostPass.DepthUniform sees the scene depth: the spheres (7 m away) read nearer than the far ground band.
+double nearSphere = Region(depth, .47f, .45f, .53f, .55f), farGround = Region(depth, .4f, .02f, .6f, .06f);
+Gate.Check("post pass receives the scene depth", nearSphere > farGround + 20 && nearSphere > 40,
+           $"sphere {nearSphere:F0} vs far ground {farGround:F0} (brighter = nearer)");
+
 return Gate.Report("POSTFX PASS — HDR, bloom, tonemap and grading each do their own job",
                    "POSTFX FAIL");
 
@@ -60,7 +66,7 @@ static double Region(GateImage im, float x0, float y0, float x1, float y1)
 
 static GateImage Render(string name, params string[] extra)
 {
-    string png = $"/tmp/pfxgate_{name}.png";
+    string png = Gate.TempFile($"pfxgate_{name}.png");
     var args = new List<string> { "--shot", png, "--frames", "20" };
     args.AddRange(extra);
     string output = Gate.RunSketch("sketches/postfx_test.cs", args.ToArray());

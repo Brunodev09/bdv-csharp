@@ -20,11 +20,15 @@ public sealed class PulseOnHoverBehavior : IElementBehavior
     private bool _hovered;
 
     public PulseOnHoverBehavior(float min = 0.94f, float max = 1.08f, float period = 0.9f)
-    { Min = min; Max = max; Period = period; }
+    {
+        Min = min;
+        Max = max;
+        Period = period;
+    }
 
     // Phase 3: react to enter/exit edges instead of polling Hovered each frame.
     public void OnPointerEnter(Element owner, PointerEvent e) => _hovered = true;
-    public void OnPointerExit (Element owner, PointerEvent e) => _hovered = false;
+    public void OnPointerExit(Element owner, PointerEvent e) => _hovered = false;
 
     public void Update(Context ctx, Element owner)
     {

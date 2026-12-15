@@ -1,14 +1,40 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/BdvEngine.Core/BdvEngine.Core.csproj" />
     <Project Path="src/BdvEngine/BdvEngine.csproj" />
+    <Project Path="src/BdvEngine.WebCompat/BdvEngine.WebCompat.csproj" />
+    <Project Path="src/BdvEngine.Editor/BdvEngine.Editor.csproj" />
+    <Project Path="src/BdvEngine.Steam/BdvEngine.Steam.csproj" />
   </Folder>
   <Folder Name="/src/Examples/">
+    <Project Path="src/Examples/AshenCoach.Sim/AshenCoach.Sim.csproj" />
+    <Project Path="src/Examples/AshenCoach/AshenCoach.csproj" />
     <Project Path="src/Examples/CollisionGame/CollisionGame.csproj" />
+    <Project Path="src/Examples/DarkerBelow/DarkerBelow.csproj" />
+    <Project Path="src/Examples/Delvehold/Delvehold.csproj" />
+    <Project Path="src/Examples/HelloScenes/HelloScenes.csproj" />
     <Project Path="src/Examples/HexStrategyGame/HexStrategyGame.csproj" />
+    <Project Path="src/Examples/Lattice12/Lattice12.csproj" />
+    <Project Path="src/Examples/Malleus.Server/Malleus.Server.csproj" />
+    <Project Path="src/Examples/Malleus.Sim/Malleus.Sim.csproj" />
+    <Project Path="src/Examples/Malleus/Malleus.csproj" />
+    <Project Path="src/Examples/Mothlight/Mothlight.csproj" />
     <Project Path="src/Examples/My3DGame/My3DGame.csproj" />
     <Project Path="src/Examples/MyGame/MyGame.csproj" />
+    <Project Path="src/Examples/Netherreign/Netherreign.csproj" />
+    <Project Path="src/Examples/NovaRoma/NovaRoma.csproj" />
+    <Project Path="src/Examples/RyeAndRuin.Sim/RyeAndRuin.Sim.csproj" />
+    <Project Path="src/Examples/RyeAndRuin/RyeAndRuin.csproj" />
     <Project Path="src/Examples/SpritesheetEditor/SpritesheetEditor.csproj" />
+    <Project Path="src/Examples/Starter/Starter.csproj" />
     <Project Path="src/Examples/StressGame/StressGame.csproj" />
     <Project Path="src/Examples/TerrainGame/TerrainGame.csproj" />
+    <Project Path="src/Examples/TsGame/TsGame.csproj" />
+    <Project Path="src/Examples/UnifiedDemo/UnifiedDemo.csproj" />
+    <Project Path="src/Examples/Valheim/Valheim.csproj" />
+    <Project Path="src/Examples/WorldSim/WorldSim.csproj" />
+    <Project Path="src/Examples/Wyrdmark.Server/Wyrdmark.Server.csproj" />
+    <Project Path="src/Examples/Wyrdmark.Sim/Wyrdmark.Sim.csproj" />
+    <Project Path="src/Examples/Wyrdmark/Wyrdmark.csproj" />
   </Folder>
 </Solution>

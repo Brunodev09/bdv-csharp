@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // Frustum culling + instancing gate.
 //
 //   dotnet run sketches/culling_test.cs -- --shot /tmp/cull_on.png  --frames 40

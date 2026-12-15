@@ -40,6 +40,19 @@ public sealed class FogSettings
 
     /// <summary>Colour used when <see cref="UseSkyColor"/> is off, or when the sky is disabled.</summary>
     public Vector3 Color = new(0.62f, 0.72f, 0.86f);
+
+    /// <summary>[materials] How fog grows with distance. <see cref="FogMode.Radial"/> (default, the original): exp² of the
+    /// eye distance. <see cref="FogMode.Exp2"/>: exp² of the view depth (three.js <c>FogExp2</c> exactly).
+    /// <see cref="FogMode.Linear"/>: smoothstep from <see cref="Near"/> to <see cref="Far"/> view depth (three.js <c>Fog</c>).</summary>
+    public FogMode Mode = FogMode.Radial;
+    /// <summary>[materials] <see cref="FogMode.Linear"/>: view depth where fog starts / is complete.</summary>
+    public float Near = 1f, Far = 1000f;
+}
+
+/// <summary>[materials] Fog falloff (see <see cref="FogSettings.Mode"/>).</summary>
+public enum FogMode
+{
+    Radial, Exp2, Linear
 }
 
 /// <summary>
@@ -107,16 +120,31 @@ uniform int   u_fogOn;
 uniform int   u_fogUseSky;
 uniform float u_fogDensity;
 uniform vec3  u_fogColor;
+uniform int   u_fogMode;     // 0 radial exp², 1 view-depth exp² (three FogExp2), 2 view-depth linear (three Fog)
+uniform vec3  u_fogFwd;      // camera forward (view-depth modes)
+uniform vec2  u_fogRange;    // linear: near, far
 
 // Exponential-SQUARED falloff. A linear ramp has a visible edge where it begins, which reads as a
 // wall of haze rather than as distance.
-vec3 applyFog(vec3 color, vec3 fragPos, vec3 viewPos) {
+vec3 bdvClassicFog(vec3 color, vec3 fragPos, vec3 viewPos) {   // [wyrdmark-post] (was the body of applyFog)
     if (u_fogOn == 0) return color;
     vec3 toFrag = fragPos - viewPos;
-    float d = length(toFrag) * u_fogDensity;
-    float f = 1.0 - exp(-d * d);
+    float f;
+    if (u_fogMode == 0) {
+        float d = length(toFrag) * u_fogDensity;
+        f = 1.0 - exp(-d * d);
+    } else {
+        float z = dot(toFrag, u_fogFwd);
+        if (u_fogMode == 1) { float d = z * u_fogDensity; f = 1.0 - exp(-d * d); }
+        else f = smoothstep(u_fogRange.x, u_fogRange.y, z);
+    }
     vec3 target = (u_fogUseSky != 0) ? skyColor(toFrag) : u_fogColor;
     return mix(color, target, clamp(f, 0.0, 1.0));
+}
+" + VolumetricFog.ApplyGlsl + @"
+// [wyrdmark-post] the engine fog: the classic distance fog, then the froxel volume (BDV_VOLFOG; an identity without it)
+vec3 applyFog(vec3 color, vec3 fragPos, vec3 viewPos) {
+    return bdvVolumetricFog(bdvClassicFog(color, fragPos, viewPos), fragPos);
 }
 ";
 
@@ -134,9 +162,13 @@ void main() {
     v_dir = world.xyz / world.w - u_camPos;
 }";
 
+    // [wyrdmark-post] the froxel fog composites with the gradient sky (bdvVolumetricFogSky; an identity without BDV_VOLFOG)
     private const string Frag = @"#version 410 core
 in vec3 v_dir;
 out vec4 fragColor;
-" + SkyGlsl + @"
-void main() { fragColor = vec4(skyColor(v_dir), 1.0); }";
+" + SkyGlsl + VolumetricFog.ApplyGlsl + @"
+void main() { fragColor = vec4(bdvVolumetricFogSky(skyColor(v_dir), v_dir), 1.0); }";
+
+    /// <summary>[wyrdmark-post] Compiled with the volumetric fog (rebuilt once shader support turns on).</summary>
+    internal readonly bool VolFog = VolumetricFog.ShaderSupport;
 }

@@ -48,7 +48,8 @@ public static class ContentPath
         }
 
         fullPath = Path.Combine(AppRoot, relativePath);
-        if (File.Exists(fullPath) || Directory.Exists(fullPath)) return true;
+        if (File.Exists(fullPath) || Directory.Exists(fullPath))
+            return true;
 
         var cwd = Path.Combine(Environment.CurrentDirectory, relativePath);
         if (File.Exists(cwd) || Directory.Exists(cwd))

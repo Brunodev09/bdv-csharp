@@ -1,0 +1,21 @@
+// usage: node probe_scrollbars.mjs page.html [out.png] — probe.mjs with visible scrollbars (headless Chrome hides them by default)
+import { createRequire } from 'module';
+const require = createRequire('/Users/brunogiannotti/dev/bdv-eng3/threejs-ref/');
+const { chromium } = require('playwright-core');
+import fs from 'fs';
+const [,, file, out, wh] = process.argv;
+const [w, h] = (wh || '1600x900').split('x').map(Number);
+const browser = await chromium.launch({ channel: "chrome", headless: true, ignoreDefaultArgs: ["--hide-scrollbars"] });
+const page = await browser.newPage({ viewport: { width: w, height: h } });
+page.on('console', m => console.error('[console]', m.text()));
+page.on('pageerror', e => console.error('[pageerror]', e.message));
+await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+await page.setContent(fs.readFileSync(file, 'utf8'), { waitUntil: 'load' });
+await page.evaluate(() => document.fonts.ready);
+await page.waitForTimeout(300);
+const r = await page.evaluate(() => window.__probe ? window.__probe() : null);
+if (r) console.log(JSON.stringify(r, null, 1));
+const rects = await page.evaluate(() => [...document.querySelectorAll('[id]')].map(e => { const b = e.getBoundingClientRect(); return `RECT ${e.id} ${+b.x.toFixed(3)} ${+b.y.toFixed(3)} ${+b.width.toFixed(3)} ${+b.height.toFixed(3)}`; }));
+for (const l of rects) console.log(l);
+if (out) await page.screenshot({ path: out });
+await browser.close();

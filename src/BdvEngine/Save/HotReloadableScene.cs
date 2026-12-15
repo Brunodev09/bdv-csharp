@@ -22,14 +22,23 @@ public sealed class HotReloadableScene
     /// <summary>The container object holding the file's nodes. Swapped on every reload, so don't
     /// cache it across a <see cref="Tick"/> that sets <see cref="ReloadedThisFrame"/> — re-read
     /// this property instead.</summary>
-    public SimObject Root { get; private set; }
+    public SimObject Root
+    {
+        get; private set;
+    }
 
     /// <summary>True for the one frame right after a reload. Anything holding references INTO the
     /// scene (a selected object, a cached player node) must re-resolve them when this fires — the
     /// old objects are detached and no longer updated.</summary>
-    public bool ReloadedThisFrame { get; private set; }
+    public bool ReloadedThisFrame
+    {
+        get; private set;
+    }
 
-    public string Path { get; }
+    public string Path
+    {
+        get;
+    }
 
     private readonly World _world;
     private FileSystemWatcher? _watcher;
@@ -50,14 +59,20 @@ public sealed class HotReloadableScene
     public void Tick()
     {
         ReloadedThisFrame = false;
-        if (!_dirty) return;
-        if ((DateTime.UtcNow - _lastReload).TotalMilliseconds < 200) return;
+        if (!_dirty)
+            return;
+        if ((DateTime.UtcNow - _lastReload).TotalMilliseconds < 200)
+            return;
         _dirty = false;
         Reload();
     }
 
     /// <summary>Reload now — for when the file didn't change but its dependencies did.</summary>
-    public void ForceReload() { _dirty = false; Reload(); }
+    public void ForceReload()
+    {
+        _dirty = false;
+        Reload();
+    }
 
     /// <summary>Write the live scene back to its file (what the Phase 2 inspector's Save button
     /// calls). Suppresses the watcher for this write so saving doesn't trigger a reload of what we
@@ -92,11 +107,13 @@ public sealed class HotReloadableScene
         {
             var dir = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(Path));
             var file = System.IO.Path.GetFileName(Path);
-            if (string.IsNullOrEmpty(dir) || string.IsNullOrEmpty(file)) return;
+            if (string.IsNullOrEmpty(dir) || string.IsNullOrEmpty(file))
+                return;
             // No directory means the file is missing, which Reload() has already reported. A
             // watcher on a path that doesn't exist can never fire, so throwing here would only
             // add a second line about the same single cause.
-            if (!Directory.Exists(dir)) return;
+            if (!Directory.Exists(dir))
+                return;
             _watcher = new FileSystemWatcher(dir, file)
             {
                 NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.CreationTime | NotifyFilters.Size,

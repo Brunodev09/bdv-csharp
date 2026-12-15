@@ -19,23 +19,51 @@ public class Panel : Element
     public bool ClipChildren = false;
 
     public Panel(float x, float y, float w, float h)
-    { X = x; Y = y; Width = w; Height = h; }
+    {
+        X = x;
+        Y = y;
+        Width = w;
+        Height = h;
+    }
 
-    public Panel WithBackground(Color c) { Background = c; return this; }
-    public Panel WithBorder(Color c, float thickness = 1f) { Border = c; BorderThickness = thickness; return this; }
-    public Panel NotPickable() { Pickable = false; return this; }
+    public Panel WithBackground(Color c)
+    {
+        Background = c;
+        return this;
+    }
+    public Panel WithBorder(Color c, float thickness = 1f)
+    {
+        Border = c;
+        BorderThickness = thickness;
+        return this;
+    }
+    public Panel NotPickable()
+    {
+        Pickable = false;
+        return this;
+    }
     /// <summary>Opt this panel in to glScissor clipping (costs ≥2 draw calls).
     /// Use only when children can overflow the panel (scroll views).</summary>
-    public Panel Clip() { ClipChildren = true; return this; }
-    public Panel NoClip() { ClipChildren = false; return this; }
+    public Panel Clip()
+    {
+        ClipChildren = true;
+        return this;
+    }
+    public Panel NoClip()
+    {
+        ClipChildren = false;
+        return this;
+    }
 
     public override void Render(Context ctx)
     {
-        if (!Visible) return;
+        if (!Visible)
+            return;
         var (rx, ry, rw, rh) = RenderRect();
         var w = ctx.ToWorld(rx, ry);
         float ws = ctx.WorldScale;
-        if (Background.HasValue) SpriteBatcher.DrawSolid(w.X, w.Y, rw * ws, rh * ws, GuiHelpers.Apply(Background.Value, this), SpriteLayer.UIBack);
+        if (Background.HasValue)
+            SpriteBatcher.DrawSolid(w.X, w.Y, rw * ws, rh * ws, GuiHelpers.Apply(Background.Value, this), SpriteLayer.UIBack);
 
         if (ClipChildren)
         {
@@ -51,6 +79,7 @@ public class Panel : Element
             base.Render(ctx);
         }
 
-        if (Border.HasValue) Draw.RectOutline(w.X, w.Y, rw * ws, rh * ws, GuiHelpers.Apply(Border.Value, this));
+        if (Border.HasValue)
+            Draw.RectOutline(w.X, w.Y, rw * ws, rh * ws, GuiHelpers.Apply(Border.Value, this));
     }
 }

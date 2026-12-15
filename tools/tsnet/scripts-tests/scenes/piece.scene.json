@@ -1,0 +1,1 @@
+{ "version": 1, "name": "Piece", "nodes": [ { "name": "Cube", "mesh": { "primitive": "cube" } } ] }

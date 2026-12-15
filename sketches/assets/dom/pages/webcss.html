@@ -1,0 +1,68 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body { margin: 0; background: #1b1820; font: 14px Georgia, serif; color: #e6dcc8; }
+.cell { position: absolute; }
+/* SVG paint through CSS (Darker Below's crosshair / keybind ring) */
+#xh { left: 10px; top: 10px; width: 120px; height: 120px; color: #e6dcc8; }
+#xh svg { width: 100%; height: 100%; display: block; overflow: visible; }
+#xh .dot { fill: currentColor; stroke: rgba(0, 0, 0, .75); stroke-width: .9; }
+#xh .ln { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+#xh .ring-bg { fill: none; stroke: rgba(0, 0, 0, .45); stroke-width: 2.6; }
+#xh .ring { fill: none; stroke: #ecca7f; stroke-width: 1.6; stroke-dasharray: 100; stroke-dashoffset: 100; stroke-linecap: round; }
+#xh .sc { fill: #6a8; transform-box: fill-box; transform-origin: center; transform: scale(1.6); opacity: .6; }
+#kc { left: 150px; top: 10px; width: 80px; height: 80px; }
+#kc svg { width: 100%; height: 100%; display: block; }
+#kc rect { fill: none; stroke: #ecca7f; stroke-width: 2.6; stroke-dasharray: 100; stroke-dashoffset: 100; }
+#kc .dash { stroke: #c84a3a; stroke-dasharray: 6 4; stroke-dashoffset: 0; stroke-width: 2; }
+/* border-image: SVG frame (Netherreign), 9-slice PNG with fill + round / repeat (Nova Roma), gradient (Darker Below) */
+#bi1 { left: 250px; top: 10px; width: 120px; height: 90px; border: 26px solid transparent; border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Crect x='4' y='4' width='72' height='72' rx='6' fill='none' stroke='%23b9a3e0' stroke-width='3'/%3E%3Crect x='12' y='12' width='56' height='56' fill='none' stroke='%236a4a9a' stroke-width='2'/%3E%3Ccircle cx='8' cy='8' r='6' fill='%23d8c8ff'/%3E%3Ccircle cx='72' cy='8' r='6' fill='%23d8c8ff'/%3E%3Ccircle cx='8' cy='72' r='6' fill='%23d8c8ff'/%3E%3Ccircle cx='72' cy='72' r='6' fill='%23d8c8ff'/%3E%3C/svg%3E") 40 / 26px stretch; background: #2a2235; background-clip: padding-box; }
+#bi2 { left: 440px; top: 10px; width: 100px; height: 60px; border-style: solid; border-width: 12px; border-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAYAAABWdVznAAAAUUlEQVR4nGOoCJD7/2xfFBiD2HdW5f2flmIEp2HiMDUMyIpBNLoGdAMZ0E3AZgOyGgaSnQSSQMYackYnkDG6PAPIFGSMrgFdng420D6UaB5xAHoWYBi/K1OiAAAAAElFTkSuQmCC) 4 fill / 12px / 0 stretch; image-rendering: pixelated; }
+#bi3 { left: 590px; top: 10px; width: 100px; height: 60px; border-style: solid; border-width: 8px; border-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAYAAABWdVznAAAAUUlEQVR4nGOoCJD7/2xfFBiD2HdW5f2flmIEp2HiMDUMyIpBNLoGdAMZ0E3AZgOyGgaSnQSSQMYackYnkDG6PAPIFGSMrgFdng420D6UaB5xAHoWYBi/K1OiAAAAAElFTkSuQmCC) 4 / 8px round; image-rendering: pixelated; }
+#bi4 { left: 440px; top: 110px; width: 200px; height: 30px; border-bottom: 2px solid; border-image: linear-gradient(90deg, rgba(201, 164, 92, .9), transparent) 1; }
+#bi5 { left: 590px; top: 160px; width: 90px; height: 50px; border: 10px solid; border-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAYAAABWdVznAAAAUUlEQVR4nGOoCJD7/2xfFBiD2HdW5f2flmIEp2HiMDUMyIpBNLoGdAMZ0E3AZgOyGgaSnQSSQMYackYnkDG6PAPIFGSMrgFdng420D6UaB5xAHoWYBi/K1OiAAAAAElFTkSuQmCC) 33% repeat; image-rendering: pixelated; }
+/* rounded images */
+#im1 { left: 10px; top: 150px; width: 80px; height: 80px; border-radius: 50%; }
+#im2 { left: 100px; top: 150px; width: 120px; height: 80px; border-radius: 16px; object-fit: contain; background: #333; }
+#im3 { left: 230px; top: 150px; width: 70px; height: 90px; border-radius: 12px 30px; object-fit: cover; border: 3px solid #c84a3a; }
+#im4 { left: 310px; top: 150px; width: 90px; height: 90px; border-radius: 20px; overflow: hidden; }
+#im4 img { width: 130px; height: 90px; display: block; }
+/* background-clip: text (Darker Below / Netherreign titles) */
+#t1 { left: 10px; top: 250px; font: 900 44px Georgia, serif; letter-spacing: .05em; background: linear-gradient(180deg, #fff3c4 0%, #ecca7f 45%, #8a5a22 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#t2 { left: 440px; top: 230px; font: 700 30px Georgia, serif; background: linear-gradient(90deg, #ff8a70, #4a0605); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#t2 span { font-style: italic; }
+/* styled scrollbars (the four games' ::-webkit-scrollbar rules) */
+.sc1 { left: 10px; top: 320px; width: 180px; height: 120px; overflow: auto; background: #241f2a; }
+.sc1::-webkit-scrollbar { width: 8px; height: 8px; }
+.sc1::-webkit-scrollbar-track { background: #0a0807; }
+.sc1::-webkit-scrollbar-thumb { background: #7a5a46; border: 1px solid #2a1a12; border-radius: 4px; }
+.sc2 { left: 220px; top: 320px; width: 180px; height: 120px; overflow-y: scroll; background: #241f2a; }
+.sc2 ::-webkit-scrollbar, .sc2::-webkit-scrollbar { width: 7px; }
+.sc2::-webkit-scrollbar-track { background: rgba(0, 0, 0, .35); }
+.sc2::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #5a4528, #3a2c1a); border-radius: 4px; }
+.sc3 { left: 430px; top: 320px; width: 180px; height: 120px; overflow: auto; background: #241f2a; }
+.sc3::-webkit-scrollbar { width: 8px; }
+.sc3::-webkit-scrollbar-thumb { background: #3a2e20; border-radius: 4px; }
+.row { padding: 4px 6px; border-bottom: 1px solid #3a3040; }
+</style></head><body>
+<div id="xh" class="cell"><svg viewBox="-20 -20 40 40">
+<circle class="ring-bg" r="15" pathLength="100"/>
+<circle class="ring" r="15" pathLength="100" transform="rotate(-90)" style="stroke-dashoffset: 35"/>
+<circle class="dot" r="1.6"/>
+<path class="ln" d="M-10 0 L-5 0 M5 0 L10 0 M0 -10 L0 -5 M0 5 L0 10"/>
+<rect class="sc" x="8" y="8" width="5" height="5"/>
+</svg></div>
+<div id="kc" class="cell"><svg viewBox="0 0 40 40"><rect x="2" y="2" width="36" height="36" rx="6" pathLength="100" style="stroke-dashoffset: 30"/><rect class="dash" x="10" y="10" width="20" height="20"/></svg></div>
+<div id="bi1" class="cell">frame</div>
+<div id="bi2" class="cell">pixel</div>
+<div id="bi3" class="cell">round</div>
+<div id="bi4" class="cell">gradient underline</div>
+<div id="bi5" class="cell">repeat</div>
+<img id="im1" class="cell" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAYAAAD+Bd/7AAAAeUlEQVR4nBXKoQECUQxEwSvn2qCDaMzpGAwaE30drMagYzBoTDTlLO+Pnm2Pry/x9jVevod8xulnPPyJm39xeNuTkIQkJCEJSUhCrlCEIhShCEUoQhFqBRFEEEEEEUQQQSs0oQlNaEITmtCEXmEIQxjCEIYwhCHM4T+34H4ZUUN7jwAAAABJRU5ErkJggg==">
+<img id="im2" class="cell" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAYAAAD+Bd/7AAAAeUlEQVR4nBXKoQECUQxEwSvn2qCDaMzpGAwaE30drMagYzBoTDTlLO+Pnm2Pry/x9jVevod8xulnPPyJm39xeNuTkIQkJCEJSUhCrlCEIhShCEUoQhFqBRFEEEEEEUQQQSs0oQlNaEITmtCEXmEIQxjCEIYwhCHM4T+34H4ZUUN7jwAAAABJRU5ErkJggg==">
+<img id="im3" class="cell" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAYAAAD+Bd/7AAAAeUlEQVR4nBXKoQECUQxEwSvn2qCDaMzpGAwaE30drMagYzBoTDTlLO+Pnm2Pry/x9jVevod8xulnPPyJm39xeNuTkIQkJCEJSUhCrlCEIhShCEUoQhFqBRFEEEEEEUQQQSs0oQlNaEITmtCEXmEIQxjCEIYwhCHM4T+34H4ZUUN7jwAAAABJRU5ErkJggg==">
+<div id="im4" class="cell"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAYAAAD+Bd/7AAAAeUlEQVR4nBXKoQECUQxEwSvn2qCDaMzpGAwaE30drMagYzBoTDTlLO+Pnm2Pry/x9jVevod8xulnPPyJm39xeNuTkIQkJCEJSUhCrlCEIhShCEUoQhFqBRFEEEEEEUQQQSs0oQlNaEITmtCEXmEIQxjCEIYwhCHM4T+34H4ZUUN7jwAAAABJRU5ErkJggg=="></div>
+<div id="t1" class="cell">DARKER BELOW</div>
+<div id="t2" class="cell">Netherreign <span>rises</span></div>
+<div id="s1" class="cell sc1"><div style="width: 260px"><div class="row">one</div><div class="row">two</div><div class="row">three</div><div class="row">four</div><div class="row">five</div><div class="row">six</div><div class="row">seven</div></div></div>
+<div id="s2" class="cell sc2"><div class="row">alpha</div><div class="row">beta</div><div class="row">gamma</div><div class="row">delta</div><div class="row">epsilon</div><div class="row">zeta</div><div class="row">eta</div><div class="row">theta</div></div>
+<div id="s3" class="cell sc3"><div class="row">fits</div><div class="row">no scrollbar</div></div>
+</body></html>

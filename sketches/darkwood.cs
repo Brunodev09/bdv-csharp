@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // Darkwood-style prototype: top-down, flat sprites + pseudo-3D (tall, y-sorted trunks/walls that
 // reach up the screen), deferred 2D lighting with wall shadow-casting, and a day/night cycle.
 //   dotnet run sketches/darkwood.cs                                   (WASD to move)

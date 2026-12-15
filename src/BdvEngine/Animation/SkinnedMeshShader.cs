@@ -18,9 +18,16 @@ public abstract class SkinnedMeshShader : MeshShader
     /// are left stale — no vertex references them, because the loader validated joint indices.</summary>
     public void SetJoints(Matrix4x4[] palette, int count)
     {
-        int n = Math.Min(count, Skin.MaxJoints);
-        for (int i = 0; i < n; i++) SetUniform($"u_joints[{i}]", palette[i]);
+        SetUniformArray("u_joints[0]", palette, Math.Min(count, Skin.MaxJoints));   // one call, no garbage
     }
+
+    /// <summary>[materials] Engine skinned programs read the frame's joint buffer: this draw's palette starts at
+    /// <paramref name="jointBase"/> (see <see cref="JointPaletteBuffer"/>). Programs that declare their own <c>u_joints</c>
+    /// array (the three.js layer's) keep <see cref="SetJoints"/>.</summary>
+    public void SetJointBase(int jointBase) => JointBuffer.Bind(this, jointBase);
+    internal readonly JointPaletteBuffer.Binding JointBuffer = new();
+    /// <summary>True when this program reads the joint buffer (else it takes <see cref="SetJoints"/>).</summary>
+    internal bool UsesJointBuffer => JointBuffer.Present(this);
 
     /// <summary>
     /// Linear blend skinning. Weights are normalised in the shader because exporters routinely emit
@@ -31,65 +38,26 @@ public abstract class SkinnedMeshShader : MeshShader
     /// origin — that failure mode looks like the model exploding toward its pivot and is easy to
     /// mistake for a bad bind pose.</para>
     /// </summary>
-    protected const string SkinVert = @"#version 410 core
-#define MAX_JOINTS 64
-layout(location = 0) in vec3 a_pos;
-layout(location = 1) in vec3 a_normal;
-layout(location = 2) in vec2 a_uv;
-layout(location = 3) in vec4 a_joints;
-layout(location = 4) in vec4 a_weights;
-uniform mat4 u_proj, u_view, u_model, u_normalMatrix;
-uniform mat4 u_joints[MAX_JOINTS];
-out vec3 v_normal; out vec2 v_uv; out vec3 v_fragPos;
-
-int jointIndex(float f) { return int(clamp(f, 0.0, float(MAX_JOINTS - 1))); }
-
-void main() {
-    float wsum = dot(a_weights, vec4(1.0));
-    mat4 skin;
-    if (wsum > 1e-5) {
-        vec4 w = a_weights / wsum;
-        skin = w.x * u_joints[jointIndex(a_joints.x)]
-             + w.y * u_joints[jointIndex(a_joints.y)]
-             + w.z * u_joints[jointIndex(a_joints.z)]
-             + w.w * u_joints[jointIndex(a_joints.w)];
-    } else {
-        skin = mat4(1.0);
-    }
-
-    vec4 world = u_model * (skin * vec4(a_pos, 1.0));
-    gl_Position = u_proj * u_view * world;
-    v_fragPos = world.xyz;
-    v_normal = (u_normalMatrix * (skin * vec4(a_normal, 0.0))).xyz;
-    v_uv = a_uv;
-}";
+    protected static readonly string SkinVert = SurfaceGlsl.SkinnedVert;
 }
 
 /// <summary>Blinn-Phong skinned shader — the skinned twin of <see cref="LitMeshShader"/>.</summary>
 public sealed class SkinnedLitMeshShader : SkinnedMeshShader
 {
-    public SkinnedLitMeshShader() : base("mesh_skinned_lit") => Load(SkinVert, LitMeshShader.Frag);
+    public SkinnedLitMeshShader() : this(SurfaceFrame.Legacy) { }
+    internal SkinnedLitMeshShader(int frameKey) : base("mesh_skinned_lit") { SurfacePrograms.Tag(this, frameKey); Load(SkinVert, LitMeshShader.FragFor(frameKey)); }
 
     public override void SetFrame(in FrameParams f)
     {
         SetUniform("u_proj", f.Proj);
         SetUniform("u_view", f.View);
-        SetLights(f);
-        SetShadow(f);
-        SetSkyFog(f);
+        SetSurfaceFrame(f);
     }
 
     public override void SetObject(in Matrix4x4 model, in Matrix4x4 normalMatrix, Material material)
     {
-        SetUniform("u_model", model);
-        SetUniform("u_normalMatrix", normalMatrix);
-        SetUniform("u_color", material.Color.ToVector4());
-        SetUniform("u_alphaCutoff", material.EffectiveCutoff);
-        if (material.DiffuseTexture != null)
-        {
-            material.DiffuseTexture.Activate(0);
-            SetUniform("u_diffuse", 0);
-        }
+        SurfaceGlsl.BindObject(this, model, normalMatrix);   // [perf] cached locations
+        SurfaceGlsl.BindMaterial(this, material);
     }
 }
 
@@ -97,29 +65,19 @@ public sealed class SkinnedLitMeshShader : SkinnedMeshShader
 /// imported glTF characters land on (the loader marks glTF materials <c>Pbr</c>).</summary>
 public sealed class SkinnedPbrMeshShader : SkinnedMeshShader
 {
-    public SkinnedPbrMeshShader() : base("mesh_skinned_pbr") => Load(SkinVert, PbrMeshShader.Frag);
+    public SkinnedPbrMeshShader() : this(SurfaceFrame.Legacy) { }
+    internal SkinnedPbrMeshShader(int frameKey) : base("mesh_skinned_pbr") { SurfacePrograms.Tag(this, frameKey); Load(SkinVert, PbrMeshShader.FragFor(frameKey)); }
 
     public override void SetFrame(in FrameParams f)
     {
         SetUniform("u_proj", f.Proj);
         SetUniform("u_view", f.View);
-        SetLights(f);
-        SetShadow(f);
-        SetSkyFog(f);
+        SetSurfaceFrame(f);
     }
 
     public override void SetObject(in Matrix4x4 model, in Matrix4x4 normalMatrix, Material material)
     {
-        SetUniform("u_model", model);
-        SetUniform("u_normalMatrix", normalMatrix);
-        SetUniform("u_color", material.Color.ToVector4());
-        SetUniform("u_alphaCutoff", material.EffectiveCutoff);
-        SetUniform("u_metallic", material.Metallic);
-        SetUniform("u_roughness", material.Roughness);
-        if (material.DiffuseTexture != null)
-        {
-            material.DiffuseTexture.Activate(0);
-            SetUniform("u_diffuse", 0);
-        }
+        SurfaceGlsl.BindObject(this, model, normalMatrix);   // [perf] cached locations
+        SurfaceGlsl.BindMaterial(this, material);
     }
 }

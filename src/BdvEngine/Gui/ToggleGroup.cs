@@ -9,12 +9,16 @@ public sealed class ToggleGroup
 {
     private readonly List<Toggle> _members = new();
     public bool AllowSwitchOff = false;
-    public Toggle? Selected { get; private set; }
+    public Toggle? Selected
+    {
+        get; private set;
+    }
 
     public void Register(Toggle t)
     {
         _members.Add(t);
-        if (t.Value && Selected == null) Selected = t;
+        if (t.Value && Selected == null)
+            Selected = t;
     }
 
     public void SetSelected(Toggle t)
@@ -26,8 +30,10 @@ public sealed class ToggleGroup
 
     public void Clear()
     {
-        if (!AllowSwitchOff) return;
+        if (!AllowSwitchOff)
+            return;
         Selected = null;
-        for (int i = 0; i < _members.Count; i++) _members[i].SetValueInternal(false);
+        for (int i = 0; i < _members.Count; i++)
+            _members[i].SetValueInternal(false);
     }
 }

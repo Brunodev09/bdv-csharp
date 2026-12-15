@@ -10,8 +10,10 @@ public sealed class RotationBehaviorData : IBehaviorData
 
     public void SetFromJson(JsonElement json)
     {
-        if (json.TryGetProperty("name", out var n)) Name = n.GetString() ?? "";
-        else throw new InvalidOperationException("Name must be defined.");
+        if (json.TryGetProperty("name", out var n))
+            Name = n.GetString() ?? "";
+        else
+            throw new InvalidOperationException("Name must be defined.");
         if (json.TryGetProperty("rotation", out var r))
         {
             float x = r.TryGetProperty("x", out var xe) ? xe.GetSingle() : 0;

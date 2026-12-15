@@ -1,6 +1,9 @@
 namespace BdvEngine;
 
-public enum TextAlign { Left, Center, Right }
+public enum TextAlign
+{
+    Left, Center, Right
+}
 
 /// <summary>
 /// Per-glyph quad emitter for baked fonts. Each glyph becomes a SpriteBatcher quad,
@@ -41,14 +44,17 @@ public static class TextRenderer
         TextAnim anim, TextAlign align = TextAlign.Left,
         SpriteLayer layer = SpriteLayer.UI, float sortY = 0f)
     {
-        if (string.IsNullOrEmpty(text)) return;
+        if (string.IsNullOrEmpty(text))
+            return;
 
         // Alignment: shift origin by measured width.
         if (align != TextAlign.Left)
         {
             float w = font.Measure(text) * scale;
-            if (align == TextAlign.Center) x -= w * 0.5f;
-            else x -= w;
+            if (align == TextAlign.Center)
+                x -= w * 0.5f;
+            else
+                x -= w;
         }
 
         float t = anim.Time != 0f ? anim.Time : Time.TotalF;
@@ -74,7 +80,8 @@ public static class TextRenderer
                 out float lx0, out float ly0, out float lx1, out float ly1,
                 out float u0, out float v0, out float u1, out float v1))
                 continue;
-            if (lx1 <= lx0 || ly1 <= ly0) continue;
+            if (lx1 <= lx0 || ly1 <= ly0)
+                continue;
 
             float gw = (lx1 - lx0) * scale;
             float gh = (ly1 - ly0) * scale;
@@ -115,7 +122,8 @@ public static class TextRenderer
             {
                 float speed = anim.RainbowSpeed != 0f ? anim.RainbowSpeed : 3f;
                 float hue = (glyphTime * speed * 0.159154943f) % 1f; // /(2π)
-                if (hue < 0) hue += 1f;
+                if (hue < 0)
+                    hue += 1f;
                 var rainbow = HsvToRgb(hue, 1f, 1f);
                 tint = new Color(
                     (byte)(color.R * rainbow.R / 255),
@@ -145,7 +153,8 @@ public static class TextRenderer
                     yield return current;
                     current = word;
                 }
-                else current = test;
+                else
+                    current = test;
             }
             yield return current;
         }
@@ -177,7 +186,8 @@ public static class TextRenderer
         Camera camera, int viewportW, int viewportH,
         List<RichLinkSpan>? links)
     {
-        if (string.IsNullOrEmpty(text)) return;
+        if (string.IsNullOrEmpty(text))
+            return;
         links?.Clear();
         float invZoom = 1f / camera.Zoom;
         var world = camera.ScreenToWorld(screenX, screenY, viewportW, viewportH);
@@ -198,7 +208,13 @@ public static class TextRenderer
         public readonly string Id;
         public readonly float X, Y, W, H;
         public RichLinkSpan(string id, float x, float y, float w, float h)
-        { Id = id; X = x; Y = y; W = w; H = h; }
+        {
+            Id = id;
+            X = x;
+            Y = y;
+            W = w;
+            H = h;
+        }
         public bool Contains(float sx, float sy) => sx >= X && sx <= X + W && sy >= Y && sy <= Y + H;
     }
 
@@ -216,7 +232,13 @@ public static class TextRenderer
         public string? CurrentLinkId;
         public float SpanStartCursor;         // cursor (font-units) where current span began on this line
         public ScreenLinkTracker(float ox, float oy, float scale, Font font, List<RichLinkSpan> outList)
-        { OriginX = ox; OriginY = oy; Scale = scale; Font = font; Out = outList; }
+        {
+            OriginX = ox;
+            OriginY = oy;
+            Scale = scale;
+            Font = font;
+            Out = outList;
+        }
 
         public void OpenLink(string id, float cursorFontUnits)
         {
@@ -225,13 +247,15 @@ public static class TextRenderer
         }
         public void CloseLink(float lineYFontUnits, float cursorFontUnits)
         {
-            if (CurrentLinkId == null) return;
+            if (CurrentLinkId == null)
+                return;
             EmitRect(lineYFontUnits, cursorFontUnits);
             CurrentLinkId = null;
         }
         public void OnNewline(float lineYFontUnits, float cursorFontUnits)
         {
-            if (CurrentLinkId == null) return;
+            if (CurrentLinkId == null)
+                return;
             EmitRect(lineYFontUnits, cursorFontUnits);
             // Span continues on next line — restart at the line's
             // leading edge (cursor reset to 0 happens in the renderer
@@ -242,8 +266,8 @@ public static class TextRenderer
         {
             float x0 = OriginX + SpanStartCursor * Scale;
             float y0 = OriginY + lineYFontUnits * Scale;
-            float w  = (cursorFontUnits - SpanStartCursor) * Scale;
-            float h  = Font.LineAdvance * Scale;
+            float w = (cursorFontUnits - SpanStartCursor) * Scale;
+            float h = Font.LineAdvance * Scale;
             // OriginY in DrawScreenRich is the baseline; shift up so
             // the rect sits over the visible glyphs, not below.
             y0 -= Font.Ascent * Scale;
@@ -294,31 +318,39 @@ public static class TextRenderer
                         if (TryParseHex(tag.AsSpan(7), out var col))
                         {
                             stack.Push(new Color(col.R, col.G, col.B, baseColor.A));
-                            i = end + 1; continue;
+                            i = end + 1;
+                            continue;
                         }
                     }
                     else if (tag == "/color")
                     {
-                        if (stack.Count > 1) stack.Pop();
-                        i = end + 1; continue;
+                        if (stack.Count > 1)
+                            stack.Pop();
+                        i = end + 1;
+                        continue;
                     }
                     else if (tag.StartsWith("link="))
                     {
                         string id = tag.Substring(5);
                         links?.OpenLink(id, cursor);
-                        i = end + 1; continue;
+                        i = end + 1;
+                        continue;
                     }
                     else if (tag == "/link")
                     {
                         links?.CloseLink(baselineFontY, cursor);
-                        i = end + 1; continue;
+                        i = end + 1;
+                        continue;
                     }
                 }
             }
             if (!font.TryGetQuad(c, ref cursor, 0f,
                 out float lx0, out float ly0, out float lx1, out float ly1,
                 out float u0, out float v0, out float u1, out float v1))
-            { i++; continue; }
+            {
+                i++;
+                continue;
+            }
             if (lx1 > lx0 && ly1 > ly0)
             {
                 float gw = (lx1 - lx0) * scale, gh = (ly1 - ly0) * scale;
@@ -334,11 +366,16 @@ public static class TextRenderer
     private static bool TryParseHex(ReadOnlySpan<char> hex, out (byte R, byte G, byte B) c)
     {
         c = default;
-        if (hex.Length < 6) return false;
-        if (!byte.TryParse(hex[..2], System.Globalization.NumberStyles.HexNumber, null, out var r)) return false;
-        if (!byte.TryParse(hex.Slice(2, 2), System.Globalization.NumberStyles.HexNumber, null, out var g)) return false;
-        if (!byte.TryParse(hex.Slice(4, 2), System.Globalization.NumberStyles.HexNumber, null, out var b)) return false;
-        c = (r, g, b); return true;
+        if (hex.Length < 6)
+            return false;
+        if (!byte.TryParse(hex[..2], System.Globalization.NumberStyles.HexNumber, null, out var r))
+            return false;
+        if (!byte.TryParse(hex.Slice(2, 2), System.Globalization.NumberStyles.HexNumber, null, out var g))
+            return false;
+        if (!byte.TryParse(hex.Slice(4, 2), System.Globalization.NumberStyles.HexNumber, null, out var b))
+            return false;
+        c = (r, g, b);
+        return true;
     }
 
     private static float Hash01(int x)
@@ -363,12 +400,36 @@ public static class TextRenderer
         float t = v * (1f - (1f - f) * s);
         switch (i % 6)
         {
-            case 0: r = v; g = t; b = p; break;
-            case 1: r = q; g = v; b = p; break;
-            case 2: r = p; g = v; b = t; break;
-            case 3: r = p; g = q; b = v; break;
-            case 4: r = t; g = p; b = v; break;
-            default: r = v; g = p; b = q; break;
+            case 0:
+                r = v;
+                g = t;
+                b = p;
+                break;
+            case 1:
+                r = q;
+                g = v;
+                b = p;
+                break;
+            case 2:
+                r = p;
+                g = v;
+                b = t;
+                break;
+            case 3:
+                r = p;
+                g = q;
+                b = v;
+                break;
+            case 4:
+                r = t;
+                g = p;
+                b = v;
+                break;
+            default:
+                r = v;
+                g = p;
+                b = q;
+                break;
         }
         return ((byte)(r * 255), (byte)(g * 255), (byte)(b * 255));
     }

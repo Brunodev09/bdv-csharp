@@ -1,0 +1,20 @@
+// callback invocation order and arguments for array/map/set/string/JSON APIs
+const log: string[] = [];
+[3, 1, 2].sort((a, b) => { log.push(`s${a}${b}`); return a - b; });
+console.log(log.join(' ')); log.length = 0;
+new Map([['a', 1], ['b', 2]]).forEach((v, k) => log.push(`${k}${v}`));
+new Set(['x', 'y']).forEach((v, k) => log.push(`${v}${k}`));
+console.log(log.join(' ')); log.length = 0;
+'a-b-c'.replace(/-/g, (m, off: number) => { log.push(`r${off}`); return m; });
+'abc'.split('').map((c, i, arr) => log.push(`${c}${i}${arr.length}`));
+console.log(log.join(' ')); log.length = 0;
+JSON.parse('{"a":[1,{"b":2}],"c":3}', (k, v) => { log.push(k || '^'); return v; });
+JSON.stringify({ a: [1, { b: 2 }], c: 3 }, (k, v) => { log.push(k || '^'); return v; });
+console.log(log.join(' ')); log.length = 0;
+Array.from({ length: 3 }, (_, i) => log.push('from' + i));
+[1, 2, 3].reduceRight((acc, x, i) => { log.push(`rr${x}@${i}`); return acc; }, 0);
+[[1, 2], [3]].flatMap((a, i) => { log.push(`fm${i}`); return a; });
+console.log(log.join(' ')); log.length = 0;
+const p = [5, 1, 4].findLast((x, i) => { log.push(`fl${i}`); return x > 3; });
+const q = [5, 1, 4].findIndex((x, i) => { log.push(`fi${i}`); return x === 1; });
+console.log(p, q, log.join(' '));

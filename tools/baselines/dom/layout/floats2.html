@@ -1,0 +1,15 @@
+<!doctype html><!-- size 800x600 --><html><head><style>
+html { background: #fff } body { margin: 8px; font: 14px Arial; color: #111 }
+.box { width: 300px; border: 1px solid #ccc; margin-bottom: 10px }
+.fl { float: left; width: 40px; height: 30px; background: #fa0 }
+.fr { float: right; width: 50px; height: 20px; background: #0af }
+</style></head><body>
+<div class="box" id="c1"><div id="c1a" style="margin-bottom:20px">A</div><div class="fl" id="c1f"></div><div id="c1b" style="margin-top:30px">B text that wraps around the float maybe</div></div>
+<div class="box" id="c2"><div id="c2w" style="margin-top:25px"><div class="fl" id="c2f"></div>text next to float</div></div>
+<div class="box" id="c3"><div class="fl" id="c3f"></div><div id="c3b" style="overflow:hidden; margin-left:20px; background:#eee">bfc root</div></div>
+<div class="box" id="c4"><div class="fl" id="c4f"></div><div id="c4b" style="overflow:hidden; width:280px; background:#eee">fixed bfc</div><div id="c4c">after</div></div>
+<div class="box" id="c5"><p id="c5p" style="margin:0">Some text <img id="c5i" style="float:left;width:28px;height:28px;margin:2px 10px 0 0;background:#c0c"> continues here and the float pulls the line start over to the right side of it, several lines of text to wrap.</p><p id="c5q" style="margin:4px 0">next para</p></div>
+<div class="box" id="c6"><span class="fr" id="c6f"></span><span id="c6s">right float in a line with text that is long enough to wrap around</span></div>
+<div class="box" id="c7"><div class="fl" id="c7f"></div><div id="c7b" style="clear:left;margin-top:10px">cleared</div></div>
+<div class="box" id="c8"><div class="fl" id="c8a"></div><div class="fl" id="c8b" style="width:200px"></div><div class="fl" id="c8c" style="width:100px"></div><div class="fr" id="c8d"></div>x</div>
+</body></html>

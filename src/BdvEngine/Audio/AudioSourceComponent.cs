@@ -53,7 +53,30 @@ public sealed class AudioSourceComponent : BaseComponent
     public AudioFalloff Falloff = AudioFalloff.Inverse;
     public AudioChannel Channel = AudioChannel.Sfx;
 
+    /// <summary>Higher keeps its voice when the mixer runs out (see <see cref="AudioManager.MaxVoices"/>).</summary>
+    public int Priority;
+
+    /// <summary>Random ± pitch fraction applied each time it starts (0.05 = ±5%).</summary>
+    [Range(0f, 0.5f)] public float PitchVariation;
+
+    /// <summary>How much of it goes to the global reverb (<see cref="AudioManager.ReverbMix"/>).</summary>
+    [Range(0f, 1f)] public float ReverbSend = 1f;
+
+    /// <summary>Play through the native spatial mixer (<see cref="AudioManager.PlaySpatial"/>: HRTF, air absorption,
+    /// occlusion, reverb zones) instead of OpenAL's panner. Volume, pitch, loop, distances, falloff and channel carry
+    /// over; priority, pitch variation and the OpenAL reverb send don't apply (the zones give the reverb).
+    /// <see cref="NativeSettings"/> gives the extra settings (cone, air, occlusion, spread…); its distances are
+    /// overwritten by this component's.</summary>
+    public bool NativeSpatial;
+
+    /// <summary>Settings for <see cref="NativeSpatial"/> beyond the distance ones (a property: not an inspector field).</summary>
+    public BdvEngine.SpatialSettings NativeSettings { get; set; } = BdvEngine.SpatialSettings.Default;
+
     private AudioHandle? _handle;
+    private SpatialSound _native;
+
+    /// <summary>The native voice while <see cref="NativeSpatial"/> plays (invalid otherwise).</summary>
+    public SpatialSound NativeVoice => _native;
     private Vector3 _lastPosition;
     private bool _hasLastPosition;
 
@@ -61,7 +84,7 @@ public sealed class AudioSourceComponent : BaseComponent
     /// change) that don't warrant a field here.</summary>
     public AudioHandle? Handle => _handle;
 
-    public bool IsPlaying => _handle?.IsPlaying() ?? false;
+    public bool IsPlaying => _handle?.IsPlaying() ?? _native.IsPlaying;
 
     /// <summary>World position the sound is emitted from — the owner's, or the origin if detached.</summary>
     public Vector3 WorldPosition => _owner?.WorldMatrix.Translation ?? Vector3.Zero;
@@ -76,8 +99,9 @@ public sealed class AudioSourceComponent : BaseComponent
         Falloff = Falloff,
     };
 
-    /// <summary>Gain this source would have at the listener right now, 0..1. Cheap, and worth
-    /// checking before starting a sound in a crowded scene — hardware voices are finite.</summary>
+    /// <summary>Gain this source would have at the listener right now, 0..1. The mixer already
+    /// skips inaudible one-shots and virtualises inaudible loops (see
+    /// <see cref="AudioManager.MinAudibleGain"/>); this is for game logic that wants to know.</summary>
     public float AudibleGain
         => SpatialSettings.GainAt(Vector3.Distance(WorldPosition, AudioManager.Listener.Position));
 
@@ -85,14 +109,16 @@ public sealed class AudioSourceComponent : BaseComponent
 
     public override void Load()
     {
-        if (PlayOnLoad) Play();
+        if (PlayOnLoad)
+            Play();
     }
 
     /// <summary>Start (or restart) the clip.</summary>
     public void Play()
     {
         Stop();
-        if (string.IsNullOrEmpty(Clip)) return;
+        if (string.IsNullOrEmpty(Clip))
+            return;
 
         if (!Spatialised)
         {
@@ -101,7 +127,29 @@ public sealed class AudioSourceComponent : BaseComponent
             flat.Loop = Loop;
             flat.Rate = Pitch;
             flat.Channel = Channel;
+            flat.Priority = Priority;
+            flat.PitchVariation = PitchVariation;
+            flat.ReverbSend = ReverbSend;
             _handle = AudioManager.Play(Clip, flat);
+            return;
+        }
+
+        if (NativeSpatial)
+        {
+            var st = NativeSettings;
+            st.ReferenceDistance = ReferenceDistance;
+            st.MaxDistance = MaxDistance;
+            st.Rolloff = Rolloff;
+            st.Distance = Falloff switch
+            {
+                AudioFalloff.None => SpatialDistanceModel.None,
+                AudioFalloff.Linear => SpatialDistanceModel.Linear,
+                _ => SpatialDistanceModel.Inverse,
+            };
+            var fwd = _owner != null ? Vector3.TransformNormal(-Vector3.UnitZ, _owner.WorldMatrix) : -Vector3.UnitZ;
+            _native = AudioManager.PlaySpatial(Clip, WorldPosition, st, Volume, Pitch, Loop, Channel, fwd);
+            _lastPosition = WorldPosition;
+            _hasLastPosition = true;
             return;
         }
 
@@ -111,6 +159,11 @@ public sealed class AudioSourceComponent : BaseComponent
         opts.Rate = Pitch;
         opts.Channel = Channel;
         opts.Spatial = SpatialSettings;
+        opts.Priority = Priority;
+        opts.PitchVariation = PitchVariation;
+        opts.ReverbSend = ReverbSend;
+        // A looping source out of earshot comes back as a virtual voice (no OpenAL source held)
+        // and is given a real one by the mixer when the listener gets close.
         _handle = AudioManager.PlayAt(Clip, WorldPosition, opts);
 
         _lastPosition = WorldPosition;
@@ -121,6 +174,8 @@ public sealed class AudioSourceComponent : BaseComponent
     {
         _handle?.Stop();
         _handle = null;
+        _native.Stop();
+        _native = default;
         _hasLastPosition = false;
     }
 
@@ -128,8 +183,30 @@ public sealed class AudioSourceComponent : BaseComponent
 
     public override void Update(double deltaTime)
     {
-        if (_handle == null || !Spatialised) return;
-        if (_handle.Stopped) { _handle = null; return; }
+        if (_native.IsValid)
+        {
+            if (!_native.IsPlaying)
+            {
+                _native = default;
+                return;
+            }
+            var np = WorldPosition;
+            if (_hasLastPosition && deltaTime > 1e-6)
+                _native.SetVelocity((np - _lastPosition) / (float)deltaTime);
+            _native.SetPosition(np);
+            if (_owner != null)
+                _native.SetForward(Vector3.TransformNormal(-Vector3.UnitZ, _owner.WorldMatrix));
+            _lastPosition = np;
+            _hasLastPosition = true;
+            return;
+        }
+        if (_handle == null || !Spatialised)
+            return;
+        if (_handle.Stopped)
+        {
+            _handle = null;
+            return;
+        }
 
         var p = WorldPosition;
 
@@ -147,7 +224,9 @@ public sealed class AudioSourceComponent : BaseComponent
     private sealed class AudioSourceData : IComponentData
     {
         public string Name { get; set; } = "audio";
-        public void SetFromJson(JsonElement json) { }
+        public void SetFromJson(JsonElement json)
+        {
+        }
     }
 }
 

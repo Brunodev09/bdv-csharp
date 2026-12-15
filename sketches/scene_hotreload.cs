@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // Phase 1, second gate: editing the .scene.json on disk reloads the level live, and a BROKEN
 // save keeps the last-good scene instead of blanking it.
 //

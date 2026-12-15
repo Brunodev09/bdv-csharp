@@ -1,4 +1,5 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
+#:project ../src/BdvEngine.Editor/BdvEngine.Editor.csproj
 // Phase 3 acceptance gate: compose once, instance many, and editing the ONE prefab file changes
 // every instance.
 //

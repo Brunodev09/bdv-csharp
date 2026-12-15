@@ -21,14 +21,20 @@ public sealed class PrefabRegistry
 
     public IEnumerable<Prefab> ByCategory(string cat)
     {
-        foreach (var p in _byId.Values) if (p.Category == cat) yield return p;
+        foreach (var p in _byId.Values)
+        if (p.Category == cat)
+            yield return p;
     }
 
     public IEnumerable<Prefab> WithTag(string tag)
     {
         foreach (var p in _byId.Values)
             foreach (var t in p.Tags)
-                if (t == tag) { yield return p; break; }
+                if (t == tag)
+                {
+                    yield return p;
+                    break;
+                }
     }
 
     /// <summary>Load every prefab in <paramref name="folder"/>. The
@@ -37,11 +43,13 @@ public sealed class PrefabRegistry
     public static PrefabRegistry LoadAll(string folder, PrefabPalette palette)
     {
         var r = new PrefabRegistry();
-        if (!Directory.Exists(folder)) return r;
+        if (!Directory.Exists(folder))
+            return r;
         foreach (var path in Directory.GetFiles(folder, "*.json"))
         {
             var name = Path.GetFileNameWithoutExtension(path);
-            if (name == "palette") continue;
+            if (name == "palette")
+                continue;
             try
             {
                 var p = PrefabLoader.Load(path, palette);

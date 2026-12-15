@@ -15,12 +15,19 @@ public readonly struct SpawnReport
 {
     public readonly int Placed;
     public readonly int Skipped;
-    public SpawnReport(int placed, int skipped) { Placed = placed; Skipped = skipped; }
+    public SpawnReport(int placed, int skipped)
+    {
+        Placed = placed;
+        Skipped = skipped;
+    }
 }
 
 /// <summary>Rotation applied to the grid at spawn time (in 90°
 /// increments). Simpler than authoring four PNGs per prefab.</summary>
-public enum PrefabRotation { R0, R90, R180, R270 }
+public enum PrefabRotation
+{
+    R0, R90, R180, R270
+}
 
 /// <summary>
 /// Places a <see cref="Prefab"/> in world coordinates via a
@@ -51,19 +58,22 @@ public static class PrefabSpawner
         foreach (var pass in Order)
         {
             for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++)
-            {
-                var cell = p.Grid[x, y];
-                if (cell.Kind != pass) continue;
+                for (int x = 0; x < w; x++)
+                {
+                    var cell = p.Grid[x, y];
+                    if (cell.Kind != pass)
+                        continue;
 
-                // Rotate the (x,y) around the anchor before offsetting
-                // into world space.
-                var (rx, ry) = Rotate(x - ax, y - ay, rotation);
-                int wCol = col + rx;
-                int wRow = row + ry;
-                if (placer(wCol, wRow, cell)) placed++;
-                else                          skipped++;
-            }
+                    // Rotate the (x,y) around the anchor before offsetting
+                    // into world space.
+                    var (rx, ry) = Rotate(x - ax, y - ay, rotation);
+                    int wCol = col + rx;
+                    int wRow = row + ry;
+                    if (placer(wCol, wRow, cell))
+                        placed++;
+                    else
+                        skipped++;
+                }
         }
         return new SpawnReport(placed, skipped);
     }
@@ -72,10 +82,10 @@ public static class PrefabSpawner
     {
         return rot switch
         {
-            PrefabRotation.R90  => (-dy,  dx),
+            PrefabRotation.R90 => (-dy, dx),
             PrefabRotation.R180 => (-dx, -dy),
-            PrefabRotation.R270 => ( dy, -dx),
-            _                    => ( dx,  dy),
+            PrefabRotation.R270 => (dy, -dx),
+            _ => (dx, dy),
         };
     }
 }

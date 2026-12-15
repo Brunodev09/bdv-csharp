@@ -1,0 +1,143 @@
+{
+ "what": "TS Netherreign ?quick=1&seed=7 in headless Chrome, uncapped, 1600x900 dpr 1, 5 s steady state then 600 frames; values = median over runs of per-run per-frame medians (ms)",
+ "url": "http://localhost:5200/?quick=1&seed=7",
+ "runs": 3,
+ "frames": 600,
+ "warmMs": 5000,
+ "chrome": "154.0.8037.98",
+ "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+ "when": "2026-10-06T07:00:36.073Z",
+ "loadavg": [
+  [
+   3.79,
+   3.36,
+   3.32
+  ],
+  [
+   4.59,
+   3.56,
+   3.4
+  ],
+  [
+   4.97,
+   3.7,
+   3.45
+  ]
+ ],
+ "frameIntervalMs": {
+  "median": 6.8,
+  "runs": [
+   6.5,
+   6.8,
+   6.8
+  ]
+ },
+ "frameIntervalP95Ms": {
+  "median": 7.8,
+  "runs": [
+   7.7,
+   7.8,
+   9.1
+  ]
+ },
+ "jsMsPerFrame_gameFrame": {
+  "median": 6.4,
+  "runs": [
+   6.1,
+   6.4,
+   6.4
+  ]
+ },
+ "jsMsPerFrame_gameFrame_mean": {
+  "median": 6.5,
+  "runs": [
+   6.38,
+   6.5,
+   6.9
+  ]
+ },
+ "threeRenderMs": {
+  "median": 5.55,
+  "runs": [
+   5.18,
+   5.55,
+   5.9
+  ]
+ },
+ "partsMeanMs": {
+  "sim": 0.21,
+  "views": 0.55,
+  "terrain": 0,
+  "vfx": 0.03,
+  "hud": 0.13,
+  "render": 5.59,
+  "cam": 0
+ },
+ "cdpScriptMsPerFrame": {
+  "median": 6.56,
+  "runs": [
+   6.44,
+   6.56,
+   6.96
+  ]
+ },
+ "cdpTaskMsPerFrame": {
+  "median": 6.96,
+  "runs": [
+   6.85,
+   6.96,
+   7.38
+  ]
+ },
+ "styleLayoutMsPerFrame": {
+  "median": 0.08,
+  "runs": [
+   0.08,
+   0.08,
+   0.08
+  ]
+ },
+ "cpuAllProcessesMsPerFrame": {
+  "median": 21.7,
+  "runs": [
+   20.19,
+   21.7,
+   21.97
+  ]
+ },
+ "drawCalls": {
+  "median": 1463,
+  "runs": [
+   1464,
+   1462,
+   1463
+  ]
+ },
+ "timeToPlayingMs": {
+  "median": 3205,
+  "runs": [
+   3340,
+   2935,
+   3205
+  ]
+ },
+ "timeToLoadingStartMs": {
+  "median": 495,
+  "runs": [
+   538,
+   495,
+   462
+  ]
+ },
+ "allocKBPerFrame": {
+  "median": 345,
+  "runs": [
+   345,
+   328,
+   355
+  ]
+ },
+ "consoleErrors": [
+  "[warning] THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed."
+ ]
+}

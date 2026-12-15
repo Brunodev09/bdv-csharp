@@ -13,8 +13,14 @@ public sealed class SidebarSection : Panel
 {
     public const float TITLE_HEIGHT = 28f;
 
-    public string Title { get; }
-    public VerticalLayout Body { get; }
+    public string Title
+    {
+        get;
+    }
+    public VerticalLayout Body
+    {
+        get;
+    }
 
     public SidebarSection(string title, float width, float bodyHeight = 220f)
         : base(0, 0, width, TITLE_HEIGHT + bodyHeight)

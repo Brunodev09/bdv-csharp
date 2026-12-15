@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 2026-12-14 (engine refactor, refactor.md §3): the docked scene editor (F1, the editor command-line flag, tools/bdv-editor), opt-in, with the
+       same namespace (BdvEngine.Editor) and API it had inside BdvEngine: scene tree, viewport + gizmos, inspector, console,
+       source/code panels, assets, data tables, Sound Hall, project manager, the /editor/* HTTP API (docs/EDITOR.md).
+       A game references this project to have the editor; the engine finds it at start-up (Core/EnginePlugins.cs) and its
+       module initializer (EditorPlugin.cs) plugs it into the engine's hooks. It builds on BdvEngine.WebCompat for its
+       web-page panels (three.js scene, Elements). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- optimised in Debug too, like BdvEngine: every gate, sketch and live-host run builds Debug -->
+    <Optimize>true</Optimize>
+    <RootNamespace>BdvEngine</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- (plain references: an app's BdvTargetRid global property flows down as it does for the app's own references) -->
+    <ProjectReference Include="../BdvEngine/BdvEngine.csproj" />
+    <ProjectReference Include="../BdvEngine.WebCompat/BdvEngine.WebCompat.csproj" />
+  </ItemGroup>
+
+</Project>

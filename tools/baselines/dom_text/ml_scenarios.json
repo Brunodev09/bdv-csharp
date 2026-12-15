@@ -1,0 +1,6 @@
+[
+  { "name": "ml-drag-hidden", "steps": [["moveEl", ".ml-hidden", -6, 8], ["down"], ["moveToEl", ".ml-hidden", 290, 8, 8], ["up"]] },
+  { "name": "ml-dblclick-hidden", "steps": [["clickEl", ".ml-hidden", 70, 8, 1], ["clickEl", ".ml-hidden", 70, 8, 2]] },
+  { "name": "ml-drag-rules", "steps": [["moveEl", ".up-rules li", 2, 8], ["down"], ["moveToEl", ".up-rules li:nth-child(3)", 300, 6, 6], ["up"]] },
+  { "name": "ml-desktop-none", "steps": [["move", 40, 470], ["down"], ["moveTo", 90, 520, 4], ["up"]] }
+]

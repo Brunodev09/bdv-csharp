@@ -1,0 +1,12 @@
+<!doctype html><!-- size 800x600 --><html><head><style>
+html { background: #fff } body { margin: 8px; font: 14px Arial; color: #111 }
+.sc { height: 120px; overflow: auto; border: 3px solid #999; padding: 10px; width: 260px; display: inline-block; vertical-align: top; margin-right: 6px }
+.st { position: sticky; top: 0; background: #fd8 }
+.it { height: 30px; border-bottom: 1px solid #ddd }
+</style></head><body>
+<div class="sc" id="a" data-scrolltop="50"><div class="it">1</div><div class="st" id="a1">sticky top 0</div><div class="it">2</div><div class="it">3</div><div class="it">4</div><div class="it">5</div><div class="it">6</div></div>
+<div class="sc" id="b" data-scrolltop="400"><div id="b0"><div class="it">1</div><div class="st" id="b1">sticky in short parent</div><div class="it">2</div></div><div class="it">3</div><div class="it">4</div><div class="it">5</div><div class="it">6</div><div class="it">7</div><div class="it">8</div></div>
+<div class="sc" id="c" data-scrolltop="0"><div class="it">1</div><div class="it">2</div><div class="it">3</div><div class="it">4</div><div class="it">5</div><div class="st" id="c1" style="top:auto;bottom:5px">sticky bottom 5</div><div class="it">6</div></div>
+<div class="sc" id="d" data-scrolltop="60"><table id="dt" style="border-collapse:collapse;width:100%"><thead><tr><th id="d1" style="position:sticky;top:-10px;background:#adf">H</th><th id="d2" style="position:sticky;top:-10px;background:#adf">H2</th></tr></thead><tbody><tr><td>1</td><td>a</td></tr><tr><td>2</td><td>b</td></tr><tr><td>3</td><td>c</td></tr><tr><td>4</td><td>d</td></tr><tr><td>5</td><td>e</td></tr><tr><td>6</td><td>f</td></tr><tr><td>7</td><td>g</td></tr><tr><td>8</td><td>h</td></tr><tr><td>9</td><td>i</td></tr></tbody></table></div>
+<div class="sc" id="e" data-scrolltop="30" style="padding:0"><div class="st" id="e1" style="top:4px;margin-top:6px;margin-bottom:8px">margins</div><div class="it">2</div><div class="it">3</div><div class="it">4</div><div class="it">5</div><div class="it">6</div></div>
+</body></html>

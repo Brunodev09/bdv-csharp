@@ -1,0 +1,13 @@
+<!doctype html>
+<!-- size 420x120 -->
+<!-- a text field inside a rounded scroller (engine-scroll 2026-12-09, MOTHLIGHT's Coinvale log-in): the value is clipped to the
+     field's content box, but the scroller's rounded corners stay at the scroller's corners — the field draws exactly as the
+     same field outside it (field #a at 14,40 and #b at 214,40, compared pixel for pixel by check_dom_fixes) -->
+<html><head><style>
+body { margin: 0; background: #0b0e1a; font: 15px Arial; color: #fff; }
+.m { position: absolute; left: 10px; top: 10px; width: 190px; height: 100px; overflow-y: auto; border-radius: 14px; background: #0b0e1a; }
+.f { position: absolute; width: 150px; height: 18px; padding: 10px 12px; border: 1px solid #2a3150; border-radius: 6px; background: #0b0e1a; color: #fff; font: inherit; box-sizing: content-box; }
+</style></head><body>
+<div class="m"><input class="f" id="a" value="robin@example.com" style="left: 4px; top: 30px"></div>
+<input class="f" id="b" value="robin@example.com" style="left: 214px; top: 40px">
+</body></html>

@@ -26,8 +26,12 @@ public sealed class PrefabPalette
     public readonly struct Entry
     {
         public readonly PrefabKind Kind;
-        public readonly string     Id;
-        public Entry(PrefabKind k, string id) { Kind = k; Id = id; }
+        public readonly string Id;
+        public Entry(PrefabKind k, string id)
+        {
+            Kind = k;
+            Id = id;
+        }
     }
 
     private readonly Dictionary<uint, Entry> _byRgba = new();
@@ -36,9 +40,14 @@ public sealed class PrefabPalette
 
     public bool TryGet(byte r, byte g, byte b, byte a, out Entry entry)
     {
-        if (a == 0) { entry = default; return false; }   // transparent = empty
+        if (a == 0)
+        {
+            entry = default;
+            return false;
+        }   // transparent = empty
         uint key = Pack(r, g, b, a);
-        if (_byRgba.TryGetValue(key, out entry)) return true;
+        if (_byRgba.TryGetValue(key, out entry))
+            return true;
         // Missing alpha channel in palette declarations (a common
         // artist mistake) — fall back to opaque lookup so #FF0000 in
         // the palette still matches #FF0000FF pixels.
@@ -59,12 +68,13 @@ public sealed class PrefabPalette
             var kind = kv.Value.Kind?.ToLowerInvariant() switch
             {
                 "floor" => PrefabKind.Floor,
-                "wall"  => PrefabKind.Wall,
-                "prop"  => PrefabKind.Prop,
+                "wall" => PrefabKind.Wall,
+                "prop" => PrefabKind.Prop,
                 "empty" => PrefabKind.Empty,
-                _       => throw new FormatException($"palette kind '{kv.Value.Kind}' is not floor/wall/prop/empty"),
+                _ => throw new FormatException($"palette kind '{kv.Value.Kind}' is not floor/wall/prop/empty"),
             };
-            if (kind == PrefabKind.Empty) continue;   // transparent handled implicitly
+            if (kind == PrefabKind.Empty)
+                continue;   // transparent handled implicitly
             uint key = Pack(r, g, b, a);
             p._byRgba[key] = new Entry(kind, kv.Value.Id ?? "");
         }
@@ -75,10 +85,13 @@ public sealed class PrefabPalette
 
     public static bool TryParseHex(string hex, out byte r, out byte g, out byte b, out byte a)
     {
-        r = g = b = 0; a = 255;
-        if (string.IsNullOrEmpty(hex)) return false;
+        r = g = b = 0;
+        a = 255;
+        if (string.IsNullOrEmpty(hex))
+            return false;
         var s = hex[0] == '#' ? hex.Substring(1) : hex;
-        if (s.Length != 6 && s.Length != 8) return false;
+        if (s.Length != 6 && s.Length != 8)
+            return false;
         try
         {
             r = byte.Parse(s.AsSpan(0, 2), NumberStyles.HexNumber);
@@ -96,8 +109,8 @@ public sealed class PrefabPalette
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
         PropertyNameCaseInsensitive = true,
-        ReadCommentHandling         = JsonCommentHandling.Skip,
-        AllowTrailingCommas         = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
     };
 
     private sealed class PaletteDto
@@ -106,7 +119,13 @@ public sealed class PrefabPalette
     }
     private sealed class EntryDto
     {
-        public string? Kind { get; set; }
-        public string? Id   { get; set; }
+        public string? Kind
+        {
+            get; set;
+        }
+        public string? Id
+        {
+            get; set;
+        }
     }
 }
