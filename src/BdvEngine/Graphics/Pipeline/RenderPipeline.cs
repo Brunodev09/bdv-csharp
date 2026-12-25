@@ -951,8 +951,18 @@ internal sealed class PostRunner : IDisposable
         public RgLambdaPass Pass = null!;
         public RgTexture Input, Output, Depth, Scene, Overlay;
         public bool Last;
+        public bool WriteBackbuffer;
         public int OutW, OutH;
     }
+
+    private const string UpscaleFragGlsl = @"#version 410 core
+in vec2 v_uv;
+out vec4 fragColor;
+uniform sampler2D u_input;
+void main() {
+    fragColor = vec4(texture(u_input, v_uv).rgb, 1.0);
+}
+";
 
     private readonly List<PostEffect> _active = new();
     private readonly List<PostEffect> _planFor = new();
@@ -961,6 +971,11 @@ internal sealed class PostRunner : IDisposable
     private readonly ToneMapEffect _defaultTone = new();
     private readonly EffectBinder _binder = new();
     private readonly PostContext _pctx = new();
+    private RgLambdaPass? _upscalePass;
+    private FullscreenShader? _upscaleShader;
+    private Shader.Location _upscaleInputLoc;
+    private RgTexture _upscaleInput;
+    private RgTexture _upscaleOutput;
     public bool NeedsDepth
     {
         get; private set;
@@ -1097,18 +1112,66 @@ internal sealed class PostRunner : IDisposable
         {
             var s = _steps[i];
             s.Last = i == _steps.Count - 1;
+            // When RenderScale < 1 and the final pass is standalone FXAA, run FXAA at scene resolution (1:1 texels so
+            // textureGather luma-in-alpha stays active and FXAA shades 1/scale² fewer pixels), then bilinear-upscale.
+            bool upscaleAfter = s.Last
+                && s.Effects.Length == 1
+                && s.Effects[0] is FxaaEffect
+                && (w < fbW || h < fbH);
+            s.WriteBackbuffer = s.Last && !upscaleAfter;
             s.Input = input;
             s.Depth = depth;
             s.Overlay = overlay;   // [overlay] None: the 1×1 far texture is bound
             s.Scene = scene;
-            s.OutW = s.Last ? fbW : w;
-            s.OutH = s.Last ? fbH : h;
+            s.OutW = s.WriteBackbuffer ? fbW : w;
+            s.OutH = s.WriteBackbuffer ? fbH : h;
             foreach (var pr in s.Producers)
                 pr.Produce(_pctx, pr.ReadsScene ? scene : input);
-            s.Output = s.Last ? backbuffer : RgTexture.None;
+            s.Output = s.WriteBackbuffer ? backbuffer : RgTexture.None;
             g.Add(s.Pass);
             input = s.Output;
+            if (upscaleAfter)
+            {
+                _upscaleInput = input;
+                _upscaleOutput = backbuffer;
+                _upscalePass ??= new RgLambdaPass("post.upscale")
+                {
+                    OnSetup = SetupUpscale,
+                    OnExecute = ExecUpscale,
+                };
+                g.Add(_upscalePass);
+            }
         }
+    }
+
+    private void SetupUpscale(RgBuilder b)
+    {
+        b.Read(_upscaleInput);
+        b.Write(_upscaleOutput);
+    }
+
+    private void ExecUpscale(RgContext c)
+    {
+        if (_upscaleShader == null)
+        {
+            _upscaleShader = new FullscreenShader("post_upscale", UpscaleFragGlsl);
+            _upscaleInputLoc = _upscaleShader.UniformIfPresent("u_input");
+        }
+        var gl = Gfx.Ctx;
+        c.BindTarget(_upscaleOutput);
+        gl.Disable(EnableCap.DepthTest);
+        gl.Disable(EnableCap.CullFace);
+        gl.Disable(EnableCap.Blend);
+        gl.Disable(EnableCap.ScissorTest);
+        gl.DepthMask(false);
+        gl.ColorMask(true, true, true, true);
+        gl.Clear(ClearBufferMask.ColorBufferBit);
+        _upscaleShader.Use();
+        gl.ActiveTexture(TextureUnit.Texture0);
+        gl.BindTexture(TextureTarget.Texture2D, c.Gl(_upscaleInput));
+        _upscaleShader.SetUniform(_upscaleInputLoc, 0);
+        BloomFrag.Draw();
+        gl.DepthMask(true);
     }
 
     private void SetupStep(Step s, RgBuilder b)
@@ -1123,7 +1186,7 @@ internal sealed class PostRunner : IDisposable
         foreach (var e in s.Effects)
         if (e.IsProducer)
             e.DeclareReads(b);
-        if (s.Last)
+        if (s.WriteBackbuffer)
             b.Write(s.Output);
         else
             s.Output = b.Create("post.out", new RgTextureDesc(s.OutW, s.OutH, s.Display ? RgFormat.Rgba8 : RgFormat.Rgba16f));
@@ -1141,6 +1204,8 @@ internal sealed class PostRunner : IDisposable
         gl.Disable(EnableCap.Blend);
         gl.Disable(EnableCap.ScissorTest);
         gl.DepthMask(false);
+        gl.ColorMask(true, true, true, true);
+        gl.Clear(ClearBufferMask.ColorBufferBit);
         var p = s.Program;
         var sh = p.Shader;
         sh.Use();
@@ -1199,5 +1264,7 @@ internal sealed class PostRunner : IDisposable
         foreach (var p in _programs.Values)
             p.Dispose();
         _programs.Clear();
+        _upscaleShader?.Dispose();
+        _upscaleShader = null;
     }
 }

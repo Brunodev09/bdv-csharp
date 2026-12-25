@@ -472,7 +472,7 @@ vec3 $gather(vec2 uv) {
 /// quality of three.js's FXAAShader; place it after the tonemap.</summary>
 public sealed class FxaaEffect : PostEffect
 {
-    internal static bool FastLumaEnabled = Environment.GetEnvironmentVariable("BDV_FXAA_FAST") == "1";
+    internal static bool FastLumaEnabled = Environment.GetEnvironmentVariable("BDV_FXAA_FAST") != "0";
     internal static bool? FastLumaAB;
     internal static bool FastLumaActive => FastLumaAB ?? FastLumaEnabled;
 
