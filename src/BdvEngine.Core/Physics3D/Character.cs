@@ -32,6 +32,9 @@ public sealed class CharacterDesc
     public float Gravity = -1;
     /// <summary>Horizontal acceleration towards the wished velocity (1/s), on the ground and in the air.</summary>
     public float Accel = 12, AirAccel = 12;
+    /// <summary>A shove (<see cref="PhysicsCharacter.AddImpulse"/>) becomes part of the body's own motion on the ground and dies away with
+    /// <see cref="Accel"/>. Off (the default): it moves the body for one step only, the walking model then goes on from its own speed.</summary>
+    public bool KeepImpulse;
     public float MaxSlopeDegrees = 52;
     /// <summary>Steps up to this high are climbed (m); ground this far below is snapped to (m).</summary>
     public float StepHeight = 0.45f, StepMinForward = 0.02f, SnapDown = 0.4f;
@@ -165,6 +168,8 @@ public sealed class PhysicsCharacter
     /// (knockback, a dash, a custom swim). Thread-safe code only (it runs in parallel with other characters).</summary>
     public CharacterVelocityHook? VelocityHook;
 
+    internal Vector3? PendingThrow;      // Throw: the horizontal velocity that replaces the body's own
+    internal Vector3 PendingShove;       // the part of AddImpulse that joins RelH (CharacterDesc.KeepImpulse)
     internal Vector3 PendingImpulse;     // velocity change (m/s) from AddImpulse / pushes, applied at the next step
     internal Vector3 Held;               // Held mode target
     internal bool Teleported;
@@ -201,7 +206,21 @@ public sealed class PhysicsCharacter
             JumpSpeed = jumpSpeed;
     }
     /// <summary>A velocity change (m/s) applied at the next step (knockback, explosions, being thrown).</summary>
-    public void AddImpulse(Vector3 velocityChange) => PendingImpulse += velocityChange;
+    public void AddImpulse(Vector3 velocityChange)
+    {
+        if (!Desc.KeepImpulse) { PendingImpulse += velocityChange; return; }
+        PendingShove += velocityChange with { Y = 0 };
+        PendingImpulse.Y += velocityChange.Y;
+    }
+
+    /// <summary>Throw the body: from the next step it moves with this velocity whatever it was doing (walking into a wall or another
+    /// body included), then goes back to its wished one with <see cref="CharacterDesc.Accel"/>. Needs <see cref="CharacterDesc.KeepImpulse"/>.</summary>
+    public void Throw(Vector3 velocity)
+    {
+        PendingThrow = velocity with { Y = 0 };
+        PendingShove = Vector3.Zero;
+        PendingImpulse.Y += velocity.Y;
+    }
     /// <summary>Teleport the feet (no sweep); velocity kept unless <paramref name="resetVelocity"/>.</summary>
     public void Teleport(Vector3 feet, bool resetVelocity = true)
     {
@@ -212,6 +231,8 @@ public sealed class PhysicsCharacter
             Cv.LinearVelocity = Vector3.Zero;
             Velocity = Vector3.Zero;
             RelH = Vector3.Zero;
+            PendingShove = Vector3.Zero;
+            PendingThrow = null;
         }
         FallStartY = feet.Y;
         Teleported = true;
@@ -581,6 +602,18 @@ public sealed unsafe partial class PhysicsWorld3D
             rel.X = c.RelH.X;
             rel.Z = c.RelH.Z;
         }
+        bool shoved = c.PendingShove.LengthSquared() > 1e-6f || c.PendingThrow != null;
+        if (c.PendingThrow is { } thrown)
+        {
+            rel.X = thrown.X;
+            rel.Z = thrown.Z;
+            c.PendingThrow = null;
+        }
+        if (shoved)
+        {
+            rel += c.PendingShove;
+            c.PendingShove = Vector3.Zero;
+        }
         float t = MathF.Min(1, (onGround ? d.Accel : d.AirAccel) * dt);
         rel.X += (c.Wish.X - rel.X) * t;
         rel.Z += (c.Wish.Z - rel.Z) * t;
@@ -638,7 +671,7 @@ public sealed unsafe partial class PhysicsWorld3D
             if (along < d.SlideOffSpeed)
                 rel += away * (d.SlideOffSpeed - along);
         }
-        bool pushed = c.PendingImpulse.LengthSquared() > 1e-6f;
+        bool pushed = shoved || c.PendingImpulse.LengthSquared() > 1e-6f || (d.KeepImpulse && c.RelH.LengthSquared() > 0.04f);
         var nv = rel + baseVel + c.PendingImpulse;
         c.PendingImpulse = Vector3.Zero;
         // [wyrdmark-ocean] StickToPlatforms: standing still on a moving body, steer onto its spot in the body's frame
