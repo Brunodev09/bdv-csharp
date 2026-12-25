@@ -34,6 +34,14 @@ public enum Particle2DKind : byte
 
     /// <summary>[rr-atmos] A glowing mote that wanders and pulses (fireflies, drifting sparks; tint = its colour).</summary>
     Mote,
+
+    /// <summary>[rr-homes] Chimney smoke (tint = its colour, pale by default): rises slowing, swells to ≈ 3.8×,
+    /// drifts with the wind like <see cref="Smoke"/>, and keeps its body most of its life before it thins, so a
+    /// lived-in roof trails a broad soft plume.</summary>
+    Plume,
+
+    /// <summary>[hallowdeep] Described by the game: <see cref="ParticleStyle2D"/>.</summary>
+    Styled,
 }
 
 /// <summary>A continuous source: fire / flame / smoke / embers at a floor point, <see cref="Rate"/> per
@@ -104,6 +112,7 @@ public sealed partial class Particles2D
         _seed = new float[capacity];
         _tint = new uint[capacity];
         _rot = new float[capacity];
+        _style = new ParticleStyle2D?[capacity];
         Packed = new float[capacity * FloatsPer];
     }
 
@@ -191,6 +200,29 @@ public sealed partial class Particles2D
         _seed[i] = _seed[j];
         _tint[i] = _tint[j];
         _rot[i] = _rot[j];
+        _style[i] = _style[j];
+        _style[j] = null;
+    }
+
+    // [hallowdeep] tiles under rock or roof (Terrain2D.Covered): rain, snow and their splashes are not drawn there
+    private byte[]? _cover;
+    private int _coverW;
+    private int _coverH;
+    private float _coverTile = 1f;
+
+    internal void Shelter(byte[]? cover, int w, int h, float tile)
+    {
+        _cover = cover;
+        _coverW = w;
+        _coverH = h;
+        _coverTile = tile;
+    }
+
+    private bool Under(float x, float y)
+    {
+        int tx = (int)MathF.Floor(x / _coverTile);
+        int ty = (int)MathF.Floor(y / _coverTile);
+        return tx >= 0 && ty >= 0 && tx < _coverW && ty < _coverH && _cover![tx + ty * _coverW] > 127;
     }
 
     private int EmitCount(int id, float rate, float dt)
@@ -203,6 +235,8 @@ public sealed partial class Particles2D
         return n;
     }
 
+    private Vector3 _rainTint = Vector3.One;
+
     /// <summary>Advances the pool by <paramref name="dt"/> seconds; weather fills the floor rect (x, y, w,
     /// h).</summary>
     public void Step(float dt, Lit2DEnv env, Vector4 frame)
@@ -210,6 +244,7 @@ public sealed partial class Particles2D
         float wind = env.WindDir.X * env.Wind;
         float windY = env.WindDir.Y * env.Wind;
         var weather = env.Weather;
+        _rainTint = weather.RainTint == Vector3.Zero ? Vector3.One : weather.RainTint;
         float area = frame.Z * frame.W;
         int rainTarget = (int)MathF.Floor(area * 0.0011f * weather.Rain);
         int snowTarget = (int)MathF.Floor(area * 0.0008f * weather.Snow * (1f + weather.Blizzard * 1.5f));
@@ -292,11 +327,18 @@ public sealed partial class Particles2D
                 _vz[i] -= 300f * dt; // [rr-war]
             else if (k == Particle2DKind.Ember)
                 _vx[i] += MathF.Sin(time * 6f + _seed[i] * 50f) * 30f * dt + wind * 10f * dt;
+            else if (k == Particle2DKind.Styled)
+                SteerStyled(i, dt, time, wind, windY);
             else if (k >= Particle2DKind.Dust)
                 SteerAmbient(i, k, dt, time, wind, windY);
             _x[i] += _vx[i] * dt;
             _y[i] += _vy[i] * dt;
             _z[i] += _vz[i] * dt;
+            if (k == Particle2DKind.Styled)
+            {
+                LandStyled(i);
+                continue;
+            }
             bool falls = k == Particle2DKind.Rain || k == Particle2DKind.Snow || k == Particle2DKind.Blood
                 || k == Particle2DKind.Water;
             if (_z[i] <= 0f && falls)
@@ -329,6 +371,12 @@ public sealed partial class Particles2D
         for (int i = 0; i < _count; i++)
         {
             var k = _kind[i];
+            if (k == Particle2DKind.Styled)
+                continue;
+            // where it will land, and what it is seen in front of
+            if (_cover != null && (k is Particle2DKind.Rain or Particle2DKind.Snow or Particle2DKind.Splash)
+                && (Under(_x[i], _y[i]) || Under(_x[i], _y[i] - _z[i])))
+                continue;
             float t = _age[i] / _life[i];
             int sprite;
             float size = _size[i];
@@ -346,18 +394,18 @@ public sealed partial class Particles2D
                     size = 1.8f;
                     stretch = 12f;
                     rot = MathF.Atan2(_vx[i], -_vz[i]) * 0.9f;
-                    cr = 0.9f;
-                    cg = 0.95f;
-                    cb = 1.05f;
+                    cr = 0.9f * _rainTint.X;
+                    cg = 0.95f * _rainTint.Y;
+                    cb = 1.05f * _rainTint.Z;
                     ca = 0.62f;
                     break;
                 case Particle2DKind.Splash:
                     sprite = SpriteRing;
                     size = 3f + t * 7f;
                     stretch = 0.6f;
-                    cr = 0.8f;
-                    cg = 0.86f;
-                    cb = 0.92f;
+                    cr = 0.8f * _rainTint.X;
+                    cg = 0.86f * _rainTint.Y;
+                    cb = 0.92f * _rainTint.Z;
                     ca = 0.5f * (1f - t);
                     break;
                 case Particle2DKind.Snow:
@@ -367,12 +415,14 @@ public sealed partial class Particles2D
                     ca = 0.9f;
                     break;
                 case Particle2DKind.Fire:
+                    // [rr-homes] Norland's fire is orange with a small yellow core, never white: green stays under
+                    // red so the emissive boost keeps the hue (trailer 48/122 s, 2026-12-20)
                     sprite = SpriteFlame;
                     size *= 1f - t * 0.6f;
                     stretch = 1.4f;
-                    cr = 2.2f;
-                    cg = (0.75f - t * 0.5f) * 2.2f;
-                    cb = (0.3f - t * 0.25f) * 2.2f;
+                    cr = 1.9f;
+                    cg = (0.6f - t * 0.38f) * 1.9f;
+                    cb = (0.16f - t * 0.14f) * 1.9f;
                     ca = MathF.Min(1f, (1f - t) * 1.6f) * 0.8f;
                     lit = 2f;
                     break;
@@ -380,9 +430,9 @@ public sealed partial class Particles2D
                     sprite = SpriteFlame;
                     size *= 1f - t * 0.5f;
                     stretch = 1.4f;
-                    cr = 2.2f;
-                    cg = (0.8f - t * 0.5f) * 2.2f;
-                    cb = (0.35f - t * 0.3f) * 2.2f;
+                    cr = 1.9f;
+                    cg = (0.66f - t * 0.4f) * 1.9f;
+                    cb = (0.2f - t * 0.17f) * 1.9f;
                     ca = (1f - t) * 0.85f;
                     lit = 2f;
                     break;
@@ -399,6 +449,7 @@ public sealed partial class Particles2D
                 case Particle2DKind.Leaf:
                 case Particle2DKind.Puff:
                 case Particle2DKind.Mote:
+                case Particle2DKind.Plume:
                     sprite = AmbientLook(i, k, t, ref size, out cr, out cg, out cb, out ca, out rot, out stretch,
                         out lit);
                     break;
@@ -451,6 +502,6 @@ public sealed partial class Particles2D
             o[b + 15] = lit;
             n++;
         }
-        return n;
+        return PackStyled(atlas, n);
     }
 }

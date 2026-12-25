@@ -1,3 +1,4 @@
+using System.Numerics;
 // [rr-lit2d] Lit2D sprite atlas: every sprite of a world in one texture ARRAY (2048² pages, premultiplied sRGB colour +
 // a linear aux array), so the whole y-sorted world draws in one instanced call whatever the page.
 using System.Text.Json;
@@ -40,6 +41,16 @@ public struct SpriteInfo
 public sealed class SpriteAtlas2D : IDisposable
 {
     public const int PageSize = 2048;
+
+    /// <summary>
+    /// Pixel art: texels stay hard-edged when magnified (nearest) and a sprite's region is sampled edge to edge, so at a
+    /// whole number of screen pixels per texel every texel is the same size. Set before the first sprite is added.
+    /// </summary>
+    public bool PixelArt
+    {
+        get; init;
+    }
+
     /// <summary>Texels per side of the solid-white sprite (<see cref="White"/>); its UVs cover only the middle, so
     /// every mip level samples pure white.</summary>
     private const int WhiteSize = 32;
@@ -192,6 +203,143 @@ public sealed class SpriteAtlas2D : IDisposable
                 auxPage.AsSpan(((region.Y + row) * PageSize + region.X) * 4, region.W * 4).Clear();
         }
         _dirtyPages[page] = true;
+        _patches[page].Add(region);
+    }
+
+    /// <summary>What was painted on each page since the last upload.</summary>
+    private readonly List<List<(int X, int Y, int W, int H)>> _patches = new();
+
+    /// <summary>
+    /// Paints another picture, of any size up to the one it was added with, into the place of sprite
+    /// <paramref name="index"/> (straight alpha): figures drawn as they are needed, in places that are used again and
+    /// again. The next <see cref="Upload"/> sends only what was painted.
+    /// </summary>
+    public void Repaint(int index, ReadOnlySpan<byte> rgba, int texW, int texH, float w, float h, float anchorX,
+        float anchorY)
+    {
+        if (Sealed)
+            throw new InvalidOperationException("SpriteAtlas2D.Repaint: sealed (uploaded without keepCpuPages)");
+        var region = _regions[index];
+        if (texW > region.W || texH > region.H)
+            throw new ArgumentException($"sprite {index}: {texW}×{texH} does not fit its {region.W}×{region.H}");
+        var info = _sprites[index];
+        var page = _colorPages[info.Page];
+        float inset = PixelArt ? 0f : 0.5f;
+        // what was there and what comes: the rest of the place is empty already, and need not be sent again
+        int wide = Math.Min(region.W, Math.Max(texW, (int)MathF.Ceiling(info.U1 * PageSize + inset - 0.01f) - region.X));
+        int tall = Math.Min(region.H, Math.Max(texH, (int)MathF.Ceiling(info.V1 * PageSize + inset - 0.01f) - region.Y));
+        for (int row = 0; row < tall; row++)
+            page.AsSpan(((region.Y + row) * PageSize + region.X) * 4, wide * 4).Clear();
+        Blit(page, region.X, region.Y, rgba, texW, texH, premultiply: true);
+        info.U0 = (region.X + inset) / PageSize;
+        info.V0 = (region.Y + inset) / PageSize;
+        info.U1 = (region.X + texW - inset) / PageSize;
+        info.V1 = (region.Y + texH - inset) / PageSize;
+        info.W = w;
+        info.H = h;
+        info.AnchorX = anchorX;
+        info.AnchorY = anchorY;
+        _sprites[index] = info;
+        _dirtyPages[info.Page] = true;
+        _patches[info.Page].Add((region.X, region.Y, wide, tall));
+    }
+
+    private const int PatchLevels = 4;
+    private static readonly float[] ToLinear = Enumerable.Range(0, 256)
+        .Select(v => v <= 10 ? v / 255f / 12.92f : MathF.Pow((v / 255f + 0.055f) / 1.055f, 2.4f)).ToArray();
+    private static readonly byte[] ToSrgb = Enumerable.Range(0, 4097).Select(k =>
+    {
+        float l = k / 4096f;
+        return (byte)MathF.Round(255 * (l <= 0.0031308f ? l * 12.92f : 1.055f * MathF.Pow(l, 1 / 2.4f) - 0.055f));
+    }).ToArray();
+
+    /// <summary>One painted place of the colour array and the first <see cref="PatchLevels"/> smaller levels of it, worked
+    /// out and waiting to be sent.</summary>
+    private sealed class Patch
+    {
+        public int X, Y, W, H;
+        public byte[] Texels = [];
+        private Vector4[] _linear = [];
+
+        /// <summary>Safe on any thread: reads the page, writes only here.</summary>
+        public void Work(byte[] page, (int X, int Y, int W, int H) at)
+        {
+            const int grid = 1 << PatchLevels;
+            (X, Y) = (at.X & ~(grid - 1), at.Y & ~(grid - 1));
+            W = Math.Min(PageSize, at.X + at.W + grid - 1 & ~(grid - 1)) - X;
+            H = Math.Min(PageSize, at.Y + at.H + grid - 1 & ~(grid - 1)) - Y;
+            if (_linear.Length < W * H)
+            {
+                _linear = new Vector4[W * H];
+                Texels = new byte[W * H * 6];   // all the smaller levels together are a third of it
+            }
+            for (int row = 0; row < H; row++)
+            {
+                var line = page.AsSpan(((Y + row) * PageSize + X) * 4, W * 4);
+                line.CopyTo(Texels.AsSpan(row * W * 4));
+                for (int x = 0; x < W; x++)
+                {
+                    int i = x * 4;
+                    // most of a place is empty
+                    _linear[row * W + x] = line[i + 3] == 0 ? default
+                        : new Vector4(ToLinear[line[i]], ToLinear[line[i + 1]], ToLinear[line[i + 2]], line[i + 3] / 255f);
+                }
+            }
+            int w = W, h = H, to = W * H * 4;
+            for (int level = 1; level <= PatchLevels; level++)
+            {
+                int half = w / 2, tall = h / 2;
+                for (int y = 0; y < tall; y++)
+                {
+                    for (int x = 0; x < half; x++, to += 4)
+                    {
+                        int a = y * 2 * w + x * 2, b = a + w;
+                        var v = (_linear[a] + _linear[a + 1] + _linear[b] + _linear[b + 1]) * 0.25f;
+                        _linear[y * half + x] = v;
+                        Texels[to] = ToSrgb[(int)(v.X * 4096 + 0.5f)];
+                        Texels[to + 1] = ToSrgb[(int)(v.Y * 4096 + 0.5f)];
+                        Texels[to + 2] = ToSrgb[(int)(v.Z * 4096 + 0.5f)];
+                        Texels[to + 3] = (byte)(v.W * 255 + 0.5f);
+                    }
+                }
+                (w, h) = (half, tall);
+            }
+        }
+    }
+
+    private readonly List<Patch> _ready = new();
+
+    private void Send(int page, Patch patch)
+    {
+        int w = patch.W, h = patch.H, from = 0;
+        for (int level = 0; level <= PatchLevels; level++)
+        {
+            Color!.UpdateLayerLevel(page, level, patch.X >> level, patch.Y >> level, w, h, patch.Texels.AsSpan(from, w * h * 4));
+            from += w * h * 4;
+            (w, h) = (w / 2, h / 2);
+        }
+    }
+
+    /// <summary>Sends what was painted on a page piece by piece; false when so much was that the whole page is
+    /// cheaper.</summary>
+    private bool SendPatches(int page)
+    {
+        var patches = _patches[page];
+        long area = 0;
+        foreach (var at in patches)
+            area += (at.W + 16) * (at.H + 16);
+        if (_hasAux || patches.Count == 0 || area > PageSize * PageSize / 3)
+            return false;
+        while (_ready.Count < patches.Count)
+            _ready.Add(new Patch());
+        if (patches.Count < 3)
+            for (int k = 0; k < patches.Count; k++)
+                _ready[k].Work(_colorPages[page], patches[k]);
+        else
+            Parallel.For(0, patches.Count, k => _ready[k].Work(_colorPages[page], patches[k]));
+        for (int k = 0; k < patches.Count; k++)
+            Send(page, _ready[k]);
+        return true;
     }
 
     private void NewPage()
@@ -199,6 +347,7 @@ public sealed class SpriteAtlas2D : IDisposable
         _colorPages.Add(new byte[PageSize * PageSize * 4]);
         _auxPages.Add(null);
         _dirtyPages.Add(true);
+        _patches.Add(new());
         _shelfX = 4;
         _shelfY = 4;
         _shelfH = 0;
@@ -207,15 +356,16 @@ public sealed class SpriteAtlas2D : IDisposable
     private int Register(string key, int page, int x, int y, int texW, int texH, float w, float h, float anchorX,
         float anchorY, float sway, float caster, float occ)
     {
-        // half-texel inset: bilinear never reads the neighbour
+        // half-texel inset: bilinear never reads the neighbour (nearest sampling needs none)
+        float inset = PixelArt ? 0f : 0.5f;
         var info = new SpriteInfo
         {
             Key = key,
             Page = page,
-            U0 = (x + 0.5f) / PageSize,
-            V0 = (y + 0.5f) / PageSize,
-            U1 = (x + texW - 0.5f) / PageSize,
-            V1 = (y + texH - 0.5f) / PageSize,
+            U0 = (x + inset) / PageSize,
+            V0 = (y + inset) / PageSize,
+            U1 = (x + texW - inset) / PageSize,
+            V1 = (y + texH - inset) / PageSize,
             W = w,
             H = h,
             AnchorX = anchorX,
@@ -266,6 +416,7 @@ public sealed class SpriteAtlas2D : IDisposable
             Blit(premul, 0, 0, color, PageSize, PageSize, premultiply: true);
             atlas._colorPages.Add(premul);
             atlas._dirtyPages.Add(true);
+            atlas._patches.Add(new());
             string auxPath = Path.Combine(dir, $"aux{page}.png");
             bool hasAux = File.Exists(auxPath);
             atlas._auxPages.Add(hasAux ? LoadPng(auxPath) : null);
@@ -304,7 +455,7 @@ public sealed class SpriteAtlas2D : IDisposable
     /// <summary>
     /// Creates (or refreshes) the GPU arrays with mipmaps. With <paramref name="keepCpuPages"/> the CPU pages stay (16
     /// MB per page, + 16 MB where a page has aux) so sprites can still be added or repainted and uploaded again — only
-    /// the changed pages go up then, unless the page count grew; without, they are dropped and the atlas is sealed.
+    /// what was painted goes up then (with its mip levels down to 1/16), unless the page count grew; without, they are dropped and the atlas is sealed.
     /// </summary>
     public void Upload(bool keepCpuPages = true)
     {
@@ -322,6 +473,13 @@ public sealed class SpriteAtlas2D : IDisposable
         {
             if (!recreate && !_dirtyPages[page])
                 continue;
+            if (!recreate && SendPatches(page))
+            {
+                _patches[page].Clear();
+                _dirtyPages[page] = false;
+                continue;
+            }
+            _patches[page].Clear();
             Color!.SetLayer(page, _colorPages[page], regenerateMipmaps: false);
             if (_hasAux)
                 Aux!.SetLayer(page, _auxPages[page] ?? zero!, regenerateMipmaps: false);
@@ -354,7 +512,7 @@ public sealed class SpriteAtlas2D : IDisposable
             Mipmaps = true,
             Anisotropy = 1f,
             MinFilter = TextureFilter.LinearMipmapLinear,
-            MagFilter = TextureFilter.Linear,
+            MagFilter = PixelArt ? TextureFilter.Nearest : TextureFilter.Linear,
         };
         var auxOptions = new TextureOptions
         {

@@ -357,12 +357,15 @@ void main() {
   if (a < 0.003) {
     discard;
   }
-  vec3 col = vCol.rgb;
-  if (vLit > 0.5) {
+  // [hallowdeep] 10 and over: a style's sprites are painted, their own colours count (the built-in kinds are only shapes)
+  bool painted = vLit > 9.5;
+  float mode = painted ? vLit - 10.0 : vLit;
+  vec3 col = painted ? vCol.rgb * t.rgb / max(t.a, 0.004) : vCol.rgb;
+  if (mode > 0.5 && mode < 2.5) {
     col *= lightAt(vFloor, 0.0, 0.0, 1.0) * 0.9 + 0.08;
     col = mix(col, fogColor(vFloor), fogAt(vFloor, vHeight) * 0.6);
   }
-  frag = vec4(col * a, vLit > 1.5 ? 0.0 : a);
+  frag = vec4(col * a, mode > 1.5 ? 0.0 : a);
 }
 ";
 

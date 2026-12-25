@@ -91,6 +91,9 @@ public sealed partial class Particles2D
         }
     }
 
+    /// <summary>Every particle gone at once: another world is on the screen, and nothing of the last one hangs in its air.</summary>
+    public void Clear() => _count = 0;
+
     /// <summary>[rr-atmos] How many particles of a kind are alive (stats, gates).</summary>
     public int CountOf(Particle2DKind kind)
     {
@@ -158,6 +161,11 @@ public sealed partial class Particles2D
                 _vx[i] += (wind * 8f - _vx[i]) * MathF.Min(1f, dt * 1.2f);
                 _vy[i] += (windY * 4f - _vy[i]) * MathF.Min(1f, dt * 1.2f);
                 break;
+            case Particle2DKind.Plume:
+                _vx[i] += (wind * 14f + MathF.Sin(time * 0.7f + seed * 20f) * 3f - _vx[i]) * MathF.Min(1f, dt * 0.5f);
+                _vy[i] += (windY * 8f - _vy[i]) * MathF.Min(1f, dt * 0.5f);
+                _vz[i] *= 1f - MathF.Min(1f, dt * 0.12f);
+                break;
             case Particle2DKind.Mote:
                 _vx[i] = MathF.Sin(time * 0.9f + seed * 31f) * 9f + MathF.Sin(time * 2.3f + seed * 7f) * 4f;
                 _vy[i] = MathF.Cos(time * 0.7f + seed * 17f) * 6f;
@@ -224,6 +232,17 @@ public sealed partial class Particles2D
                 float fade = MathF.Min(1f, (1f - t) * 4f);
                 ca = fade * alpha;
                 return SpriteLeaf;
+            case Particle2DKind.Plume:
+                if (tint == 0)
+                {
+                    cr = Linear[0xd8];
+                    cg = Linear[0xd4];
+                    cb = Linear[0xcc];
+                }
+                size *= 1f + t * 2.8f;
+                ca = MathF.Min(1f, t * 6f) * (1f - t * t) * alpha;
+                rot = _seed[i] * 6f + t * 0.5f;
+                return SpriteSmoke;
             case Particle2DKind.Puff:
                 size *= 1f + t * 1.7f;
                 ca = MathF.Min(1f, t * 8f) * (1f - t) * alpha * 0.8f;

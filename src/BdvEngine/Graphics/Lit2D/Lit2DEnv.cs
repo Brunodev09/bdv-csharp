@@ -29,12 +29,25 @@ public sealed class Lit2DEnv
     public float SunShadow = 0.75f;
     /// <summary>0 day … 1 night: lamps, fires, windows.</summary>
     public float Night;
+    /// <summary>[rr-lit2d] Light (linear) added where <see cref="Terrain2D.Indoor"/> marks an open interior:
+    /// candlelight in cutaway rooms that have no lamp of their own. An input the game sets (DayCycle leaves
+    /// it).</summary>
+    public Vector3 IndoorLight;
     public float WindowGlow;
     /// <summary>[rr-lit2d] The least light (linear) a moonlit standing sprite (<see cref="Sprite2D.Moonlit"/>) gets
     /// at full night, scaled by <see cref="Night"/>: people, animals and trees keep a readable silhouette and
     /// clothing colour away from every lamp, a step brighter than the ground and roofs (lit by the night ambient
     /// alone). A cool moon, above the night ambient in every channel.</summary>
     public Vector3 Moonlight = new(0.21f, 0.24f, 0.36f);
+
+    /// <summary>[rr-atmos] Per-channel scale of <see cref="Moonlight"/> (a look's colder or warmer, brighter or dimmer
+    /// moon). Reset to 1 by <see cref="DayCycle(float, in Weather2D, float)"/>; a <see cref="Look"/> scales it.
+    /// </summary>
+    public Vector3 MoonTint = Vector3.One;
+
+    /// <summary>[rr-atmos] Per-channel scale of every point light's colour (lamp warmth and level: a night look's
+    /// warmer, stronger lamplight). Reset to 1 by the day cycle; a <see cref="Look"/> scales it.</summary>
+    public Vector3 LampTint = Vector3.One;
     public float Wind = 0.6f;
     public float Gust = 0.4f;
     public Vector2 WindDir = new(1f, 0f);
@@ -191,6 +204,8 @@ public sealed class Lit2DEnv
         Lift = new Vector3(0.012f, Lerp(0.014f, 0.02f, deep), Lerp(0.016f, 0.115f, deep));
         VeilScale = 1f;
         VeilEdge = 0f;
+        MoonTint = Vector3.One;
+        LampTint = Vector3.One;
         // [rr-atmos] the season's / weather's look, on the same constants (one grade pass)
         if (!Look.IsNeutral)
             Look.ApplyTo(this);

@@ -302,7 +302,10 @@ public sealed partial class Lit2DWorld : IDisposable
         d[o + 19] = tint.W;
         d[o + 20] = s.Flash;
         d[o + 21] = s.Emissive;
-        d[o + 22] = s.Moonlit;
+        // [rr-lit2d] a sorted flat sprite is never moonlit: the slot carries its sort line (lit no further north)
+        bool sortedFlat = (s.Flags & (Sprite2DFlags.Flat | Sprite2DFlags.Sorted))
+            == (Sprite2DFlags.Flat | Sprite2DFlags.Sorted);
+        d[o + 22] = sortedFlat ? s.Y + s.SortOffset : s.Moonlit;
         d[o + 23] = s.FlashWhite;
         d[o + 24] = s.CornersAB.X;
         d[o + 25] = s.CornersAB.Y;

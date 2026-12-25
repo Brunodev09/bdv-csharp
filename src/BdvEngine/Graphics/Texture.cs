@@ -551,6 +551,27 @@ public sealed partial class Texture : IMessageHandler, IDisposable
     public void SetLayer(int layer, ReadOnlySpan<byte> rgba, bool regenerateMipmaps = true)
         => UpdateLayer(layer, 0, 0, Width, Height, rgba, regenerateMipmaps);
 
+    /// <summary>Replace a region of one mip level of one layer of a texture array (tightly packed RGBA8; the position and
+    /// size are in that level's texels). For whoever makes the smaller levels of a small change themselves instead of
+    /// having every layer's mipmaps built again.</summary>
+    public unsafe void UpdateLayerLevel(int layer, int level, int x, int y, int w, int h, ReadOnlySpan<byte> rgba)
+    {
+        if (!IsArray)
+            throw new InvalidOperationException($"Texture '{Name}' is not an array (CreateArray)");
+        if ((uint)layer >= (uint)Layers)
+            throw new ArgumentOutOfRangeException(nameof(layer));
+        if (level < 0 || x < 0 || y < 0 || w <= 0 || h <= 0 || x + w > Math.Max(1, Width >> level) || y + h > Math.Max(1, Height >> level))
+            throw new ArgumentOutOfRangeException(nameof(level), $"Texture '{Name}' level {level}: region ({x},{y} {w}x{h}) out of bounds");
+        if (rgba.Length < w * h * 4)
+            throw new ArgumentException($"Texture '{Name}': expected {w * h * 4} bytes, got {rgba.Length}");
+        Bind();
+        _gl.PixelStore(PixelStoreParameter.UnpackAlignment, 1);
+        fixed (byte* p = rgba)
+            _gl.TexSubImage3D(TextureTarget.Texture2DArray, level, x, y, layer, (uint)w, (uint)h, 1, PixelFormat.Rgba, PixelType.UnsignedByte, p);
+        RenderStats.Upload((long)w * h * 4);
+        AfterUpdate(false);
+    }
+
     /// <summary>Replace a region of one layer of a texture array (tightly packed RGBA8).</summary>
     public unsafe void UpdateLayer(int layer, int x, int y, int w, int h, ReadOnlySpan<byte> rgba, bool regenerateMipmaps = true)
     {

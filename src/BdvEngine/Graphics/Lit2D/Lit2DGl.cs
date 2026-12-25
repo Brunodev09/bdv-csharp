@@ -164,7 +164,10 @@ internal static class Lit2DGl
         return tex;
     }
 
-    /// <summary>Updates a whole 2D texture's texels.</summary>
+    /// <summary>Updates a whole 2D texture's texels. [rr-lit2d] Streamed: the frame's passes sample these maps, and
+    /// Apple's GL makes a client-memory upload into a texture in use wait for the GPU (MALLEUS measured 18–30 ms);
+    /// <see cref="GfxContext.TexSubImage2DStreamed"/> copies through a pixel-unpack buffer (WebGPU: a queue write).
+    /// RYE &amp; RUIN re-sends the occluder map whenever a roof comes off or goes back on.</summary>
     public static unsafe void Update<T>(uint tex, int width, int height, PixelFormat pfmt, PixelType type, T[] data)
         where T : unmanaged
     {
@@ -172,7 +175,8 @@ internal static class Lit2DGl
         gl.BindTexture(TextureTarget.Texture2D, tex);
         gl.PixelStore(PixelStoreParameter.UnpackAlignment, 1);
         fixed (T* p = data)
-            gl.TexSubImage2D(TextureTarget.Texture2D, 0, 0, 0, (uint)width, (uint)height, pfmt, type, p);
+            gl.TexSubImage2DStreamed(TextureTarget.Texture2D, 0, 0, 0, (uint)width, (uint)height, pfmt, type, p,
+                (long)data.Length * sizeof(T));
         gl.PixelStore(PixelStoreParameter.UnpackAlignment, 4);
     }
 }

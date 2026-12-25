@@ -57,6 +57,14 @@ public struct EnvLook2D
     /// than at the edges.</summary>
     public float VeilEdge;
 
+    /// <summary>Moonlight scale − 1 per channel (<see cref="Lit2DEnv.MoonTint"/>: (0, 0, −0.2) = a less blue moon).
+    /// </summary>
+    public Vector3 Moon;
+
+    /// <summary>Point-light scale − 1 per channel (<see cref="Lit2DEnv.LampTint"/>: (0.4, 0.2, 0) = warmer, stronger
+    /// lamps).</summary>
+    public Vector3 Lamps;
+
     /// <summary>The neutral look (no change).</summary>
     public static EnvLook2D Neutral => default;
 
@@ -64,7 +72,7 @@ public struct EnvLook2D
     public readonly bool IsNeutral =>
         Sun == Vector3.Zero && Ambient == Vector3.Zero && Tint == Vector3.Zero && Exposure == 0 && Contrast == 0
         && Saturation == 0 && Lift == Vector3.Zero && Haze == 0 && HazeMix == 0 && ShadowLength == 0
-        && ShadowStrength == 0 && Veil == 0 && VeilEdge == 0;
+        && ShadowStrength == 0 && Veil == 0 && VeilEdge == 0 && Moon == Vector3.Zero && Lamps == Vector3.Zero;
 
     /// <summary><paramref name="a"/> plus <paramref name="weight"/> × <paramref name="b"/> (offsets add; the haze
     /// colours blend by their mix weights).</summary>
@@ -89,6 +97,8 @@ public struct EnvLook2D
             ShadowStrength = a.ShadowStrength + b.ShadowStrength * weight,
             Veil = a.Veil + b.Veil * weight,
             VeilEdge = a.VeilEdge + b.VeilEdge * weight,
+            Moon = a.Moon + b.Moon * weight,
+            Lamps = a.Lamps + b.Lamps * weight,
         };
     }
 
@@ -108,5 +118,7 @@ public struct EnvLook2D
         env.SunShadow = Math.Clamp(env.SunShadow * (1f + ShadowStrength), 0f, 1f);
         env.VeilScale = MathF.Max(0f, env.VeilScale * (1f + Veil));
         env.VeilEdge = Math.Clamp(env.VeilEdge + VeilEdge, 0f, 1f);
+        env.MoonTint = Vector3.Max(Vector3.Zero, env.MoonTint * (Vector3.One + Moon));
+        env.LampTint = Vector3.Max(Vector3.Zero, env.LampTint * (Vector3.One + Lamps));
     }
 }

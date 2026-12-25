@@ -91,7 +91,19 @@ world.Render(dt);
   fractions of its region; zero = all), `CornersAB/CornersCD` (with `Quad`: four free corners, px from the pivot —
   a top-left, b bottom-left, c bottom-right, d top-right of the UV rectangle).
 - `Flat | Sorted`: lies on the floor like a decal but is painter-sorted with the standing sprites at `Y + SortOffset`
-  (floors and rugs that must stay under some things and over others). Flat sprites never cast.
+  (floors and rugs that must stay under some things and over others). Flat sprites never cast. [rr-lit2d] What a
+  sorted flat sprite shows north of its sort line stands up from it (a headboard, an upper bunk, a sleeper's head on
+  its pillow): those texels are lit at the line, raised by how far north they reach, never out behind the back wall.
+- [rr-lit2d] Indoor light: `terrain.Indoor` (a byte per tile, then `terrain.UpdateIndoor()`) marks open interiors,
+  and `Env.IndoorLight` (linear, a game input) is added there, sampled nearest so it stops at the walls.
+- [hallowdeep] Underground: `terrain.Covered` (a byte per tile, sent by the same `UpdateIndoor()`) takes the sun and
+  the sky's ambient away, so a dug hall is dark at noon and lit only by `IndoorLight` and lamps. Rain, snow, splashes,
+  mist, puddles and lying snow stay out of covered tiles too.
+  `terrain.SoftIndoor = true` (before the first frame) blends both masks between tiles: daylight fades into a cave
+  mouth. Default off: a room's light stops at its walls.
+- [hallowdeep] Pixel art: `new SpriteAtlas2D { PixelArt = true }` (before the first `Add`) samples nearest and edge to
+  edge, so texels stay hard and equal at a whole number of screen pixels per texel. `terrain.CalmWater = true` gives
+  the eight-material ground few glints and a thin shore instead of the dense sparkle of open water.
 - `atlas.White`: a white sprite for solid fills (rectangles, thick lines: `Quad` + tint). `atlas.Update(index, rgba)`
   repaints a sprite in place (same texel size); `Add` after `Upload` works too — the next `Upload` sends only the
   changed pages (`atlas.Dirty`). `Particles2D.AddDefaultSprites(atlas)` paints the rain/snow/fire/smoke sprites (call
@@ -121,7 +133,9 @@ world.Render(dt);
   the default day, on the same constants (one grade pass): every field is an offset from "no change" — `Sun`,
   `Ambient`, `Tint` (colour scale − 1 per channel), `Exposure`, `Contrast`, `Saturation` (scale − 1), `Lift` (added),
   `Haze` (added to the fog), `HazeColor` mixed in by `HazeMix`, `ShadowLength`, `ShadowStrength` (scale − 1),
-  `Veil` (scale − 1 of `Env.VeilScale`) and `VeilEdge` (added to `Env.VeilEdge`). `default` is neutral;
+  `Veil` (scale − 1 of `Env.VeilScale`) and `VeilEdge` (added to `Env.VeilEdge`), `Moon` and `Lamps` (scale − 1 per
+  channel of `Env.MoonTint`, which tints `Env.Moonlight`, and `Env.LampTint`, which tints every point light as it is
+  uploaded: lamp warmth and level; both reset to 1 by `DayCycle`). `default` is neutral;
   `EnvLook2D.Add(a, b, weight)` composes presets (offsets add, haze colours blend by weight). A game composes its
   season × weather × time look once a frame (RYE & RUIN: `AtmosSky`) and sets it before `DayCycle`.
 - [rr-atmos] **Weather veils**: the grade pass mixes a screen-space snow veil (`Weather2D.Blizzard`) and an ochre one
@@ -229,7 +243,9 @@ flipped furniture mirrors Dx), `BuildingDef.Lights` (from the footprint's top-le
 the footprint, by day too), a dim warm doorway light per lived-in house at night (0.33: a pool on the ground; the
 windows carry the house's glow). Each flickers on its own phase;
 `LightSpec.Night` lamps burn dusk to dawn; hearths glow a little by day. Lights under a roof fade with it (closed
-houses show the doorway glow; cut away, their hearths and candles light the rooms). Point light also fades with a
+houses show the doorway glow; cut away, their hearths and candles light the rooms). `LitIndoor`: every room of an open
+house gets dim candlelight at night ((0.34, 0.22, 0.12) linear × night, following its roof), so people asleep in a
+room without a hearth (the hall's side rooms) read. Point light also fades with a
 standing pixel's rise above its foot (full to 24 px, half at an eave ~60 px up, under a tenth at a ridge 150 px up),
 so a lamp at a door lights the facade, not the whole roof above it.
 

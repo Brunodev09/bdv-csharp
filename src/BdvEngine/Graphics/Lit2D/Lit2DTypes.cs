@@ -247,6 +247,8 @@ public struct Weather2D
     public float SnowCover;
     /// <summary>Wet ground + puddles.</summary>
     public float Wet;
+    /// <summary>What colour the rain is (multiplies the ordinary one). Zero = plain water.</summary>
+    public Vector3 RainTint;
 
     public static Weather2D Clear(float clouds = 0.35f) => new() { Clouds = clouds };
 }

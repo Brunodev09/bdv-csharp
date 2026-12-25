@@ -57,6 +57,8 @@ public sealed partial class Lit2DWorld
         p.Tex("uShadowTex", 2, _shadow!.Color);
         p.Tex("uNoise", 3, _noiseTex);
         p.Tex("uSunField", 9, _sunField?.Color ?? _shadow.Color);
+        p.Set("uIndoor", Env.IndoorLight); // [rr-lit2d]
+        p.Tex("uIndoorMap", 10, Terrain.IndoorTex);
     }
 
     /// <summary>Static occluder heights + this frame's discs into the light frame (R = height px,
@@ -228,9 +230,10 @@ public sealed partial class Lit2DWorld
         _progTerrain.Tex("uWear", 7, Terrain.WearTex);
         _progTerrain.Tex("uPaint", 8, painted ? Terrain.PaintedArray!.GlHandle : mats, TextureTarget.Texture2DArray);
         float laysSnow = Terrain.PaintedSnow ? 1f : 0f;
+        float calm = Terrain.CalmWater ? 2f : 0f;
         _progTerrain.Set("uPaintGrid", painted
             ? new Vector4(Terrain.PaintChunkPx, Terrain.PaintChunksX, Terrain.PaintChunksY, laysSnow)
-            : Vector4.Zero);
+            : new Vector4(0f, 0f, 0f, calm));
         gl.BindVertexArray(Terrain.MeshVao);
         // [rr-lit2d] only the mesh rows that can reach the view (the mesh is row-major): a big map no longer runs its
         // whole terrain through the vertex shader every frame
@@ -251,7 +254,8 @@ public sealed partial class Lit2DWorld
         _progSprite.Tex("uInst", 4, _instTex, TextureTarget.TextureBuffer);
         _progSprite.Tex("uAtlas", 5, Atlas.Color!.GlHandle, TextureTarget.Texture2DArray);
         _progSprite.Tex("uAux", 6, Atlas.Aux!.GlHandle, TextureTarget.Texture2DArray);
-        _progSprite.Set("uMoon", Env.Moonlight * Env.Night);   // [rr-lit2d] moonlit standing sprites' least light
+        // [rr-lit2d] moonlit standing sprites' least light ([rr-atmos] × the look's moon tint)
+        _progSprite.Set("uMoon", Env.Moonlight * Env.MoonTint * Env.Night);
         DrawIndexed(0, _groundCount);
         DrawIndexed(_groundCount, _visibleCount);
         if (particleCount > 0)

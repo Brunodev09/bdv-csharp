@@ -60,6 +60,8 @@ float terrainH(vec2 p) {
 uniform sampler2D uLightTex;
 uniform sampler2D uShadowTex;
 uniform sampler2D uSunField;
+uniform sampler2D uIndoorMap;
+uniform vec3 uIndoor;
 uniform sampler2D uNoise;
 uniform vec4 uLightFrame;
 uniform vec3 uAmbient;
@@ -120,7 +122,11 @@ vec3 lightAtK(vec2 p, float sunBias, float underwater, float sunScale, float ris
   sh *= uSunShadow * (1.0 - underwater);
   float cl = cloudShade(p);
   vec3 sun = uSunColor * sunScale * (1.0 - sh) * (1.0 - 0.6 * cl);
-  return uAmbient * (1.0 - 0.12 * cl) + sun + pointLight(p) * lampAtRise(rise);
+  // [rr-lit2d] candlelight in open interiors (tiles the game marks, nearest: it stops at the walls)
+  // [hallowdeep] its G: rock or roof overhead, which keeps the sun and the sky out
+  vec2 inside = texture(uIndoorMap, p / (uGrid * uTile)).rg;
+  vec3 sky = (uAmbient * (1.0 - 0.12 * cl) + sun) * (1.0 - inside.g);
+  return sky + uIndoor * inside.r + pointLight(p) * lampAtRise(rise);
 }
 
 vec3 lightAt(vec2 p, float sunBias, float underwater, float sunScale) {
@@ -133,6 +139,8 @@ float fogAt(vec2 p, float height) {
   }
   float n = texture(uNoise, p * 0.0016 + uCloud.zw * 0.8).r * 0.6 + texture(uNoise, p * 0.005 - uCloud.zw).r * 0.4;
   float k = uFog.x * exp(-max(height - uFog.z, 0.0) / uFog.y) * mix(1.0, n * 1.8, uFog.w);
+  // [hallowdeep] no mist under rock or roof
+  k *= 1.0 - texture(uIndoorMap, p / (uGrid * uTile)).g;
   return clamp(k, 0.0, 0.9);
 }
 
@@ -286,6 +294,7 @@ void main() {
     alb = groundAlbedo(bedP, paved, soil);
   }
   float flatness = smoothstep(0.82, 0.97, n.z);
+  float open = 1.0 - texture(uIndoorMap, p / (uGrid * uTile)).g; // [hallowdeep] rain and snow stay outside
   // painted ground brings its own wet darkening, and its own snow unless uPaintGrid.w says Lit2D lays it
   if (uWeather.x > 0.0 && depthW < 0.0 && (!painted || uPaintGrid.w > 0.5)) {
     vec2 tuv = p / (uGrid * uTile);
@@ -296,14 +305,14 @@ void main() {
     vec3 snow = mix(vec3(0.72, 0.77, 0.83), vec3(0.93, 0.94, 0.93), sn.y);
     snow *= 0.97 + 0.06 * texture(uNoise, p * 0.04).r;
     snow = mix(snow, vec3(0.36, 0.34, 0.31), trodden * 0.75);
-    alb = mix(alb, snow, sn.x * smoothstep(0.0, 1.5, -depthW));
+    alb = mix(alb, snow, sn.x * open * smoothstep(0.0, 1.5, -depthW));
   }
   float puddle = 0.0;
   if (uWeather.y > 0.0 && depthW < 0.0) {
-    alb *= painted ? 1.0 : 1.0 - 0.32 * uWeather.y;
+    alb *= painted ? 1.0 : 1.0 - 0.32 * uWeather.y * open;
     float pn = texture(uNoise, p * 0.0042 + 0.3).r * 0.8 + texture(uNoise, p * 0.017).r * 0.2;
     float where = max(soil, paved * 0.45);
-    puddle = uWeather.y * smoothstep(0.6, 0.66, pn) * flatness * smoothstep(0.3, 0.7, where);
+    puddle = open * uWeather.y * smoothstep(0.6, 0.66, pn) * flatness * smoothstep(0.3, 0.7, where);
   }
   float lam = clamp(dot(n, uSunDir3) / max(uSunDir3.z, 0.25), 0.25, 1.7);
   float sunScale = mix(lam, 1.0, underwater);
@@ -339,11 +348,12 @@ void main() {
     // [rr-lit2d] painted water is light and calm (its painter shaded it and drew its shore): sparkles on ~0.4 % of it
     // and foam only at the very edge, or the whole surface reads as glitter and froth (the board's dark water keeps
     // its dense glints: r1·r2 > 0.37 is ~9 % of the noise)
-    float glint = painted ? smoothstep(0.52, 0.6, r1 * r2) * 0.6 : pow(clamp(r1 * r2 * 2.2, 0.0, 1.0), 6.0);
+    bool calm = painted || uPaintGrid.w > 1.5;
+    float glint = calm ? smoothstep(0.52, 0.6, r1 * r2) * 0.6 : pow(clamp(r1 * r2 * 2.2, 0.0, 1.0), 6.0);
     col += glint * (uSunColor * 0.8 + pointLight(p) * 0.9 + uAmbient * 0.3) * smoothstep(0.0, 3.0, depthW);
     float foamWave = 0.55 + 0.45 * sin(uTime * 1.3 + texture(uNoise, p * 0.05).r * 12.0);
-    float foam = (1.0 - smoothstep(0.2, painted ? 1.0 : 2.6, depthW)) * foamWave;
-    col = mix(col, vec3(0.82, 0.84, 0.8) * L, foam * (painted ? 0.14 : 0.45));
+    float foam = (1.0 - smoothstep(0.2, calm ? 1.0 : 2.6, depthW)) * foamWave;
+    col = mix(col, vec3(0.82, 0.84, 0.8) * L, foam * (calm ? 0.14 : 0.45));
   }
   float f = fogAt(p, max(h, uWaterLevel));
   col = mix(col, fogColor(p), f);
@@ -390,6 +400,7 @@ out float vRise;
 flat out vec4 vTint;
 flat out vec4 vFx;
 flat out float vMoon;
+flat out float vBack;
 void main() {
   int id = int(aIdx);
   vec4 t0 = fetchI(id, 0);
@@ -434,13 +445,17 @@ void main() {
     vFloor = vec2(base.x + rl.x, base.y + 1.5);
     vHeight = hz + max(t0.z - rl.y, 0.0);
     vRise = max(t0.z - rl.y, 0.0);
-    depthY = base.y + 4.0;
+    // what hangs below the foot (a body lying toward us, a big beast's near legs) is that much nearer: level ground
+    // must not cut it off
+    depthY = base.y + 4.0 + max(rl.y, 0.0);
   }
   vPage = t0.w;
   vTint = t4;
   vFx = vec4(t5.x, t5.y, t5.w, flags);
-  // [rr-lit2d] moonlight floor: standing sprites only (the ground, rugs and floors stay as dark as the night)
+  // [rr-lit2d] moonlight floor: standing sprites only (the ground, rugs and floors stay as dark as the night); a
+  // sorted flat sprite carries its sort line in that slot instead
   vMoon = isFlat ? 0.0 : t5.z;
+  vBack = isFlat && hasFlag(flags, 32.0) ? t5.z : -1.0e9;
   gl_Position = toClip(sw, depthY);
 }
 ";
@@ -457,6 +472,7 @@ in float vRise;
 flat in vec4 vTint;
 flat in vec4 vFx;
 flat in float vMoon;
+flat in float vBack;
 out vec4 frag;
 void main() {
   vec4 c = texture(uAtlas, vec3(vUV, vPage));
@@ -468,10 +484,18 @@ void main() {
   vec4 aux = texture(uAux, vec3(vUV, vPage));
   float flags = vFx.w;
   alb = mix(alb, vec3(0.9, 0.92, 0.97), clamp(aux.r * uWeather.x * 1.3, 0.0, 0.92));
-  alb *= 1.0 - uWeather.y * 0.2 * (1.0 - aux.r * 0.5);
+  alb *= 1.0 - uWeather.y * 0.2 * (1.0 - aux.r * 0.5) * (1.0 - texture(uIndoorMap, vFloor / (uGrid * uTile)).g);
   // standing sprites sample the sun 7 px toward it (past their own foot shadow); flat ones exactly where they lie
   float sunBias = hasFlag(flags, 2.0) ? 0.0 : 7.0;
-  vec3 L = hasFlag(flags, 4.0) ? vec3(1.0) : lightAtK(vFloor, sunBias, 0.0, 1.0, vRise);
+  // [rr-lit2d] what a sorted flat sprite shows north of its sort line stands up from it (a headboard, an upper bunk,
+  // a sleeper's head on its pillow): lit at the line, raised by how far north it reaches, not out behind the wall
+  vec2 lp = vFloor;
+  float rise = vRise;
+  if (lp.y < vBack) {
+    rise += vBack - lp.y;
+    lp.y = vBack;
+  }
+  vec3 L = hasFlag(flags, 4.0) ? vec3(1.0) : lightAtK(lp, sunBias, 0.0, 1.0, rise);
   // [rr-lit2d] a moonlit standing sprite never drops below the moon's light at night (a floor, not an addition: lamp
   // light and daylight are unchanged), so figures away from every lamp keep their silhouette and clothing colour
   L = max(L, uMoon * vMoon);

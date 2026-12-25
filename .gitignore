@@ -30,6 +30,9 @@ src/Examples/AshenCoach/
 src/Examples/AshenCoach.Sim/
 src/Examples/DarkerBelow/
 src/Examples/Delvehold/
+src/Examples/Hallowdeep/
+src/Examples/Hallowdeep.Sim/
+src/Examples/Hallowdeep.Tests/
 src/Examples/HelloScenes/
 src/Examples/Lattice12/
 src/Examples/Mothlight/

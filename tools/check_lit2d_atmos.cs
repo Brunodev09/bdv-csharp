@@ -6,7 +6,8 @@
 //
 //   1. Look: neutral changes nothing; presets move the env the way they say (winter: colder sun, less saturation,
 //      longer shadows; dust: more and ochre fog); Add sums offsets and blends haze colours by weight; the weather
-//      veils' strength and edge shape (VeilScale / VeilEdge) follow the look and reset every day-cycle call.
+//      veils' strength and edge shape (VeilScale / VeilEdge), the moon and lamp tints (MoonTint / LampTint) follow
+//      the look and reset every day-cycle call.
 //   2. Dust: Weather2D.Dust keeps the view filled at its density like rain (±15 %), and empties when it stops.
 //   3. Leaves fall, land and lie, then fade; puffs and motes live their life and go; FadeOutKind ends a kind
 //      within its time through the fade.
@@ -76,6 +77,19 @@ C(MathF.Abs(capped.VeilScale - 0.75f) < 1e-5f && MathF.Abs(capped.VeilEdge - 0.5
 var edgeSum = EnvLook2D.Add(capLook, capLook, 1.5f);
 C(!capLook.IsNeutral && MathF.Abs(edgeSum.VeilEdge - 1.25f) < 1e-5f && MathF.Abs(edgeSum.Veil + 0.625f) < 1e-5f,
     "veils: Add sums them (the env clamps the edge to 1)", $"veil {edgeSum.Veil:0.000} edge {edgeSum.VeilEdge:0.00}");
+// the moon and lamp tints: neutral by default, a night look warms the lamps and cools the moon less, and the next
+// day-cycle call starts from 1 again
+C(plain.MoonTint == Vector3.One && plain.LampTint == Vector3.One, "moon and lamps: as given by default");
+var nightLook = new EnvLook2D { Moon = new Vector3(0f, 0f, -0.2f), Lamps = new Vector3(0.5f, 0.3f, 0f) };
+var night = new Lit2DEnv { Look = nightLook };
+night.DayCycle(23f, weather, 3f);
+night.DayCycle(23f, weather, 3f);
+C(Vector3.Distance(night.MoonTint, new Vector3(1f, 1f, 0.8f)) < 1e-5f
+    && Vector3.Distance(night.LampTint, new Vector3(1.5f, 1.3f, 1f)) < 1e-5f,
+    "moon and lamps: a look tints them, once per day-cycle call", $"moon {night.MoonTint} lamps {night.LampTint}");
+var lampSum = EnvLook2D.Add(nightLook, nightLook, 0.5f);
+C(!nightLook.IsNeutral && MathF.Abs(lampSum.Lamps.X - 0.75f) < 1e-5f && MathF.Abs(lampSum.Moon.Z + 0.3f) < 1e-5f,
+    "moon and lamps: Add sums them", $"lamps {lampSum.Lamps} moon {lampSum.Moon}");
 
 // ── 2. dust ───────────────────────────────────────────────────────────────────────
 Console.WriteLine("2. blowing dust");

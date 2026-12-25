@@ -66,6 +66,7 @@ public sealed partial class Lit2DWorld
             _occVersion = Occluders.Version;
             _sunFieldValid = false;
         }
+        Terrain.SyncIndoor(); // [rr-lit2d]
         PrepareFrame(viewW, viewH);
         int staticSlots = _staticCount;
         bool staticChanged = _staticDirty;
@@ -417,13 +418,15 @@ public sealed partial class Lit2DWorld
             if (l.Color.X + l.Color.Y + l.Color.Z <= 0.002f)
                 continue;
             int o = n * 8;
+            // [rr-atmos] the look's lamp tint (warmth and level of every lamp, e.g. at night)
+            var lamp = Env.LampTint;
             _lightData[o] = l.X;
             _lightData[o + 1] = l.Y;
             _lightData[o + 2] = l.Z;
             _lightData[o + 3] = l.Radius;
-            _lightData[o + 4] = l.Color.X;
-            _lightData[o + 5] = l.Color.Y;
-            _lightData[o + 6] = l.Color.Z;
+            _lightData[o + 4] = l.Color.X * lamp.X;
+            _lightData[o + 5] = l.Color.Y * lamp.Y;
+            _lightData[o + 6] = l.Color.Z * lamp.Z;
             _lightData[o + 7] = l.Size;
             n++;
         }
@@ -441,6 +444,7 @@ public sealed partial class Lit2DWorld
 
     private unsafe int UploadParticles()
     {
+        Particles.Shelter(Terrain?.CoveredOrNone, Terrain?.TilesW ?? 0, Terrain?.TilesH ?? 0, Terrain?.Tile ?? 1f);
         int n = Particles.Pack(Atlas);
         if (n == 0)
             return 0;

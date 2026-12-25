@@ -26,6 +26,9 @@ public sealed partial class Terrain2D : IDisposable
     public readonly byte[] MaterialIds;
     public readonly byte[] Wear;
     public float WaterLevel;
+    /// <summary>[hallowdeep] Calm water on the eight-material ground: few glints and a thin shore, as painted ground has
+    /// (false: the dense sparkle of wind on open water).</summary>
+    public bool CalmWater;
     /// <summary>The 8 material images (512² RGBA8 straight, tileable over 256 world px).</summary>
     public Texture? MaterialArray
     {
@@ -221,6 +224,7 @@ public sealed partial class Terrain2D : IDisposable
             if (t != 0)
                 gl.DeleteTexture(t);
         }
+        FreeIndoor(gl); // [rr-lit2d]
         if (MeshVao != 0)
         {
             gl.DeleteVertexArray(MeshVao);
