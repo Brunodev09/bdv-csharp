@@ -37,6 +37,9 @@ src/Examples/Netherreign/
 src/Examples/NovaRoma/
 src/Examples/RyeAndRuin/
 src/Examples/RyeAndRuin.Sim/
+src/Examples/Slowfin/
+src/Examples/Slowfin.Checks/
+src/Examples/Slowfin.Sim/
 src/Examples/Starter/
 src/Examples/TsGame/
 src/Examples/Underhock/

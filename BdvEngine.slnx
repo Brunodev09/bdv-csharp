@@ -25,6 +25,9 @@
     <Project Path="src/Examples/NovaRoma/NovaRoma.csproj" />
     <Project Path="src/Examples/RyeAndRuin.Sim/RyeAndRuin.Sim.csproj" />
     <Project Path="src/Examples/RyeAndRuin/RyeAndRuin.csproj" />
+    <Project Path="src/Examples/Slowfin.Checks/Slowfin.Checks.csproj" />
+    <Project Path="src/Examples/Slowfin.Sim/Slowfin.Sim.csproj" />
+    <Project Path="src/Examples/Slowfin/Slowfin.csproj" />
     <Project Path="src/Examples/SpritesheetEditor/SpritesheetEditor.csproj" />
     <Project Path="src/Examples/Starter/Starter.csproj" />
     <Project Path="src/Examples/StressGame/StressGame.csproj" />
