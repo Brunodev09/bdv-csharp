@@ -1,4 +1,4 @@
-// FilePicker — the operating system's own "open a file" chooser (Finder on macOS, Explorer on Windows, GTK / KDE on Linux),
+// FilePicker — the operating system's own "open a file" and "save as" choosers (Finder on macOS, Explorer on Windows, GTK / KDE on Linux),
 // for games and tools that let the player bring in a file of their own. Each platform's standard tool runs in its own
 // process on a background thread (macOS: osascript `choose file`; Windows: PowerShell + WinForms OpenFileDialog; Linux:
 // zenity, then kdialog), so the game keeps rendering while the dialog is open and nothing new ships with the engine.
@@ -15,6 +15,9 @@ public static class FilePicker
 
     /// <summary>Tests and headless runs: answer instead of opening a dialog (null = the real dialog).</summary>
     public static Func<string, string[]?, string?>? Override;
+
+    /// <summary>The same for <see cref="SaveAsync"/>: it gets the title and the suggested name.</summary>
+    public static Func<string, string, string?>? SaveOverride;
 
     private static int _open;
     /// <summary>A chooser is open now (one at a time: a second call while one is open returns null at once).</summary>
@@ -40,6 +43,68 @@ public static class FilePicker
         });
     }
 
+    /// <summary>Ask the player where to save a file, with the system's own dialog; it also asks before a file is replaced.
+    /// Nothing is written here.</summary>
+    /// <param name="suggestedName">The name that is filled in, with its extension.</param>
+    /// <param name="startDir">Where it opens; without it the Downloads folder, as in a browser, or else the home folder.</param>
+    /// <returns>The absolute path, or null: the player cancelled, a chooser is open already, or this system has none.</returns>
+    public static Task<string?> SaveAsync(string title, string suggestedName, string? startDir = null)
+    {
+        if (SaveOverride is { } answer)
+            return Task.FromResult(answer(title, suggestedName));
+        if (Interlocked.CompareExchange(ref _open, 1, 0) != 0)
+            return Task.FromResult<string?>(null);
+        return Task.Run(() =>
+        {
+            try
+            {
+                return AskWhereToSave(title, Path.GetFileName(suggestedName), startDir);
+            }
+            catch
+            {
+                return null;
+            }
+            finally
+            {
+                Volatile.Write(ref _open, 0);
+            }
+        });
+    }
+
+    private static string? AskWhereToSave(string title, string name, string? startDir)
+    {
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string downloads = Path.Combine(home, "Downloads");
+        string folder = Directory.Exists(startDir) ? startDir : Directory.Exists(downloads) ? downloads : home;
+        string? path;
+        if (OperatingSystem.IsMacOS())
+        {
+            path = Run("osascript", "-e", "activate",
+                "-e", $"POSIX path of (choose file name with prompt {AppleText(title)} default name {AppleText(name)}"
+                    + $" default location (POSIX file {AppleText(folder)}))");
+        }
+        else if (OperatingSystem.IsWindows())
+        {
+            path = Run("powershell", "-NoProfile", "-STA", "-Command",
+                "Add-Type -AssemblyName System.Windows.Forms;" +
+                "$d = New-Object System.Windows.Forms.SaveFileDialog;" +
+                $"$d.Title = {PowerShellText(title)}; $d.FileName = {PowerShellText(name)};" +
+                $"$d.InitialDirectory = {PowerShellText(folder)};" +
+                "if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write($d.FileName) }");
+        }
+        else
+        {
+            string suggestion = Path.Combine(folder, name);
+            path = Run("zenity", "--file-selection", "--save", "--confirm-overwrite", "--title", title, "--filename", suggestion)
+                ?? Run("kdialog", "--title", title, "--getsavefilename", suggestion);
+        }
+        return path == null ? null : Path.GetFullPath(path);
+    }
+
+    private static string AppleText(string text) => "\"" + text.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+
+    private static string PowerShellText(string text) => "'" + text.Replace("'", "''") + "'";
+
     private static string? Pick(string title, string[]? ext, string? startDir)
     {
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -51,19 +116,17 @@ public static class FilePicker
         if (OperatingSystem.IsMacOS())
         {
             // `activate` brings osascript's dialog in front of the game window; `of type` takes extensions; cancel = exit 1
-            static string Q(string s) => "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
-            var type = exts.Length > 0 ? " of type {" + string.Join(", ", exts.Select(Q)) + "}" : "";
+            var type = exts.Length > 0 ? " of type {" + string.Join(", ", exts.Select(AppleText)) + "}" : "";
             path = Run("osascript", "-e", "activate",
-                "-e", $"POSIX path of (choose file with prompt {Q(title)}{type} default location (POSIX file {Q(dir)}))");
+                "-e", $"POSIX path of (choose file with prompt {AppleText(title)}{type} default location (POSIX file {AppleText(dir)}))");
         }
         else if (OperatingSystem.IsWindows())
         {
-            static string Ps(string s) => "'" + s.Replace("'", "''") + "'";
             var filter = exts.Length > 0 ? $"Files|{string.Join(";", exts.Select(e => "*." + e))}|All files|*.*" : "All files|*.*";
             path = Run("powershell", "-NoProfile", "-STA", "-Command",
                 "Add-Type -AssemblyName System.Windows.Forms;" +
                 "$d = New-Object System.Windows.Forms.OpenFileDialog;" +
-                $"$d.Title = {Ps(title)}; $d.Filter = {Ps(filter)}; $d.InitialDirectory = {Ps(dir)};" +
+                $"$d.Title = {PowerShellText(title)}; $d.Filter = {PowerShellText(filter)}; $d.InitialDirectory = {PowerShellText(dir)};" +
                 "if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write($d.FileName) }");
         }
         else

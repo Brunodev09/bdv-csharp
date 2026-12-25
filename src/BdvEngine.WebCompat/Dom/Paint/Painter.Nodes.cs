@@ -513,6 +513,8 @@ internal static partial class Painter
     // ── after the walk ─────────────────────────────────────────────────────────────────────────────────────────────────
 
     private static readonly List<int> _changedNodes = new();
+    /// <summary>The scroll bar instances <see cref="PatchScrollbars"/> painted again in place: index and bounds before.</summary>
+    private static readonly List<(int At, Damage.Box Was)> _patchedBars = new();
     private static bool[] _nodeMoved = new bool[16];
     private static int[] _nodeLastInst = new int[16];
 
@@ -574,9 +576,16 @@ internal static partial class Painter
     /// instances hash in node space, so the diff saw nothing).</summary>
     private static void NodeDamage()
     {
-        if (_changedNodes.Count == 0)
+        if (_changedNodes.Count == 0 && _patchedBars.Count == 0)
             return;
         int cut = -1;
+        // (a bar painted in place lies among copied instances, which the diff takes for unchanged)
+        foreach (var (at, was) in _patchedBars)
+        {
+            if (cut < 0)
+                cut = Damage.CutOf(_cur, (int)_fbW, (int)_fbH);
+            Damage.AddMoved(was, _cur.Bounds[at], at >= cut);
+        }
         foreach (int id in _changedNodes)
         {
             var was = id < _prev.NodeCount && _prev.Nodes[id].Live ? _prev.Nodes[id].ClipBox : default;
@@ -622,11 +631,12 @@ internal static partial class Painter
     }
 
     /// <summary>[scroll] Composited scrollers whose scroll offset changed while the unit that paints their styled scrollbars was
-    /// copied: their scrollbar instances re-emitted in place (same count; the damage diff sees them) — else the box is
+    /// copied: their scrollbar instances re-emitted in place (same count; <see cref="NodeDamage"/> adds them) — else the box is
     /// invalidated (false: build again).</summary>
     private static bool PatchScrollbars()
     {
         bool ok = true;
+        _patchedBars.Clear();
         for (int id = 1; id < _nodeCount; id++)
         {
             if (!_nodes[id].Live || _nodes[id].Sticky || _nodeOwner[id] is not { } s || s.Element is not { } el)
@@ -663,6 +673,8 @@ internal static partial class Painter
                     for (int k = 0; k < cnt; k++)
                     {
                         int d = idx + k, f = at + k;
+                        ulong oldHash = _cur.Hash[d];
+                        var oldBounds = _cur.Bounds[d];
                         _cur.Items[d] = _cur.Items[f];
                         _cur.Tex[d] = _cur.Tex[f];
                         _cur.Filt[d] = _cur.Filt[f];
@@ -672,6 +684,8 @@ internal static partial class Painter
                         _cur.NFlag[d] = _cur.NFlag[f];
                         _cur.NInfo[d] = _cur.NInfo[f];
                         _cur.Meta(d);
+                        if (_cur.Hash[d] != oldHash)
+                            _patchedBars.Add((d, oldBounds));
                     }
                     _cur.MarkRangeChanged(idx, idx + cnt);
                     Prof.Count("paint.scrollbarsPatched");

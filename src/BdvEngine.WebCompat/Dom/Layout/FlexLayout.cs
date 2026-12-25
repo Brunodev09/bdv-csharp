@@ -502,7 +502,7 @@ internal static partial class LayoutEngine
             {
                 float hs = ch.Kind == BoxKind.Replaced ? float.NaN : SpecToBorder(ch, ics.Height, contentH, false);
                 if (!float.IsNaN(hs))
-                    fixedH = hs;
+                    fixedH = DOM.newerBrowserRules ? ClampSize(ch, hs, contentH, false) : hs;
             }
         }
         else

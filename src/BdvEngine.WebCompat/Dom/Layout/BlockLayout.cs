@@ -952,7 +952,9 @@ internal static partial class LayoutEngine
         float maxX = pw, maxY = ph;
         if (b.IsScroller)
         {
-            void Visit(LayoutBox p, float ox, float oy)
+            // Margins and the end padding belong to the scroller's own content. With the newer rules a box further in,
+            // which hangs out of its parent, counts as it is (a page that fitted got a scroll bar as long as the page).
+            void Visit(LayoutBox p, float ox, float oy, bool isOwn)
             {
                 foreach (var ch in p.Children)
                 {
@@ -974,7 +976,7 @@ internal static partial class LayoutEngine
                             maxX = MathF.Max(maxX, ox + f.X + f.W - b.BorderL);
                             maxY = MathF.Max(maxY, oy + f.Y + f.H - b.BorderT);
                         }
-                        Visit(ch, ox, oy);
+                        Visit(ch, ox, oy, isOwn);
                         continue;
                     }
                     if (ch.Kind == BoxKind.Break)
@@ -983,9 +985,14 @@ internal static partial class LayoutEngine
                     // scrolled content (its containing block is the scroller or inside it — Chrome)
                     if (ch.OutOfFlow && !InScrolledContent(ch, b))
                         continue;
-                    float x1 = ox + ch.X + ch.W + ch.MarginRight - b.BorderL, y1 = oy + ch.Y + ch.H + ch.MarginBottom - b.BorderT;
+                    float x1 = ox + ch.X + ch.W - b.BorderL, y1 = oy + ch.Y + ch.H - b.BorderT;
+                    if (isOwn)
+                    {
+                        x1 += ch.MarginRight;
+                        y1 += EndMargin(ch);
+                    }
                     // in-flow content also extends by the container's end padding
-                    if (!ch.OutOfFlow)
+                    if (!ch.OutOfFlow && isOwn)
                     {
                         x1 += b.PadR;
                         y1 += b.PadB;
@@ -993,10 +1000,13 @@ internal static partial class LayoutEngine
                     maxX = MathF.Max(maxX, x1);
                     maxY = MathF.Max(maxY, y1);
                     if (!ch.ClipsOverflow)
-                        Visit(ch, ox + ch.X, oy + ch.Y);
+                        Visit(ch, ox + ch.X, oy + ch.Y, !DOM.newerBrowserRules);
                 }
             }
-            Visit(b, 0, 0);
+            Visit(b, 0, 0, true);
+            // the end padding also comes after the last line of text that stands in the scroller itself
+            if (DOM.newerBrowserRules && b.Kind == BoxKind.Block && HasIfc(b))
+                maxY = MathF.Max(maxY, b.PadT + b.ContentBlockH + b.PadB);
             // [dom-fixes] a textarea scrolls its text (its wrapped lines)
             if (b.Element is HTMLTextAreaElement ta)
                 maxY = MathF.Max(maxY, Paint.Controls.TextAreaContentHeight(b, ta));
@@ -1010,6 +1020,17 @@ internal static partial class LayoutEngine
             else
                 ClampScroll(b);
         }
+    }
+
+    /// <summary>The margin below a box in a scroller; with the newer rules also the one of its last child that goes through
+    /// it.</summary>
+    private static float EndMargin(LayoutBox box)
+    {
+        if (!DOM.newerBrowserRules || box.OutOfFlow)
+            return box.MarginBottom;
+        var margin = Strut.Of(box.MarginBottom);
+        margin.Add(box.EscBottom);
+        return margin.Value;
     }
 
     // [dom-layout] a measuring pass (a flex item sized before it is stretched, a grid / table cell measured first) lays boxes

@@ -1,0 +1,22 @@
+<style>
+body { margin: 0; }
+.bars ::-webkit-scrollbar { width: 10px; height: 12px; }
+.bars ::-webkit-scrollbar-track { background: #222; }
+.bars ::-webkit-scrollbar-thumb { background: #2b2; }
+#tall, #wide, #short, #both, #bordered { position: absolute; }
+#tall { left: 20px; top: 20px; width: 120px; height: 200px; overflow-y: scroll; }
+#wide { left: 180px; top: 20px; width: 200px; height: 80px; overflow-x: scroll; overflow-y: hidden; }
+#short { left: 180px; top: 130px; width: 100px; height: 90px; overflow-y: scroll; }
+#both { left: 420px; top: 20px; width: 160px; height: 160px; overflow: scroll; }
+#bordered { left: 620px; top: 20px; width: 120px; height: 160px; overflow-y: scroll; border: 7px solid #000; padding: 5px; box-sizing: border-box; }
+#scaled { position: absolute; left: 20px; top: 260px; transform: scale(2); transform-origin: 0 0; }
+#half { width: 100px; height: 80px; overflow-y: scroll; }
+</style>
+<div class="bars">
+  <div id="tall"><div style="height: 2000px"></div></div>
+  <div id="wide"><div style="width: 900px; height: 20px"></div></div>
+  <div id="short"><div style="height: 30px"></div></div>
+  <div id="both"><div style="width: 640px; height: 480px"></div></div>
+  <div id="bordered"><div style="height: 900px"></div></div>
+  <div id="scaled"><div id="half"><div style="height: 400px"></div></div></div>
+</div>

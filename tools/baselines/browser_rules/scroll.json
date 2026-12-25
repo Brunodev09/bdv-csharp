@@ -1,0 +1,72 @@
+{
+ "drag the thumb down": {
+  "left": 0,
+  "top": 660,
+  "heard": "pointerdown tall, mousedown tall, pointerup tall, mouseup tall"
+ },
+ "drag the thumb past the end": {
+  "left": 0,
+  "top": 1800,
+  "heard": "pointerdown tall, mousedown tall, pointerup tall, mouseup tall"
+ },
+ "drag the thumb back to the top": {
+  "left": 0,
+  "top": 0,
+  "heard": "pointerdown tall, mousedown tall, pointerup tall, mouseup tall"
+ },
+ "click the track below the thumb": {
+  "left": 0,
+  "top": 175,
+  "heard": "pointerdown tall, mousedown tall, pointerup tall, mouseup tall"
+ },
+ "click the track above the thumb": {
+  "left": 0,
+  "top": 0,
+  "heard": "pointerdown tall, mousedown tall, pointerup tall, mouseup tall"
+ },
+ "drag sideways": {
+  "left": 224,
+  "top": 0,
+  "heard": "pointerdown wide, mousedown wide, pointerup wide, mouseup wide"
+ },
+ "click the track on the right": {
+  "left": 399,
+  "top": 0,
+  "heard": "pointerdown wide, mousedown wide, pointerup wide, mouseup wide"
+ },
+ "press a bar with nothing to scroll": {
+  "left": 0,
+  "top": 0,
+  "heard": "pointerdown short, mousedown short, pointerup short, mouseup short"
+ },
+ "two bars: down": {
+  "left": 0,
+  "top": 130,
+  "heard": "pointerdown both, mousedown both, pointerup both, mouseup both"
+ },
+ "two bars: right": {
+  "left": 170,
+  "top": 130,
+  "heard": "pointerdown both, mousedown both, pointerup both, mouseup both"
+ },
+ "two bars: the corner": {
+  "left": 170,
+  "top": 130,
+  "heard": "pointerdown div, mousedown div, pointermove div, mousemove div, pointerup div, mouseup div, click div"
+ },
+ "with a border": {
+  "left": 0,
+  "top": 186,
+  "heard": "pointerdown bordered, mousedown bordered, pointerup bordered, mouseup bordered"
+ },
+ "scaled to double": {
+  "left": 0,
+  "top": 160,
+  "heard": "pointerdown half, mousedown half, pointerup half, mouseup half"
+ },
+ "beside the bar": {
+  "left": 0,
+  "top": 0,
+  "heard": "pointerdown div, mousedown div, pointermove div, mousemove div, pointerup div, mouseup div, click div"
+ }
+}

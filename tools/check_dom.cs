@@ -322,7 +322,8 @@ foreach (var (sketch, extra, name, frames, dpr) in new[] { ("sketches/dom_perf.c
                                               // animating badges, layers, a nested scroller, styled scrollbars), content changed mid-scroll
                                               ("sketches/dom_scroll.cs", Array.Empty<string>(), "scroll: mid-scroll, sticky stuck, frame 37", "37", "2"),
                                               ("sketches/dom_scroll.cs", Array.Empty<string>(), "scroll: content changed + row added mid-scroll, frame 75", "75", "2"),
-                                              ("sketches/dom_scroll.cs", Array.Empty<string>(), "scroll: window resized / moved, scrollTo, frame 145", "145", "2") })
+                                              ("sketches/dom_scroll.cs", Array.Empty<string>(), "scroll: window resized / moved, scrollTo, frame 145", "145", "2"),
+                                              ("sketches/dom_thumb.cs", Array.Empty<string>(), "scroll: the bar of a list that jumped once, opaque page", "40", "1") })
 {
     string inc = Path.Combine(tmp, "inc.png"), full = Path.Combine(tmp, "full.png");
     var common = new[] { "--frames", frames, "--fixed-dt", "0.016667", "--size", "1600x900", "--offscreen", "--dpr", dpr, "--nostats" }.Concat(extra).ToArray();

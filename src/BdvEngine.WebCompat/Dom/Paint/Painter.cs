@@ -2723,8 +2723,9 @@ internal static partial class Painter
 
     /// <summary><c>::-webkit-scrollbar</c> / <c>-track</c> / <c>-thumb</c> / <c>-corner</c>: each piece painted like a box
     /// with its pseudo-element style (background colour / gradient, border, radius, box-shadow). The thumb length follows
-    /// the visible fraction (at least the bar's thickness), its position the scroll offset. (:hover styles of the pieces and
-    /// dragging the thumb are not supported.)</summary>
+    /// the visible fraction (at least the bar's thickness), its position the scroll offset. With
+    /// <see cref="DOM.newerBrowserRules"/> there is no thumb when nothing can be scrolled, and the bar can be dragged and
+    /// clicked (<see cref="ScrollbarPress"/>). (:hover styles of the pieces are not supported.)</summary>
     private static void PaintScrollbars(LayoutBox b, float x, float y, float w, float h)
     {
         var pseudo = b.Element?._st?.Pseudo;
@@ -2747,22 +2748,18 @@ internal static partial class Painter
             float tx = ox + bw - bR - b.SbW, ty = oy + bT, tw = b.SbW, th = bh - bT - bB - b.SbH;
             Piece(bar, tx, ty, tw, th);
             Piece(track, tx, ty, tw, th);
-            float frac = b.ScrollH > 0 ? Math.Clamp(clientH / b.ScrollH, 0, 1) : 1;
-            float len = MathF.Max(th * frac, MathF.Min(th, tw));
-            float max = MathF.Max(0, b.ScrollH - clientH);
-            float pos = max > 0 ? (th - len) * Math.Clamp(e._scrollY / max, 0, 1) : 0;
-            Piece(thumb, tx, ty + pos, tw, len);
+            var knob = ScrollThumb.Of(clientH, b.ScrollH, th, tw, e._scrollY);
+            if (knob.MaxScroll > 0 || !DOM.newerBrowserRules)
+                Piece(thumb, tx, ty + knob.Position, tw, knob.Length);
         }
         if (b.SbH > 0)
         {
             float tx = ox + bL, ty = oy + bh - bB - b.SbH, tw = bw - bL - bR - b.SbW, th = b.SbH;
             Piece(bar, tx, ty, tw, th);
             Piece(track, tx, ty, tw, th);
-            float frac = b.ScrollW > 0 ? Math.Clamp(clientW / b.ScrollW, 0, 1) : 1;
-            float len = MathF.Max(tw * frac, MathF.Min(tw, th));
-            float max = MathF.Max(0, b.ScrollW - clientW);
-            float pos = max > 0 ? (tw - len) * Math.Clamp(e._scrollX / max, 0, 1) : 0;
-            Piece(thumb, tx + pos, ty, len, th);
+            var knob = ScrollThumb.Of(clientW, b.ScrollW, tw, th, e._scrollX);
+            if (knob.MaxScroll > 0 || !DOM.newerBrowserRules)
+                Piece(thumb, tx + knob.Position, ty, knob.Length, th);
         }
         if (b.SbW > 0 && b.SbH > 0)
         {
@@ -3562,6 +3559,13 @@ internal static partial class Painter
     private static void Decorations(LayoutBox t, Fragment f, TextDeco deco, ComputedStyle ds, ComputedStyle cs, float selX0 = 0, float selX1 = 0, CColor selColor = default)
     {
         var c = ds.TextDecorationColor.Current ? cs.Color : ds.TextDecorationColor;
+        // a line without a colour of its own takes the colour of the letters' outline, if they have one
+        if (DOM.newerBrowserRules && ds.TextDecorationColor.Current && ds.TextStrokeWidth > 0)
+        {
+            var outline = Col(ds.TextStrokeColor, ds);
+            if (!outline.IsTransparent)
+                c = outline;
+        }
         var font = f.Font!;
         float thick = ds.TextDecorationThickness > 0 ? ds.TextDecorationThickness : MathF.Max(1, font.Size / 16f);
         float w = f.W;

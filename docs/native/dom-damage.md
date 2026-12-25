@@ -90,12 +90,16 @@ A z-order change (copies out of order) redraws everything once.
   clip changes. Hit records of node boxes are node-space (HitTester adds the offset and tests the node clip).
 - **Every scroll goes through `Geometry.SetScroll`.** This covers wheel (InputDispatcher), `scrollTop` / `scrollLeft` /
   `scrollTo` / `scrollBy` / `scrollIntoView`, and app key handlers that set `scrollTop` (Mousepad). The engine has no
-  default keyboard scrolling (arrows / PageDown / Space) and no scrollbar dragging. When those are added, they should
+  default keyboard scrolling (arrows / PageDown / Space); scroll bars are dragged only with `DOM.newerBrowserRules`
+  (`ScrollbarPress`, through `Geometry.SetScroll`). When keyboard scrolling is added, it should
   call `SetScroll` too.
 - **Text under an animating transform** (a pulsing card, a zooming badge) is rastered at a quarter-octave scale and
   drawn with scaled quads, as under `will-change: transform`. Before, every frame rastered new exact-size glyphs. The
   glyph atlas filled and restarted about once a second on the lobby, re-rastering every tile and every glyph on screen
   (30–100 ms hitches).
+- **Scroll bars painted in place.** When only the offset changed, `PatchScrollbars` paints the bar again among copied
+  instances, which the diff takes for unchanged; `NodeDamage` adds its old and new place. Without that the thumb stood
+  still on a page with an opaque background (2026-12-25, `sketches/dom_thumb.cs` in `check_dom`).
 - **Small boxes.** Every LayoutBox carries only `SNode` (ushort; `NewNode` caps ids at 65,535) and one reference,
   `Nx` (`NodeExtra`). The rest — the node a box owns (`NodeId`), a unit root's `OwnStamp`, the bad-node backoff, where
   its styled scrollbars sit in the list — lives in `Nx`, allocated only on the few boxes that need it (`NodeId` /
@@ -190,7 +194,7 @@ text differs, not the paint), so check `document.body.textContent` too before ca
 ## Not done
 
 - Composited scrolling covers scrollers under a unit-scale, axis-aligned transform; a scroller inside a rotated / scaled
-  layer still repaints what it moves. Default keyboard scrolling and scrollbar dragging do not exist in the engine yet
+  layer still repaints what it moves. Default keyboard scrolling does not exist in the engine yet
   (see above).
 - Compositor-only *transform* animations: a transform-animated layer is rastered once and resampled (as before), but its
   paint unit is still re-walked every frame (new device matrices); an SVG whose scale animates re-rasterises at every scale.

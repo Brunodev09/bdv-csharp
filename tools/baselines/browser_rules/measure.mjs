@@ -1,4 +1,5 @@
-// Makes chrome.json: the place of every element with a data-k within its section, in Chrome at normal scale.
+// Makes chrome.json: the place of every element with a data-k within its section, and the scroll and inner size of every
+// element with a data-s, in Chrome at normal scale.
 //   node measure.mjs <folder with node_modules/playwright-core>
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -19,6 +20,8 @@ const places = await tab.evaluate(() => Object.fromEntries([...document.querySel
   const numbers = [place.x - section.x, place.y - section.y, place.width, place.height];
   return [element.dataset.k, numbers.map(number => Math.round(number * 1000) / 1000)];
 })));
+Object.assign(places, await tab.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-s]')].map(element =>
+  [element.dataset.s, [element.scrollWidth, element.scrollHeight, element.clientWidth, element.clientHeight]]))));
 await browser.close();
 writeFileSync(here + '/chrome.json', JSON.stringify(places).replaceAll('],', '],\n') + '\n');
 console.log(Object.keys(places).length + ' places');

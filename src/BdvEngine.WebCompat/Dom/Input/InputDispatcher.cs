@@ -40,6 +40,7 @@ internal sealed class InputDispatcher
     private Element? _dragArmed;
     private float _dragStartX, _dragStartY;
     private bool _dragging;
+    private ScrollbarPress? _scrollbar;   // the button is down on a scroll bar
     private bool _pointerOut;   // a drag cancelled the pointer stream: the next hover update re-enters (pointer events only)
     private DataTransfer? _dt;
     private Element? _dragOver;
@@ -107,6 +108,7 @@ internal sealed class InputDispatcher
         }
         if (_dragging && _dragOver != null && DOM.Now - _lastDragOver > 50)
             DragOverTick(doc);
+        _scrollbar?.Update();
         Tip.Update(doc, _dragging || _capture != null || _popup != null || InputManager.CursorLocked ? null : _hover, X, Y, _buttons);
         var focus = doc._active;
         WantsKeyboard = focus != null && focus._connected && (IsTextField(focus) || (KeyboardSinks.Count > 0 && KeyboardSinks.Contains(focus)));   // [lx-term] terminal views
@@ -165,6 +167,8 @@ internal sealed class InputDispatcher
             _textDrag = null;
         if (Inside(_dragArmed))
             _dragArmed = null;
+        if (Inside(_scrollbar?.Element))
+            _scrollbar = null;
         if (Inside(DragImageElement) && _dragSource != null && !Inside(_dragSource))
             DragImageElement = _dragSource;
         if (Inside(_dragOver))
@@ -500,6 +504,13 @@ internal sealed class InputDispatcher
             _lastMoveY = Y;
             return;
         }
+        if (_scrollbar != null)
+        {
+            _scrollbar.MoveTo(X, Y);
+            _lastMoveX = X;
+            _lastMoveY = Y;
+            return;
+        }
         if (_dragArmed != null && (_buttons & 1) != 0 && (MathF.Abs(X - _dragStartX) > 4 || MathF.Abs(Y - _dragStartY) > 4))
         {
             StartDrag(doc);
@@ -570,6 +581,13 @@ internal sealed class InputDispatcher
                 _activeChain.Add(el);
                 SetState(el, UiState.Active, true);
             }
+        }
+        if (button == 0 && DOM.newerBrowserRules && ScrollbarPress.At(target, X, Y) is { } scrollbar)
+        {
+            _scrollbar = scrollbar;
+            if (allowDefault)
+                Focus(FocusableAncestor(target), fromPointer: true);
+            return;
         }
         if (!allowDefault || disabled)
             return;
@@ -680,6 +698,13 @@ internal sealed class InputDispatcher
         _dragArmed = null;
         var hit = Hit(doc);
         var target = _capture != null && _capture._connected ? _capture : hit;
+        if (button == 0 && _scrollbar != null)
+        {
+            // the bar's box hears of the release wherever the pointer is, and no click follows
+            target = _scrollbar.Element;
+            _scrollbar = null;
+            _downTarget[0] = null;
+        }
         var range = _rangeDrag;
         _rangeDrag = null;
         _textDrag = null;

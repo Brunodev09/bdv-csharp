@@ -1,0 +1,16 @@
+[
+  {"name": "drag the thumb down", "box": "tall", "press": [135, 24], "moves": [[135, 60], [300, 90]]},
+  {"name": "drag the thumb past the end", "box": "tall", "press": [135, 104], "moves": [[135, 500]]},
+  {"name": "drag the thumb back to the top", "box": "tall", "press": [135, 215], "moves": [[135, 0]]},
+  {"name": "click the track below the thumb", "box": "tall", "press": [135, 210], "moves": []},
+  {"name": "click the track above the thumb", "box": "tall", "press": [135, 21], "moves": []},
+  {"name": "drag sideways", "box": "wide", "press": [190, 95], "moves": [[240, 95]]},
+  {"name": "click the track on the right", "box": "wide", "press": [375, 95], "moves": []},
+  {"name": "press a bar with nothing to scroll", "box": "short", "press": [275, 140], "moves": [[275, 190]]},
+  {"name": "two bars: down", "box": "both", "press": [575, 30], "moves": [[575, 70]]},
+  {"name": "two bars: right", "box": "both", "press": [430, 175], "moves": [[470, 175]]},
+  {"name": "two bars: the corner", "box": "both", "press": [575, 175], "moves": [[500, 100]]},
+  {"name": "with a border", "box": "bordered", "press": [728, 30], "moves": [[728, 60]]},
+  {"name": "scaled to double", "box": "half", "press": [210, 270], "moves": [[210, 330]]},
+  {"name": "beside the bar", "box": "tall", "press": [125, 60], "moves": [[125, 90]]}
+]

@@ -115,7 +115,11 @@ public static class DOM
     /// row's width shrinks with the row;</item>
     /// <item>a box that covers a scroller calls for no scroll bar when the scroller gets smaller;</item>
     /// <item><c>ui-monospace</c>, <c>ui-serif</c>, <c>ui-sans-serif</c> and <c>ui-rounded</c> are no fonts (only Safari has them);</item>
-    /// <item><c>columns</c> split a block between two columns, and the first column keeps its first margin.</item>
+    /// <item><c>columns</c> split a block between two columns, and the first column keeps its first margin;</item>
+    /// <item>the <c>height</c> of an item in a flex row stays within its <c>min-height</c> and <c>max-height</c>;</item>
+    /// <item>a styled scroll bar can be dragged and clicked; it has no thumb when nothing scrolls, and none under 20 px;</item>
+    /// <item>an underline without a colour of its own takes the colour of <c>-webkit-text-stroke</c>;</item>
+    /// <item>a box that hangs out of its parent adds no padding to what a scroller scrolls, and text in the scroller itself does.</item>
     /// </list>
     /// Gate: <c>tools/check_browser_rules.cs</c>.</summary>
     public static bool newerBrowserRules;
