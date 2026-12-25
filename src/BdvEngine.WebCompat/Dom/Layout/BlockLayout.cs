@@ -116,6 +116,13 @@ internal static partial class LayoutEngine
         return true;
     }
 
+    /// <summary>[underhock] A block without a height of any kind: the margins above and below it are one (CSS 2.1 §8.3.1).</summary>
+    private static bool IsEmptyBlock(LayoutBox b)
+    {
+        bool hasLeastHeight = b.Style.MinHeight is not ({ IsAuto: true } or { Unit: LU.Px, Px: 0 });
+        return VertEdges(b) == 0 && !hasLeastHeight && b.Style.Height.IsAuto && b.MarkerBox == null;
+    }
+
     // ── the main entry ───────────────────────────────────────────────────────────
 
     /// <summary>
@@ -324,6 +331,8 @@ internal static partial class LayoutEngine
                             long pt = Prof.T();
                             contentH = InlineLayout(b, contentW, cbHChildren);
                             Prof.Add("layout.inline", pt);
+                            if (DOM.newerBrowserRules && contentH == 0 && float.IsNaN(H) && !bfcRoot)
+                                b.CollapsesThrough = IsEmptyBlock(b);
                         }
                         else
                             contentH = LayoutBlockChildren(b, contentW, cbHChildren, float.IsNaN(H));
@@ -372,6 +381,10 @@ internal static partial class LayoutEngine
                 ShiftChildren(b, LUFloor(extra / 2));
         }
 
+        // [underhock] a box that covers a scroller (inset: 0) has the scroller's old size until it is laid out again, and a
+        // larger old size would call for a scroll bar
+        if (DOM.newerBrowserRules && b.Parent != null && cs.IsScrollContainer && IsContainingBlock(b))
+            LayoutOutOfFlow(b, isRoot: false);
         // relative offsets of in-flow children are applied by the container layouts; scroll extent:
         ComputeScrollExtent(b);
         // overflow: auto with a styled scrollbar: add / drop the gutter when the overflow changed, and lay out again

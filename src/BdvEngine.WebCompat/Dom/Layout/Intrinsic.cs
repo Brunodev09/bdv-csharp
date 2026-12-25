@@ -33,12 +33,12 @@ internal static partial class LayoutEngine
         if (b.Kind == BoxKind.Replaced)
         {
             var (w, _) = ReplacedIntrinsic(b);
-            float spec = cs.Width.IsPx ? (cs.BoxSizing == BoxSizing.BorderBox ? cs.Width.Px : cs.Width.Px + edges) : w + edges;
+            float spec = cs.Width.IsPx ? (cs.BoxSizing == BoxSizing.BorderBox ? WidthPx(cs) : WidthPx(cs) + edges) : w + edges;
             mn = mx = spec;
         }
         else if (cs.Width.IsPx)
         {
-            mn = mx = cs.BoxSizing == BoxSizing.BorderBox ? MathF.Max(cs.Width.Px, edges) : cs.Width.Px + edges;
+            mn = mx = cs.BoxSizing == BoxSizing.BorderBox ? MathF.Max(WidthPx(cs), edges) : WidthPx(cs) + edges;
         }
         else if (cs.InlineSizeContained)   // ([scroll] contain: size / inline-size too)
         {
@@ -92,6 +92,21 @@ internal static partial class LayoutEngine
         b.ContentMinValid = true;
         return b.ContentMin;
     }
+
+    /// <summary>[underhock] The max-content border-box width of a flex item without its own min / max-width: the size it grows or
+    /// shrinks from (CSS Flexbox §9.2 step 3 E; the limits come in afterwards, as violations).</summary>
+    private static float MaxContentBeforeLimits(LayoutBox b)
+    {
+        float limited = Intrinsic(b).max;
+        var cs = b.Style;
+        if (b.Kind is BoxKind.Table or BoxKind.Replaced || cs.InlineSizeContained || !(cs.MaxWidth.IsPx || (cs.MinWidth.IsPx && cs.MinWidth.Px > 0)))
+            return limited;
+        float edges = cs.BorderLeftWidth + cs.BorderRightWidth + MarginPx(cs.PaddingLeft) + MarginPx(cs.PaddingRight);
+        return LUCeil(MathF.Max(edges, ContentIntrinsic(b).max + edges));
+    }
+
+    // [underhock] a width is cut to 1/64 px before anything is added up from it, as it is when the box is laid out
+    private static float WidthPx(ComputedStyle cs) => DOM.newerBrowserRules ? LUFloor(cs.Width.Px) : cs.Width.Px;
 
     private static float MarginPx(Len l) => l.IsPx ? l.Px : 0;
 
@@ -413,7 +428,8 @@ internal static partial class LayoutEngine
                     }
             }
         }
-        minW = MathF.Max(minW, word);
+        if (!DOM.newerBrowserRules)
+            minW = MathF.Max(minW, word);
         maxLine = MathF.Max(maxLine, line);
         // trailing collapsible spaces at the end of the content hang
         for (int i = items.Count - 1; i >= 0; i--)
@@ -431,9 +447,13 @@ internal static partial class LayoutEngine
             while (q > 0 && it.Text[q - 1] == ' ')
                 q--;
             maxLine -= it.Shaped!.X[e] - it.Shaped.X[q];
+            if (!it.Box.Style.Wraps)
+                word -= it.Shaped.X[e] - it.Shaped.X[q];   // [underhock] (counted below with the newer rules only)
             if (q > 0)
                 break;
         }
+        if (DOM.newerBrowserRules)
+            minW = MathF.Max(minW, word);
         return (LUCeil(minW), LUCeil(MathF.Max(0, maxLine)));
     }
 
@@ -536,7 +556,7 @@ internal static partial class LayoutEngine
                             break;
                         default:
                             w = TextFieldWidth(inp, cs, f);   // [dom-fixes] Blink's per-font text control width
-                            h = UsedLineHeight(cs, f);
+                            h = FieldLineHeight(cs, f);
                             break;
                     }
                     break;
@@ -687,7 +707,7 @@ internal static partial class LayoutEngine
         if (b.Element is HTMLInputElement { IsTextLike: true } or HTMLSelectElement)
         {
             var f = FontFor(b.Style);
-            float lh = UsedLineHeight(b.Style, f);
+            float lh = b.Element is HTMLInputElement ? FieldLineHeight(b.Style, f) : UsedLineHeight(b.Style, f);
             float contentH = b.ContentH;
             float lineTop = b.BorderT + b.PadT + (b.Element is HTMLTextAreaElement ? 0 : MathF.Max(0, (contentH - lh) / 2));
             b.FirstBaseline = b.LastBaseline = LUFloor(lineTop + RootAscent(f, lh));

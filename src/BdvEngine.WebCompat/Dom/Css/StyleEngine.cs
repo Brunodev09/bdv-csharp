@@ -182,6 +182,7 @@ internal sealed class RuleSet
 internal static class StyleEngine
 {
     internal static readonly StyleSheet UserAgentSheet = StyleSheet.Parse(UserAgent.Css, Origin.UserAgent);
+    private static readonly StyleSheet NewerUserAgentSheet = StyleSheet.Parse("button { align-items: normal }", Origin.UserAgent);
 
     private sealed class DocSheets
     {
@@ -227,6 +228,8 @@ internal static class StyleEngine
         var rs = new RuleSet();
         long seq = 0;
         rs.Add(UserAgentSheet, Origin.UserAgent, ref seq);
+        if (DOM.newerBrowserRules)
+            rs.Add(NewerUserAgentSheet, Origin.UserAgent, ref seq);
         foreach (var sh in ds.Author)
             rs.Add(sh, Origin.Author, ref seq);
         ds.Rules = rs;
@@ -1385,7 +1388,7 @@ internal static class StyleEngine
         || InheritedDiffers(a, b) && (a.FontSize != b.FontSize || !a.FontFamily.SequenceEqual(b.FontFamily) || a.FontWeight != b.FontWeight || a.FontStyle != b.FontStyle
             || a.LineHeight != b.LineHeight || a.LetterSpacing != b.LetterSpacing || a.WordSpacing != b.WordSpacing || a.TextAlign != b.TextAlign
             || a.TextTransform != b.TextTransform || a.WhiteSpace != b.WhiteSpace || a.TextIndent != b.TextIndent || a.SmallCaps != b.SmallCaps || a.AllSmallCaps != b.AllSmallCaps
-            || a.TabularNums != b.TabularNums || a.WordBreak != b.WordBreak || a.OverflowWrap != b.OverflowWrap)
+            || a.TabularNums != b.TabularNums || a.BalancesLines != b.BalancesLines || a.WordBreak != b.WordBreak || a.OverflowWrap != b.OverflowWrap)
         || a.LineClamp != b.LineClamp || a.TextOverflow != b.TextOverflow || a.ScrollbarWidth != b.ScrollbarWidth || a.ObjectFit != b.ObjectFit
         || !ReferenceEquals(a.Content, b.Content) && (a.Content == null || b.Content == null || !ContentEquals(a.Content, b.Content))
         || a.Appearance != b.Appearance

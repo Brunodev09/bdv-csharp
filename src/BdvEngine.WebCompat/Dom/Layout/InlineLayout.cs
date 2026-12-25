@@ -165,76 +165,14 @@ internal static partial class LayoutEngine
         var lines = new List<(int from, int to, bool forcedEnd)>();
         if (!floaty)
         {
-            int start = 0;
-            float x = indent;
-            bool lineHasContent = false;
-            int lastBreak = -1;       // atom index after which we may break
-            for (int ai = 0; ai < atoms.Count; ai++)
+            bool balances = DOM.newerBrowserRules && cs.BalancesLines && !anyClone;
+            var untouched = balances ? new List<Atom>(atoms) : null;   // breaking changes the atoms
+            lines = BreakLines(atoms, items, cs, contentW, indent);
+            if (balances && lines.Count is > 1 and <= MostBalancedLines && !untouched!.Any(atom => atom.Forced))
             {
-                var a = atoms[ai];
-                if (a.Forced)
-                {
-                    lines.Add((start, ai + 1, true));
-                    start = ai + 1;
-                    x = 0;
-                    lineHasContent = false;
-                    lastBreak = -1;
-                    continue;
-                }
-                bool wraps = items[a.Item].Box.Style.Wraps || items[a.Item].Kind == ItemKind.Atomic && cs.Wraps;
-                // leading collapsible white space at the start of a line disappears
-                if (!lineHasContent && items[a.Item].Kind == ItemKind.Text && a.W == 0 && a.TrailW > 0 && !items[a.Item].Box.Style.PreservesSpaces)
-                {
-                    // whole atom is spaces: skip its width (keep it in the line for fragment continuity)
-                    a.TrailW = 0;
-                    atoms[ai] = a;
-                    continue;
-                }
-                // [dom-layout] overflow-wrap: break-word / anywhere (word-break: break-word): a piece that cannot fit on the line
-                // by itself breaks between characters
-                if (x + a.W > contentW + 0.01f && (!lineHasContent || lastBreak < start) && SplitOverflowing(atoms, items, ai, x, contentW, lineHasContent))
-                {
-                    if (lineHasContent && atoms[ai - 1].BreakAfter)
-                        lastBreak = ai - 1;
-                    ai--;
-                    continue;
-                }
-                if (lineHasContent && x + a.W > contentW + 0.01f && lastBreak >= start)
-                {
-                    // break after lastBreak
-                    lines.Add((start, lastBreak + 1, false));
-                    start = lastBreak + 1;
-                    // recompute x for the atoms carried to the new line
-                    x = 0;
-                    lineHasContent = false;
-                    lastBreak = -1;
-                    for (int k = start; k < ai; k++)
-                    {
-                        var ak = atoms[k];
-                        if (!lineHasContent && items[ak.Item].Kind == ItemKind.Text && ak.W == 0)
-                        {
-                            ak.TrailW = 0;
-                            atoms[k] = ak;
-                            continue;
-                        }
-                        x += ak.W + ak.TrailW;
-                        lineHasContent |= ak.W > 0 || items[ak.Item].Kind == ItemKind.Atomic;
-                        if (ak.BreakAfter)
-                            lastBreak = k;
-                    }
-                    ai--;   // re-examine this atom on the new line
-                    continue;
-                }
-                x += a.W + a.TrailW;
-                if (a.W > 0 || items[a.Item].Kind is ItemKind.Atomic)
-                    lineHasContent = true;
-                if (a.BreakAfter && wraps)
-                    lastBreak = ai;
+                atoms = untouched!;
+                lines = BalanceLines(atoms, items, cs, contentW, indent);
             }
-            if (start < atoms.Count)
-                lines.Add((start, atoms.Count, false));
-            if (lines.Count == 0)
-                lines.Add((0, 0, false));
         }
 
         // ── per line: positions, vertical alignment ──
@@ -832,6 +770,149 @@ internal static partial class LayoutEngine
         return y;
     }
 
+    /// <summary>Greedy line breaking: each line takes as many atoms as fit into <paramref name="contentW"/>. Changes the atoms
+    /// (spaces at a line's start lose their width, words that fit nowhere are cut).</summary>
+    private static List<(int from, int to, bool forcedEnd)> BreakLines(List<Atom> atoms, List<InlineItem> items, ComputedStyle cs, float contentW, float indent)
+    {
+        var lines = new List<(int from, int to, bool forcedEnd)>();
+        int start = 0;
+        float x = indent;
+        bool lineHasContent = false;
+        int lastBreak = -1;       // atom index after which we may break
+        for (int ai = 0; ai < atoms.Count; ai++)
+        {
+            var a = atoms[ai];
+            if (a.Forced)
+            {
+                lines.Add((start, ai + 1, true));
+                start = ai + 1;
+                x = 0;
+                lineHasContent = false;
+                lastBreak = -1;
+                continue;
+            }
+            bool wraps = items[a.Item].Box.Style.Wraps || items[a.Item].Kind == ItemKind.Atomic && cs.Wraps;
+            // leading collapsible white space at the start of a line disappears
+            if (!lineHasContent && items[a.Item].Kind == ItemKind.Text && a.W == 0 && a.TrailW > 0 && !items[a.Item].Box.Style.PreservesSpaces)
+            {
+                // whole atom is spaces: skip its width (keep it in the line for fragment continuity)
+                a.TrailW = 0;
+                atoms[ai] = a;
+                continue;
+            }
+            // [dom-layout] overflow-wrap: break-word / anywhere (word-break: break-word): a piece that cannot fit on the line
+            // by itself breaks between characters
+            if (x + a.W > contentW + 0.01f && (!lineHasContent || lastBreak < start) && SplitOverflowing(atoms, items, ai, x, contentW, lineHasContent))
+            {
+                if (lineHasContent && atoms[ai - 1].BreakAfter)
+                    lastBreak = ai - 1;
+                ai--;
+                continue;
+            }
+            if (lineHasContent && x + a.W > contentW + 0.01f && lastBreak >= start)
+            {
+                // break after lastBreak
+                lines.Add((start, lastBreak + 1, false));
+                start = lastBreak + 1;
+                // recompute x for the atoms carried to the new line
+                x = 0;
+                lineHasContent = false;
+                lastBreak = -1;
+                for (int k = start; k < ai; k++)
+                {
+                    var ak = atoms[k];
+                    if (!lineHasContent && items[ak.Item].Kind == ItemKind.Text && ak.W == 0)
+                    {
+                        ak.TrailW = 0;
+                        atoms[k] = ak;
+                        continue;
+                    }
+                    x += ak.W + ak.TrailW;
+                    lineHasContent |= ak.W > 0 || items[ak.Item].Kind == ItemKind.Atomic;
+                    if (ak.BreakAfter)
+                        lastBreak = k;
+                }
+                ai--;   // re-examine this atom on the new line
+                continue;
+            }
+            x += a.W + a.TrailW;
+            if (a.W > 0 || items[a.Item].Kind is ItemKind.Atomic)
+                lineHasContent = true;
+            if (a.BreakAfter && wraps)
+                lastBreak = ai;
+        }
+        if (start < atoms.Count)
+            lines.Add((start, atoms.Count, false));
+        if (lines.Count == 0)
+            lines.Add((0, 0, false));
+        return lines;
+    }
+
+    private const int MostBalancedLines = 6;   // Blink balances no longer texts
+
+    /// <summary>[underhock] <c>text-wrap: balance</c>, as Blink's score line breaker does it: of all ways to break the text the
+    /// one with the least sum of the squares of what each line leaves empty. (Chrome 156 broke 775 random texts of up to six
+    /// lines at the same words.)</summary>
+    private static List<(int from, int to, bool forcedEnd)> BalanceLines(List<Atom> atoms, List<InlineItem> items, ComputedStyle cs, float contentW, float indent)
+    {
+        bool IsSpace(int at) => items[atoms[at].Item].Kind == ItemKind.Text && atoms[at].W == 0 && atoms[at].TrailW > 0
+            && !items[atoms[at].Item].Box.Style.PreservesSpaces;
+        // breaks[i]: a line may start with this atom; the last one is the end of the text
+        var breaks = new List<int> { 0 };
+        for (int i = 0; i < atoms.Count - 1; i++)
+        {
+            var item = items[atoms[i].Item];
+            bool wraps = item.Box.Style.Wraps || item.Kind == ItemKind.Atomic && cs.Wraps;
+            if (atoms[i].BreakAfter && wraps)
+                breaks.Add(i + 1);
+        }
+        breaks.Add(atoms.Count);
+        float WidthOf(int from, int to)
+        {
+            float width = from == 0 ? indent : 0;
+            float hanging = 0;   // the spaces at the end take no room
+            bool hasContent = false;
+            for (int i = from; i < to; i++)
+            {
+                if (!hasContent && IsSpace(i))
+                    continue;
+                hasContent = true;
+                width += atoms[i].W + atoms[i].TrailW;
+                if (atoms[i].W > 0 || atoms[i].TrailW > 0)
+                    hanging = atoms[i].TrailW;
+            }
+            return width - hanging;
+        }
+        var least = new double[breaks.Count];
+        var before = new int[breaks.Count];
+        for (int end = 1; end < breaks.Count; end++)
+        {
+            least[end] = double.PositiveInfinity;
+            for (int start = end - 1; start >= 0; start--)
+            {
+                double empty = contentW - WidthOf(breaks[start], breaks[end]);
+                if (empty < -0.01 && start < end - 1)
+                    break;
+                double score = least[start] + empty * empty;
+                if (score < least[end])
+                {
+                    least[end] = score;
+                    before[end] = start;
+                }
+            }
+        }
+        var lines = new List<(int from, int to, bool forcedEnd)>();
+        for (int end = breaks.Count - 1; end > 0; end = before[end])
+            lines.Insert(0, (breaks[before[end]], breaks[end], false));
+        // as in BreakLines: a space at a line's start stays in the line without a width
+        foreach (var (from, to, _) in lines)
+        {
+            for (int i = from; i < to && (IsSpace(i) || atoms[i].W == 0 && items[atoms[i].Item].Kind is ItemKind.Open or ItemKind.Close); i++)
+                atoms[i] = atoms[i] with { TrailW = 0 };
+        }
+        return lines;
+    }
+
     /// <summary>[dom-layout] overflow-wrap: break-word / anywhere, word-break: break-word — split the text atom at
     /// <paramref name="ai"/> where it overflows the line (at least one character on an empty line; on a line that already
     /// has content and no break opportunity, a break before the atom). False when the style does not allow it.</summary>
@@ -1082,7 +1163,7 @@ internal static partial class LayoutEngine
             var cs = it.Box.Style;
             var f = FontFor(cs);
             it.Font = f;
-            it.Shaped = TextShaper.Shape(it.Text, f, cs.LetterSpacing, cs.WordSpacing, !cs.KerningNone, cs.CapsMode);
+            it.Shaped = TextShaper.Shape(it.Text, f, cs.LetterSpacing, cs.WordSpacing, !cs.KerningNone, cs.CapsMode, cs.TabularNums);
             it.BreakAfter = BreakOpportunities(it.Text, cs);
         }
     }
@@ -1196,6 +1277,14 @@ internal static partial class LayoutEngine
     {
         float lh = cs.LineHeight >= 0 ? cs.LineHeight : f.NormalLineHeight;
         return LUFloor(lh);
+    }
+
+    /// <summary>[underhock] The line of a one-line text field: no lower than the font's normal line (HTML: a smaller line-height
+    /// counts as normal there).</summary>
+    internal static float FieldLineHeight(ComputedStyle cs, FontInfo f)
+    {
+        float asked = UsedLineHeight(cs, f);
+        return DOM.newerBrowserRules ? MathF.Max(asked, LUFloor(f.NormalLineHeight)) : asked;
     }
 
     /// <summary>Ascent above the baseline of the inline box's layout bounds: font ascent + floor(half leading) (LayoutNG).</summary>

@@ -195,7 +195,9 @@ the GPU-bound deep forest while walking (1–23 % fewer frames). What changed in
 `PipelinePrecache.ShippedDir` (or `BDV_PIPELINE_SHIPPED`) and `GlslProgramCache.ShippedRoot` (or `BDV_SHADER_SHIPPED`) point at
 read-only copies of the two caches shipped with the app (same files as the user caches). On a first launch — no user manifest —
 the precache thread starts from the shipped manifest (and seeds the user cache with it), and GLSL translations missing from the
-user cache are read from the shipped set (and copied into it). `tools/perf/ship_caches.sh` (MALLEUS) makes the set from a run of
+user cache are read from the shipped set (and copied into it). Without either setting the engine looks for `gpu/pipelines` and
+`gpu/shaders` beside the program: `tools/ship_gpu_set.sh <published folder> <program> <args…>` plays a published game once with empty
+caches and puts there what it needed (UNDERHOCK: 1.3 s of stalls at the first windows of a first start). `tools/perf/ship_caches.sh` (MALLEUS) makes the set from a run of
 the game with a fresh cache root.
 
 ### Garbage per frame

@@ -28,6 +28,7 @@ public sealed class OpenTypeLayout
     public readonly int UnitsPerEm;
     /// <summary>GSUB lookups of the default features, in lookup-list order (with / without the ligature features).</summary>
     private readonly int[] _subLig, _subNoLig;
+    private readonly int[] _subFigures;   // "tnum": digits of one width
     private readonly int[] _posKern;
     private readonly bool _gposHasKern;
     private readonly int _gdefClassDef, _gdefMarkAttach, _gdefMarkSets;
@@ -117,6 +118,7 @@ public sealed class OpenTypeLayout
         PositioningFeatures = _gpos > 0 ? FeatureTags(_gpos) : Array.Empty<string>();
         _subLig = _gsub > 0 ? Lookups(_gsub, SubDefault, null) : Array.Empty<int>();
         _subNoLig = _gsub > 0 ? Lookups(_gsub, SubDefault, SubLigOnly) : Array.Empty<int>();
+        _subFigures = _gsub > 0 ? Lookups(_gsub, new[] { "tnum" }, null) : Array.Empty<int>();
         _posKern = _gpos > 0 ? Lookups(_gpos, new[] { "kern" }, null) : Array.Empty<int>();
         _gposHasKern = _posKern.Length > 0;
         if (_gposHasKern)
@@ -360,12 +362,15 @@ public sealed class OpenTypeLayout
     /// Apply the face's default substitutions and positioning to <paramref name="b"/> (glyph ids from <see cref="GlyphOf"/>):
     /// glyphs are substituted in place (clusters keep the first character's index; a ligature's components merge into it)
     /// and <see cref="ShapeBuffer.Advance"/> / <see cref="ShapeBuffer.OffsetX"/> / <see cref="ShapeBuffer.OffsetY"/> are set
-    /// in font units (hmtx advances plus kerning). <paramref name="ligatures"/> false = Blink's letter-spacing rule.
+    /// in font units (hmtx advances plus kerning). <paramref name="ligatures"/> false = Blink's letter-spacing rule;
+    /// <paramref name="tabularFigures"/> = digits of one width, where the face has them.
     /// </summary>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]   // [perf-text] rare hot code: never tier 0
-    public void Shape(ShapeBuffer b, bool ligatures = true, bool kerning = true)
+    public void Shape(ShapeBuffer b, bool ligatures = true, bool kerning = true, bool tabularFigures = false)
     {
         var subs = ligatures ? _subLig : _subNoLig;
+        if (tabularFigures && _subFigures.Length > 0)
+            subs = [.. subs.Union(_subFigures).Order()];   // the lookups run in the order of the font's list
         for (int i = 0; i < subs.Length; i++)
             ApplySubstLookup(b, subs[i]);
         for (int i = 0; i < b.Count; i++)

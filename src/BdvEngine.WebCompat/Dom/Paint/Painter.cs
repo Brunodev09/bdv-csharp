@@ -2373,16 +2373,21 @@ internal static partial class Painter
             i.C0 = DomGpu.Pack(c);
         }
         // styled scrollbars sit in their gutter (part of BorderR / BorderB), between the border and the padding box
-        if ((b.SbW > 0 || b.SbH > 0) && first && last)
+        bool hasBars = (b.SbW > 0 || b.SbH > 0) && first && last;
+        // [underhock] a border-image with "fill" covers the whole box: the bars come after it (Chrome paints them last)
+        bool barsLast = hasBars && DOM.newerBrowserRules && cs.BorderImage is { Source: not null };
+        if (hasBars)
         {
-            int sb0 = _cur.Length;
-            PaintScrollbars(b, x, y, w, h);
-            RecordScrollbars(b, sb0, x, y, w, h);   // [scroll] re-emitted in place when only the scroll offset changes
+            if (!barsLast)
+                PaintAndRecordScrollbars(b, x, y, w, h);
             br -= b.SbW * _dpr;
             bb -= b.SbH * _dpr;
         }
         // 4. borders (a border-image replaces the border styles)
-        if (cs.BorderImage is { Source: not null } bimg && first && last && PaintBorderImage(b, cs, bimg, x, y, w, h))
+        bool hasImage = cs.BorderImage is { Source: not null } bimg && first && last && PaintBorderImage(b, cs, bimg, x, y, w, h);
+        if (barsLast)
+            PaintAndRecordScrollbars(b, x, y, w, h);
+        if (hasImage)
             return;
         if (bt > 0 || bb > 0 || bl > 0 || br > 0)
         {
@@ -2671,6 +2676,51 @@ internal static partial class Painter
         return true;
     }
 
+    /// <summary>A part of a scrollbar or a slider, painted like a box with its pseudo-element's style (place in CSS px of the
+    /// box it belongs to).</summary>
+    internal static void PaintPart(LayoutBox b, ComputedStyle? s, float px, float py, float pw, float ph)
+    {
+        if (s == null || pw <= 0 || ph <= 0 || s.Display == Display.None)
+            return;
+        var proxy = new LayoutBox
+        {
+            Style = s,
+            Element = b.Element,
+            Kind = BoxKind.Block,
+            W = pw,
+            H = ph,
+            BorderT = s.BorderTopWidth,
+            BorderR = s.BorderRightWidth,
+            BorderB = s.BorderBottomWidth,
+            BorderL = s.BorderLeftWidth,
+            PL = b.PL,
+            POx = b.POx + px,
+            POy = b.POy + py,
+            CX0 = b.CX0,
+            CY0 = b.CY0,
+            CX1 = b.CX1,
+            CY1 = b.CY1,
+            CR = b.CR,
+            IX0 = b.CX0,
+            IY0 = b.CY0,
+            IX1 = b.CX1,
+            IY1 = b.CY1,
+            IR = b.CR,
+            PAlpha = b.PAlpha,
+            PFilter = b.PFilter,
+            SNode = b.SNode,
+            PAnim = b.PAnim,   // [scroll] (the scroller's own node)
+        };
+        PaintBox(proxy, 0, 0, pw, ph, true, true);
+    }
+
+    private static void PaintAndRecordScrollbars(LayoutBox b, float x, float y, float w, float h)
+    {
+        int start = _cur.Length;
+        PaintScrollbars(b, x, y, w, h);
+        RecordScrollbars(b, start, x, y, w, h);   // [scroll] re-emitted in place when only the scroll offset changes
+    }
+
     /// <summary><c>::-webkit-scrollbar</c> / <c>-track</c> / <c>-thumb</c> / <c>-corner</c>: each piece painted like a box
     /// with its pseudo-element style (background colour / gradient, border, radius, box-shadow). The thumb length follows
     /// the visible fraction (at least the bar's thickness), its position the scroll offset. (:hover styles of the pieces and
@@ -2691,41 +2741,7 @@ internal static partial class Painter
         float bw = w / d, bh = h / d;
         var e = b.Element;
         float clientW = b.W - b.BorderL - b.BorderR, clientH = b.H - b.BorderT - b.BorderB;
-        void Piece(ComputedStyle? s, float px, float py, float pw, float ph)
-        {
-            if (s == null || pw <= 0 || ph <= 0 || s.Display == Display.None)
-                return;
-            var proxy = new LayoutBox
-            {
-                Style = s,
-                Element = e,
-                Kind = BoxKind.Block,
-                W = pw,
-                H = ph,
-                BorderT = s.BorderTopWidth,
-                BorderR = s.BorderRightWidth,
-                BorderB = s.BorderBottomWidth,
-                BorderL = s.BorderLeftWidth,
-                PL = b.PL,
-                POx = b.POx + px,
-                POy = b.POy + py,
-                CX0 = b.CX0,
-                CY0 = b.CY0,
-                CX1 = b.CX1,
-                CY1 = b.CY1,
-                CR = b.CR,
-                IX0 = b.CX0,
-                IY0 = b.CY0,
-                IX1 = b.CX1,
-                IY1 = b.CY1,
-                IR = b.CR,
-                PAlpha = b.PAlpha,
-                PFilter = b.PFilter,
-                SNode = b.SNode,
-                PAnim = b.PAnim,   // [scroll] (the scroller's own node)
-            };
-            PaintBox(proxy, 0, 0, pw, ph, true, true);
-        }
+        void Piece(ComputedStyle? s, float px, float py, float pw, float ph) => PaintPart(b, s, px, py, pw, ph);
         if (b.SbW > 0)
         {
             float tx = ox + bw - bR - b.SbW, ty = oy + bT, tw = b.SbW, th = bh - bT - bB - b.SbH;
@@ -2872,6 +2888,46 @@ internal static partial class Painter
 
     // ── background image layers ──────────────────────────────────────────────────
 
+    /// <summary>[underhock] <c>background-repeat: space</c>: as many whole tiles as fit, the first and the last at the edges and
+    /// the rest of the room shared between them; a tile that fits only once stays where <c>background-position</c> puts it.
+    /// </summary>
+    private static void PaintSpacedTiles(LayoutBox b, ComputedStyle cs, BgLayer layer, (float x, float y, float w, float h) area,
+                                         (float x, float y, float w, float h) clip, Radii4 clipRadii, float tileW, float tileH)
+    {
+        static (int Count, float Step) Spread(BgRepeat repeat, float room, float tile)
+        {
+            int count = repeat == BgRepeat.Space ? (int)MathF.Floor(room / tile + 0.001f) : 1;
+            return count > 1 ? (count, (room - tile) / (count - 1)) : (1, 0);
+        }
+        var (columns, stepX) = Spread(layer.RepeatX, area.w, tileW);
+        var (rows, stepY) = Spread(layer.RepeatY, area.h, tileH);
+        var tileLayer = new BgLayer
+        {
+            Image = layer.Image,
+            PosX = layer.PosX,
+            PosY = layer.PosY,
+            SizeX = Len.Pixels(tileW / _dpr),
+            SizeY = Len.Pixels(tileH / _dpr),
+            RepeatX = layer.RepeatX == BgRepeat.Space ? BgRepeat.NoRepeat : layer.RepeatX,
+            RepeatY = layer.RepeatY == BgRepeat.Space ? BgRepeat.NoRepeat : layer.RepeatY,
+            Origin = layer.Origin,
+            Clip = layer.Clip,
+        };
+        for (int row = 0; row < rows; row++)
+        {
+            for (int column = 0; column < columns; column++)
+            {
+                // a tile that is one of several fills its own area, so that the position has no say
+                var place = area;
+                if (columns > 1)
+                    (place.x, place.w) = (area.x + column * stepX, tileW);
+                if (rows > 1)
+                    (place.y, place.h) = (area.y + row * stepY, tileH);
+                PaintBgLayer(b, cs, tileLayer, place, clip, clipRadii);
+            }
+        }
+    }
+
     private static void PaintBgLayer(LayoutBox b, ComputedStyle cs, BgLayer L, (float x, float y, float w, float h) area,
                                      (float x, float y, float w, float h) clip, Radii4 clipRadii)
     {
@@ -2942,6 +2998,11 @@ internal static partial class Painter
         }
         if (tw <= 0 || th <= 0)
             return;
+        if (DOM.newerBrowserRules && (L.RepeatX == BgRepeat.Space || L.RepeatY == BgRepeat.Space))
+        {
+            PaintSpacedTiles(b, cs, L, area, clip, clipRadii, tw, th);
+            return;
+        }
         if (L.RepeatX == BgRepeat.Round)
         {
             float n = MathF.Max(1, MathF.Round(area.w / tw));

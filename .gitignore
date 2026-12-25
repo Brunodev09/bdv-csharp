@@ -39,6 +39,9 @@ src/Examples/RyeAndRuin/
 src/Examples/RyeAndRuin.Sim/
 src/Examples/Starter/
 src/Examples/TsGame/
+src/Examples/Underhock/
+src/Examples/Underhock.Checks/
+src/Examples/Underhock.Sim/
 src/Examples/UnifiedDemo/
 src/Examples/WorldSim/
 src/Examples/Wyrdmark/

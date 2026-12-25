@@ -517,9 +517,14 @@ internal static class GlslDiskCache
 
     /// <summary>[malleus-perf2] Translations shipped with the app (read only): <c>&lt;ShippedRoot&gt;/&lt;fingerprint&gt;/&lt;key&gt;.bin</c>, the
     /// same files as the user cache. A miss in the user cache reads them (a first launch, or the first run after the app was
-    /// updated) — set by the app (MALLEUS: <c>assets/shadercache</c>) or <c>BDV_SHADER_SHIPPED</c>. Only the current
-    /// translator fingerprint's directory is used.</summary>
-    public static string? ShippedRoot = Environment.GetEnvironmentVariable("BDV_SHADER_SHIPPED") is { Length: > 0 } sr ? sr : null;
+    /// updated) — set by the app (MALLEUS: <c>assets/shadercache</c>) or <c>BDV_SHADER_SHIPPED</c>; [underhock] otherwise
+    /// <c>gpu/shaders</c> beside the program, if it is there. Only the current translator fingerprint's directory is used.</summary>
+    public static string? ShippedRoot = Environment.GetEnvironmentVariable("BDV_SHADER_SHIPPED") is { Length: > 0 } sr ? sr : BesideProgram("shaders");
+
+    /// <summary>[underhock] A folder of the set <c>tools/ship_gpu_set.sh</c> put beside a published game; null without one.</summary>
+    internal static string? BesideProgram(string name)
+        => Path.Combine(AppContext.BaseDirectory, "gpu", name) is var folder && Directory.Exists(folder) ? folder : null;
+
     public static string? ShippedDir => ShippedRoot is { } r && Directory.Exists(r) ? Path.Combine(r, GlslTranslatorFingerprint.Value.Hex[..16]) : null;
 
     /// <summary>[malleus-perf2] Read a shipped entry: validated like a user entry, never deleted or touched.</summary>

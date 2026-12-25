@@ -280,6 +280,7 @@ internal sealed class ComputedStyle
     public WhiteSpace WhiteSpace;
     public WordBreak WordBreak;
     public OverflowWrap OverflowWrap;
+    public bool BalancesLines;       // text-wrap: balance (the other values of text-wrap are not known)
     public TextDeco TextDecorationLine;                                   // not inherited (decorations propagate in layout)
     public CColor TextDecorationColor = CColor.CurrentColor;
     public BorderStyle TextDecorationStyle = BorderStyle.Solid;
@@ -365,6 +366,7 @@ internal sealed class ComputedStyle
         WhiteSpace = p.WhiteSpace;
         WordBreak = p.WordBreak;
         OverflowWrap = p.OverflowWrap;
+        BalancesLines = p.BalancesLines;
         TextStrokeWidth = p.TextStrokeWidth;
         TextStrokeColor = p.TextStrokeColor;
         TabSize = p.TabSize;

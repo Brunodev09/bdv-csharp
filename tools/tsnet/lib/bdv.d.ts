@@ -1564,6 +1564,7 @@ declare module 'bdv' {
     GetPixels(): readonly number[];
     GetPixels(into: readonly number[] | null): readonly number[];
     GpuBlend: boolean;
+    static GpuBlendModes: boolean;
     static GpuIdleMs: int;
     static GpuMinArea: int;
     static GpuRasterEnabled: boolean;
@@ -1682,6 +1683,17 @@ declare module 'bdv' {
   /** C# `BdvEngine.Canvas2DWebExtensions` (class, static). */
   export class Canvas2DWebExtensions {
     private constructor();
+  }
+
+  /** C# `BdvEngine.CanvasComponent` (class). */
+  export class CanvasComponent extends BaseComponent {
+    constructor(canvas: Canvas2D, width: float, height: float, pixelated?: boolean);
+    readonly Canvas: Canvas2D;
+    Height: float;
+    Layer: SpriteLayer;
+    Render(shader: Shader): void;
+    Tint: Color;
+    Width: float;
   }
 
   /** C# `BdvEngine.CanvasGradient` (class). */
@@ -3347,6 +3359,7 @@ declare module 'bdv' {
   /** C# `BdvEngine.GameConfig` (class). */
   export class GameConfig {
     constructor();
+    AutoLoad: boolean;
     Editor: boolean;
     Height: int;
     ShotFrame: int;
@@ -3362,6 +3375,7 @@ declare module 'bdv' {
     readonly Add: ObjectFactory;
     AddCleanup(cleanup: (() => void)): void;
     AddHudLayer(draw: (() => void)): void;
+    AddWorldLayer(draw: (() => void)): void;
     readonly Cameras: SceneCameras;
     CapturesInput: boolean;
     Create(): void;
@@ -3389,8 +3403,15 @@ declare module 'bdv' {
     readonly Tweens: SceneTweens;
     readonly Ui: SceneUi;
     Update(dt: float): void;
+    readonly ViewportHeight: int;
+    readonly ViewportWidth: int;
     readonly World: World;
     UseDom(): SceneDom;
+  }
+
+  /** C# `BdvEngine.GameSceneLit2DExtensions` (class, static). */
+  export class GameSceneLit2DExtensions {
+    private constructor();
   }
 
   /** C# `BdvEngine.GameSceneWebExtensions` (class, static). */
@@ -4251,6 +4272,15 @@ declare module 'bdv' {
     static Prepare(left: readonly float[], right?: readonly float[] | null): ImpulseResponse;
   }
 
+  /** C# `BdvEngine.IndexBuffer` (class). */
+  export class IndexBuffer {
+    protected constructor();
+    readonly Count: int;
+    Dispose(): void;
+    static Dynamic32(count: int): IndexBuffer;
+    readonly Is32: boolean;
+  }
+
   /** C# `BdvEngine.Input` (class, static). */
   export class Input {
     private constructor();
@@ -5019,11 +5049,40 @@ declare module 'bdv' {
     Loop = 2,
   }
 
+  /** C# `BdvEngine.LitLightComponent` (class). */
+  export class LitLightComponent extends BaseComponent {
+    Height: float;
+    Radius: float;
+    Render(shader: Shader): void;
+    Rgb: Vector3;
+    Size: float;
+  }
+
   /** C# `BdvEngine.LitMeshShader` (class). */
   export class LitMeshShader extends MeshShader {
     constructor();
     SetFrame(f: Out<FrameParams>): void;
     SetObject(model: Out<Matrix4x4>, normalMatrix: Out<Matrix4x4>, material: Material): void;
+  }
+
+  /** C# `BdvEngine.LitOccluderComponent` (class). */
+  export class LitOccluderComponent extends BaseComponent {
+    Height: float;
+    Radius: float;
+    Render(shader: Shader): void;
+  }
+
+  /** C# `BdvEngine.LitSpriteComponent` (class). */
+  export class LitSpriteComponent extends BaseComponent {
+    Caster: float;
+    FlipX: boolean;
+    readonly IsStatic: boolean;
+    Refresh(): void;
+    Render(shader: Shader): void;
+    Rotation: float;
+    Sprite: int;
+    Tint: Vector4;
+    Unload(): void;
   }
 
   /** C# `BdvEngine.LodComponent` (class). */
@@ -5377,6 +5436,7 @@ declare module 'bdv' {
     InstanceCount: int;
     readonly IsDisposed: boolean;
     readonly IsSkinned: boolean;
+    readonly IsTriangles: boolean;
     readonly IsUploaded: boolean;
     Morphs: MeshMorphs | null;
     static Plane(size?: float): Mesh;
@@ -5954,6 +6014,7 @@ declare module 'bdv' {
     AnimatedSprite(assetKey: string, frameWidth: int, frameHeight: int, frameCount: int, sequence?: readonly int[] | null, layer?: SpriteLayer, name?: string | null): SimObject;
     Box(width: float, height: float, depth: float, material: Material, name?: string | null): SimObject;
     Box(width: float, height: float, depth: float, materialName: string, name?: string | null): SimObject;
+    Canvas(canvas: Canvas2D, layer?: SpriteLayer, name?: string, width?: float | null, height?: float | null, pixelated?: boolean): SimObject;
     Container(name?: string): SimObject;
     Cylinder(radius: float, height: float, material: Material, name?: string | null): SimObject;
     Cylinder(radius: float, height: float, materialName: string, name?: string | null): SimObject;
@@ -5966,7 +6027,12 @@ declare module 'bdv' {
     Plane(width: float, depth: float, materialName: string, name?: string | null): SimObject;
     Sphere(radius: float, material: Material, name?: string | null): SimObject;
     Sphere(radius: float, materialName: string, name?: string | null): SimObject;
-    Sprite(assetKey: string, layer?: SpriteLayer, name?: string | null): SimObject;
+    Sprite(assetKey: string, layer?: SpriteLayer, name?: string | null, width?: float | null, height?: float | null): SimObject;
+  }
+
+  /** C# `BdvEngine.ObjectFactoryLit2DExtensions` (class, static). */
+  export class ObjectFactoryLit2DExtensions {
+    private constructor();
   }
 
   /** C# `BdvEngine.ObjectHandle` (class). */
@@ -6322,7 +6388,7 @@ declare module 'bdv' {
     KernPair(a: int, c: int): int;
     PairKerning(a: int, c: int): int;
     readonly PositioningFeatures: readonly string[];
-    Shape(b: ShapeBuffer, ligatures?: boolean, kerning?: boolean): void;
+    Shape(b: ShapeBuffer, ligatures?: boolean, kerning?: boolean, tabularFigures?: boolean): void;
     readonly Substitutes: boolean;
     readonly SubstitutionFeatures: readonly string[];
     ToString(): string;
@@ -7354,6 +7420,15 @@ declare module 'bdv' {
     readonly VolumetricFog: VolumetricFogSettings;
   }
 
+  /** C# `BdvEngine.RenderState` (class, static). */
+  export class RenderState {
+    private constructor();
+    static BlendFunc(src: BlendFactor, dst: BlendFactor): void;
+    static BlendFunc(srcRgb: BlendFactor, dstRgb: BlendFactor, srcAlpha: BlendFactor, dstAlpha: BlendFactor): void;
+    static NoPolygonOffset(): void;
+    static PolygonOffset(factor: float, units: float): void;
+  }
+
   /** C# `BdvEngine.RenderStats` (class, static). */
   export class RenderStats {
     private constructor();
@@ -7433,6 +7508,7 @@ declare module 'bdv' {
     constructor(name: string, width: int, height: int, format?: RenderTextureFormat, smooth?: boolean);
     Clear(r: float, g: float, b: float, a: float): void;
     readonly ContentVersion: number;
+    CopyFromCurrent(x0: int, y0: int, x1: int, y1: int, smooth?: boolean): void;
     Dispose(): void;
     readonly Fbo: number;
     readonly Format: RenderTextureFormat;
@@ -9238,6 +9314,8 @@ declare module 'bdv' {
     static DrawQuad(ax: float, ay: float, bx: float, by: float, cx: float, cy: float, dx: float, dy: float, color: Color, layer?: SpriteLayer, sortY?: float): void;
     static DrawSolid(x: float, y: float, width: float, height: float, color: Color, layer?: SpriteLayer, sortY?: float): void;
     static DrawTexture(material: Material, srcCol: int, srcRow: int, gridCols: int, gridRows: int, x: float, y: float, width: float, height: float, tint?: Color | null, layer?: SpriteLayer, sortY?: float): void;
+    static DrawTextureQuad(material: Material, u0: float, v0: float, u1: float, v1: float, ax: float, ay: float, bx: float, by: float, cx: float, cy: float, dx: float, dy: float, tint?: Color | null, layer?: SpriteLayer, sortY?: float): void;
+    static DrawTextureRotated(material: Material, u0: float, v0: float, u1: float, v1: float, pivotX: float, pivotY: float, width: float, height: float, originX: float, originY: float, radians: float, tint?: Color | null, layer?: SpriteLayer, sortY?: float): void;
     static DrawTextureUV(material: Material, u0: float, v0: float, u1: float, v1: float, x: float, y: float, width: float, height: float, tint?: Color | null, layer?: SpriteLayer, sortY?: float): void;
     static Flush(): void;
     static Push(vertices: readonly Vertex[], material: Material, worldMatrix: Matrix4x4, layer?: SpriteLayer, sortY?: float): void;
@@ -10004,6 +10082,7 @@ declare module 'bdv' {
     OnMessage(message: Message): void;
     readonly Options: TextureOptions | null;
     ReadLayer(layer?: int, level?: int): readonly number[];
+    static SetActiveUnit(unit: int): void;
     readonly Type: TexelType;
     Unbind(): void;
     Update3D(data: void): void;
@@ -10491,6 +10570,15 @@ declare module 'bdv' {
     Z: float;
   }
 
+  /** C# `BdvEngine.VertexBuffer` (class). */
+  export class VertexBuffer {
+    protected constructor();
+    Dispose(): void;
+    static Dynamic(floats: int): VertexBuffer;
+    readonly Floats: int;
+    Upload(data: readonly float[], startFloat: int, countFloats: int): void;
+  }
+
   /** C# `BdvEngine.VertexChannels` (enum). */
   export enum VertexChannels {
     Position = 1,
@@ -10499,6 +10587,29 @@ declare module 'bdv' {
     Standard = 7,
     Color = 8,
     Tangent = 16,
+  }
+
+  /** C# `BdvEngine.VertexLayout` (class). */
+  export class VertexLayout {
+    constructor();
+    Attribute(buffer: VertexBuffer, location: int, size: int, strideFloats: int, offsetFloats: int, divisor?: int): VertexLayout;
+    Bind(): VertexLayout.Bound;
+    Dispose(): void;
+    Draw(indexCount: int): void;
+    DrawInstanced(indexCount: int, instances: int): void;
+    readonly IndexBuffer: IndexBuffer | null;
+    Indices(indices: IndexBuffer): VertexLayout;
+    PerInstance(buffer: VertexBuffer, location: int, size: int, strideFloats: int, offsetFloats: int): VertexLayout;
+  }
+  export namespace VertexLayout {
+
+    /** C# `BdvEngine.VertexLayout.Bound` (struct). */
+    export class Bound {
+      constructor();
+      Dispose(): void;
+      Draw(indexCount: int): void;
+      DrawInstanced(indexCount: int, instances: int): void;
+    }
   }
 
   /** C# `BdvEngine.VignetteEffect` (class). */

@@ -119,6 +119,7 @@ internal sealed class LayoutBox
     // margin collapsing results (block layout)
     public Strut EscTop, EscBottom;
     public bool CollapsesThrough;
+    internal bool IsSplitInColumns;              // a multi-column box moved parts of it into other columns
     public bool HeightDefinite;          // the content height was known before laying out the children
 
     // ── [dom-layout] tables (Layout/TableLayout.cs, Layout/TableBorders.cs, Paint/TablePaint.cs) ──

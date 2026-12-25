@@ -28,7 +28,7 @@ internal enum P : short
     Appearance, ScrollbarWidth, ScrollbarColor, CaretColor, AccentColor, WillChange, Resize,
     // text
     FontFamily, FontSize, FontWeight, FontStyle, FontVariantCaps, FontVariantNumeric, FontFeatureSettings, FontKerning, FontStretch,
-    LineHeight, LetterSpacing, WordSpacing, TextAlign, TextIndent, TextTransform, WhiteSpace, WordBreak, OverflowWrap,
+    LineHeight, LetterSpacing, WordSpacing, TextAlign, TextIndent, TextTransform, WhiteSpace, TextWrap, WordBreak, OverflowWrap,
     TextDecorationLine, TextDecorationColor, TextDecorationStyle, TextDecorationThickness, TextUnderlineOffset,
     TextOverflow, LineClamp, WebkitTextStrokeWidth, WebkitTextStrokeColor, WebkitTextFillColor, TabSize, Hyphens, TextRendering, FontSmoothing,
     // SVG paint (inherited; applied to SVG content by the SVG rasteriser)
@@ -300,6 +300,7 @@ internal static class Props
         D(P.WhiteSpace, "white-space", "normal", I | L);
         D(P.WordBreak, "word-break", "normal", I | L);
         D(P.OverflowWrap, "overflow-wrap", "normal", I | L);
+        D(P.TextWrap, "text-wrap", "wrap", I | L);
         D(P.TextDecorationLine, "text-decoration-line", "none", N);
         D(P.TextDecorationColor, "text-decoration-color", "currentcolor", A);
         D(P.TextDecorationStyle, "text-decoration-style", "solid", N);

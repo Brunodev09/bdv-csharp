@@ -101,6 +101,26 @@ public sealed class ObjectFactory
         return Place(obj);
     }
 
+    /// <summary>A drawing surface: what is drawn on <paramref name="canvas"/> (the HTML canvas API) shows with its
+    /// top-left corner at the object's position, the canvas's size in world units (or <paramref name="width"/> ×
+    /// <paramref name="height"/>), for a 2D (orthographic) camera. <paramref name="pixelated"/> keeps hard pixels when
+    /// it is scaled up.
+    /// <code>
+    /// var stage = new Canvas2D(960, 540) { Accelerated = true };
+    /// Add.Canvas(stage, SpriteLayer.Ground);
+    /// stage.fillRect(10, 10, 40, 40);   // now or in any later frame
+    /// </code></summary>
+    public SimObject Canvas(Canvas2D canvas, SpriteLayer layer = SpriteLayer.Object, string name = "canvas",
+        float? width = null, float? height = null, bool pixelated = true)
+    {
+        var obj = NewObject(name);
+        obj.AddComponent(new CanvasComponent(canvas, width ?? canvas.width, height ?? canvas.height, pixelated)
+        {
+            Layer = layer,
+        });
+        return Place(obj);
+    }
+
     /// <summary>A 2D sprite playing frames of the sprite sheet loaded as <paramref name="assetKey"/>: frames of
     /// <paramref name="frameWidth"/> × <paramref name="frameHeight"/> pixels, in <paramref name="sequence"/> order
     /// (default: 0, 1, … <paramref name="frameCount"/> − 1), drawn in <paramref name="layer"/>.</summary>

@@ -483,7 +483,7 @@ internal static partial class LayoutEngine
             rowAsc[gi.Row] = rowAsc.TryGetValue(gi.Row, out var ra) ? MathF.Max(ra, asc) : asc;
         }
         var heights = new Dictionary<GridItem, float>();
-        var rowH = SizeTracks(rowTracks, contentH, rowGap, items, columns: false, gi =>
+        (float, float) RowContribution(GridItem gi)
         {
             var ch = gi.Box;
             float area = AreaW(gi);
@@ -494,13 +494,26 @@ internal static partial class LayoutEngine
                 h += rowAsc![gi.Row] - a0;
             heights[gi] = mh;
             return (h, h);
-        }, cs.AlignContent, stretchAuto: !float.IsNaN(contentH), minimumOf: float.IsNaN(contentH) ? null : (gi, h) => GridMinimum(gi.Box, h, horizontal: false));
+        }
+        var rowH = SizeTracks(rowTracks, contentH, rowGap, items, columns: false, RowContribution, cs.AlignContent, stretchAuto: !float.IsNaN(contentH), minimumOf: float.IsNaN(contentH) ? null : (gi, h) => GridMinimum(gi.Box, h, horizontal: false));
         float gridW = colW.Sum() + colGap * Math.Max(0, colW.Length - 1);
         float gridH = rowH.Sum() + rowGap * Math.Max(0, rowH.Length - 1);
+        float fillH = contentH;   // the height the rows are spread over
+        if (DOM.newerBrowserRules && float.IsNaN(contentH))
+        {
+            // [underhock] an automatic height that min-height makes larger: its rows fill it (CSS Grid §11.5, §12.8)
+            float least = SpecToBorder(b, cs.MinHeight, outer.CbH, false) - VertEdges(b);
+            if (least > gridH + 0.01f)
+            {
+                rowH = SizeTracks(rowTracks, least, rowGap, items, columns: false, RowContribution, cs.AlignContent, stretchAuto: true);
+                gridH = rowH.Sum() + rowGap * Math.Max(0, rowH.Length - 1);
+                fillH = least;
+            }
+        }
         // content alignment
         float ox = Distribute(cs.JustifyContent, contentW - gridW, colW.Length, out float extraColGap);
-        float oy = float.IsNaN(contentH) ? 0 : Distribute(cs.AlignContent, contentH - gridH, rowH.Length, out float extraRowGap0);
-        float extraRowGap = float.IsNaN(contentH) ? 0 : (cs.AlignContent is Align.SpaceBetween or Align.SpaceAround or Align.SpaceEvenly ? ExtraGap(cs.AlignContent, contentH - gridH, rowH.Length) : 0);
+        float oy = float.IsNaN(fillH) ? 0 : Distribute(cs.AlignContent, fillH - gridH, rowH.Length, out float extraRowGap0);
+        float extraRowGap = float.IsNaN(fillH) ? 0 : (cs.AlignContent is Align.SpaceBetween or Align.SpaceAround or Align.SpaceEvenly ? ExtraGap(cs.AlignContent, fillH - gridH, rowH.Length) : 0);
         var colX = new float[colW.Length + 1];
         var rowY = new float[rowH.Length + 1];
         {
@@ -572,7 +585,7 @@ internal static partial class LayoutEngine
         b.FirstBaseline = b.LastBaseline = firstBaseline;
         b.GridColumnSizes = colW;
         b.GridRowSizes = rowH;
-        float usedH = float.IsNaN(contentH) ? gridH : contentH;
+        float usedH = float.IsNaN(fillH) ? gridH : fillH;
         // [casino] CSS Grid §9.2: an out-of-flow child with auto insets sits at its static position, placed as if it were the
         // sole grid item in an area that is the content box, aligned there by justify-self / align-self (auto → the
         // container's justify-items / align-items) — `place-items: center` on a positioned grid centres an absolute child
@@ -654,6 +667,25 @@ internal static partial class LayoutEngine
         return g;
     }
 
+    /// <summary>[underhock] What an item asks of its column when the grid itself is as narrow as it can be (Chrome): nothing of a
+    /// column with a fixed smallest width (<c>minmax(0, 1fr)</c>); of an <c>auto</c> or <c>fr</c> column its own smallest width,
+    /// which is not its content's when it scrolls or has a <c>min-width</c>.</summary>
+    private static float SmallestInTrack(LayoutBox item, TrackSize track, float minContent)
+    {
+        var least = track.Kind == TrackKind.MinMax ? track.Min! : track;
+        if (least.Kind == TrackKind.Fixed)
+            return 0;
+        var style = item.Style;
+        if (least.Kind is not (TrackKind.Auto or TrackKind.Fr) || !(style.Width.IsAuto || style.Width.HasPercent)
+            || (style.MinWidth.IsAuto && !style.IsScrollContainer))
+            return minContent;
+        float edges = style.BorderLeftWidth + style.BorderRightWidth + MarginPx(style.PaddingLeft) + MarginPx(style.PaddingRight);
+        float width = edges;
+        if (style.MinWidth.IsPx)
+            width = style.BoxSizing == BoxSizing.BorderBox ? MathF.Max(edges, style.MinWidth.Px) : style.MinWidth.Px + edges;
+        return width + MarginPx(style.MarginLeft) + MarginPx(style.MarginRight);
+    }
+
     private static (float min, float max) GridIntrinsic(LayoutBox b)
     {
         var cs = b.Style;
@@ -664,7 +696,15 @@ internal static partial class LayoutEngine
             colTracks.Add(cs.GridAutoColumns[0]);
         var mx = SizeTracks(colTracks, float.NaN, colGap, items, true, gi => { var (a, c) = IntrinsicContribution(gi.Box); float m = MarginPx(gi.Box.Style.MarginLeft) + MarginPx(gi.Box.Style.MarginRight); return (a + m, c + m); }, Align.Start, false);
         float max = mx.Sum() + colGap * Math.Max(0, mx.Length - 1);
-        var mn = SizeTracks(colTracks, float.NaN, colGap, items, true, gi => { var (a, _) = IntrinsicContribution(gi.Box); float m = MarginPx(gi.Box.Style.MarginLeft) + MarginPx(gi.Box.Style.MarginRight); return (a + m, a + m); }, Align.Start, false);
+        (float, float) Smallest(GridItem gi)
+        {
+            var (a, _) = IntrinsicContribution(gi.Box);
+            float smallest = a + MarginPx(gi.Box.Style.MarginLeft) + MarginPx(gi.Box.Style.MarginRight);
+            if (DOM.newerBrowserRules && gi.ColSpan == 1 && gi.Col >= 0 && gi.Col < colTracks.Count)
+                smallest = SmallestInTrack(gi.Box, colTracks[gi.Col], smallest);
+            return (smallest, smallest);
+        }
+        var mn = SizeTracks(colTracks, float.NaN, colGap, items, true, Smallest, Align.Start, false);
         float min = mn.Sum() + colGap * Math.Max(0, mn.Length - 1);
         return (MathF.Min(min, max), max);
     }

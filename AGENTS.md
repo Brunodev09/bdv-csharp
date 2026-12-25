@@ -1338,10 +1338,12 @@ upload: `drawImage` (Canvas2D / image / CanvasTexture sources uploaded once per 
 nearest, AA edges for transformed draws), `fillRect` / `clearRect` with colours and linear / radial / conic gradients (16
 stops, evaluated per pixel, undithered like Chrome's GPU canvas), and `fill` / `stroke` / `fillText` / `strokeText` / `strokeRect` with a colour or
 gradient (the CPU's exact coverage as an A8 mask, shaded and blended on the GPU); composite modes source-over, lighter,
-destination-out / -over, source-atop, xor; no clip or a whole-pixel rectangle clip; shadows of colour fills / strokes /
+destination-out / -over, source-atop, xor, and all the mixing modes (multiply, screen, overlay, darken … luminosity:
+blended in the shader over a copy of the canvas, so each such draw is a batch of its own; `BDV_CANVAS_GPUBLEND=0` = these on
+the CPU); no clip or a whole-pixel rectangle clip; shadows of colour fills / strokes /
 text with source-over (the shadow mask blurred on the CPU with the shadow kernel, as Chrome's GPU canvas does for blurred
 masks). Everything else (image or gradient shadows, shadows cut by the canvas edge, filters,
-patterns, medium / high smoothing, anti-aliased clips, the other modes, `getImageData`, `putImageData`, `toDataURL`,
+patterns, medium / high smoothing, anti-aliased clips, source-in / -out, destination-in / -atop, copy, `getImageData`, `putImageData`, `toDataURL`,
 `PremultipliedPixels`) runs on the CPU after a blocking readback (the next GPU draw uploads the canvas again); a canvas that
 needs that in 3 frames in a row or 24 of 120 goes back to the CPU for good (Chrome's readback heuristic); one the DOM stops painting for
 1.5 s goes back until it is shown again. GPU mode is for canvases drawn on the main thread. Cost: MOTHLIGHT's title key art
@@ -1349,6 +1351,22 @@ needs that in 3 frames in a row or 24 of 120 goes back to the CPU for good (Chro
 gone. Pixels are Chrome's GPU canvas's (float blending, GPU bilinear): `tools/check_canvas_gpu.cs` compares both rasters
 with Chrome's accelerated and software canvases on `tools/baselines/canvas_gpu/scenes.json`
 (`mothlight/scripts/port/canvas-gpu-chrome.mjs` makes the Chrome side).
+
+**`DOM.newerBrowserRules`** (off by default, set it before the first style): lay pages out by today's Chrome where the engine
+was behind it: balanced text, tabular figures, margins through empty blocks, grid minimum heights, flex items sized from their
+content, blocks split between columns, fields and sliders in flex rows and more; the full list is on the field in `Dom/DOM.cs`. For a
+new page or one ported from a browser; a page tuned to the engine without it keeps its look. Gate: `tools/check_browser_rules.cs`
+(130 places as in Chrome).
+
+**A minimised window is a hidden page**: `document.hidden` / `visibilityState` change and `visibilitychange` fires on the
+document, in order with the input. A page that listens for it (to pause, save or silence itself) does so in the engine as in a
+browser. Frames go on: a page that wants to stop has to do it itself.
+
+**A canvas in a scene** (`Add.Canvas(canvas, layer, …)`, `CanvasComponent`): the same `Canvas2D` as a scene object, without a
+page: a pixel-art stage, a minimap, a sign that changes. `Accelerated = true` draws it on the GPU as above; else its CPU pixels are
+uploaded when they changed. `pixelated` (default) keeps hard pixels at any scale. Draw on it in `Update`; the object moves, scales
+and fades like a sprite. UNDERHOCK's 960×540 room (about 60 layers, multiply and screen light) records in under 0.1 ms per
+frame. Example `sketches/canvas_scene.cs`, gate `tools/check_canvas_scene.cs`.
 
 **`toDataURL('image/jpeg', q)`** [perf-canvas]: the URL shows what Chrome's JPEG of the canvas decodes to — alpha on black,
 quality ⌊q·100+½⌋ (92 outside 0..1), 4:2:0 below 100, libjpeg-turbo's colour converter, ISLOW DCT, reciprocal quantiser and

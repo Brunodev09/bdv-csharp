@@ -287,8 +287,9 @@ public static class PipelinePrecache
     /// <summary>[malleus-perf2] A pipeline set shipped with the app (read only; the same manifest + program files as the user
     /// cache, e.g. MALLEUS's <c>assets/pipelines</c>): on a first launch — no user manifest yet — the background thread starts
     /// from it, so even the first run creates its pipelines on that thread while the world is generated, not one by one on the
-    /// main thread at first draw. Set by the app, or <c>BDV_PIPELINE_SHIPPED</c>.</summary>
-    public static string? ShippedDir = Environment.GetEnvironmentVariable("BDV_PIPELINE_SHIPPED") is { Length: > 0 } sp ? sp : null;
+    /// main thread at first draw. Set by the app, or <c>BDV_PIPELINE_SHIPPED</c>; [underhock] otherwise <c>gpu/pipelines</c> beside
+    /// the program, if it is there (<c>tools/ship_gpu_set.sh</c> makes it for a published game).</summary>
+    public static string? ShippedDir = Environment.GetEnvironmentVariable("BDV_PIPELINE_SHIPPED") is { Length: > 0 } sp ? sp : GlslDiskCache.BesideProgram("pipelines");
     /// <summary>[malleus-perf2] True when this run's precache came from <see cref="ShippedDir"/>.</summary>
     public static bool FromShipped
     {

@@ -39,6 +39,8 @@ internal sealed class CanvasGpu : ICanvasSurface, IDisposable
 
     private readonly Canvas2D _c;
     private RenderTexture? _rt;
+    private RenderTexture? _backdrop;   // what is painted so far, for the modes blended in the shader
+    private bool _smooth = true;
     private Inst[] _inst = new Inst[256];
     private int _n;
     private readonly List<Batch> _batches = new();
@@ -90,12 +92,13 @@ internal sealed class CanvasGpu : ICanvasSurface, IDisposable
         int w = Math.Max(1, _c.Width), h = Math.Max(1, _c.Height);
         if (_rt == null)
         {
-            _rt = new RenderTexture("canvas2d:gpu", w, h, RenderTextureFormat.Rgba8, smooth: true);
+            _rt = new RenderTexture("canvas2d:gpu", w, h, RenderTextureFormat.Rgba8, _smooth);
             GpuValid = false;
         }
         else if (_rt.Width != w || _rt.Height != h)
         {
             _rt.Resize(w, h);
+            _backdrop?.Resize(w, h);
             GpuValid = false;
         }
     }
@@ -216,6 +219,8 @@ internal sealed class CanvasGpu : ICanvasSurface, IDisposable
         _src.Clear();
         _rt?.Dispose();
         _rt = null;
+        _backdrop?.Dispose();
+        _backdrop = null;
         _maskTex?.Dispose();
         _maskTex = null;
         _stopsTex?.Dispose();
@@ -239,6 +244,8 @@ internal sealed class CanvasGpu : ICanvasSurface, IDisposable
     {
         if (_rt != null)
             _garbage.Enqueue(_rt);
+        if (_backdrop != null)
+            _garbage.Enqueue(_backdrop);
         if (_maskTex != null)
             _garbage.Enqueue(_maskTex);
         if (_stopsTex != null)
@@ -301,9 +308,26 @@ internal sealed class CanvasGpu : ICanvasSurface, IDisposable
     //  Recording
     // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
-    /// <summary>The blend modes the GPU blender does exactly (bounded, separable, coverage as alpha) — the rest fall back.</summary>
+    /// <summary>How the picture is sampled where it is shown: linearly (a page), or nearest (a pixel-art scene).</summary>
+    internal bool Smooth
+    {
+        set
+        {
+            _smooth = value;
+            if (_rt != null)
+                _rt.Smooth = value;
+        }
+    }
+
+    /// <summary>The composite modes drawn on the GPU: the ones its blender does exactly, and the ones the shader blends over a
+    /// copy of what is painted (<see cref="NeedsBackdrop"/>). The unbounded modes (source-in, copy…) fall back.</summary>
     internal static bool CanBlend(BlendOp op) => op is BlendOp.SourceOver or BlendOp.Lighter or BlendOp.DestinationOut
-        or BlendOp.SourceAtop or BlendOp.DestinationOver or BlendOp.Xor or BlendOp.Clear;
+        or BlendOp.SourceAtop or BlendOp.DestinationOver or BlendOp.Xor or BlendOp.Clear
+        || (Canvas2D.GpuBlendModes && (op == BlendOp.Screen || NeedsBackdrop(op)));
+
+    /// <summary>[underhock] The modes whose result mixes both colours in a way no fixed blend function does: multiply, overlay,
+    /// darken … luminosity. Each such draw is a batch of its own, over a fresh copy of the target.</summary>
+    internal static bool NeedsBackdrop(BlendOp op) => op is >= BlendOp.Multiply and <= BlendOp.Luminosity and not BlendOp.Screen;
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
     private ref Inst Add(BlendOp op, Texture? tex, out int slot, bool mask = false, bool stops = false)
@@ -312,7 +336,7 @@ internal sealed class CanvasGpu : ICanvasSurface, IDisposable
         if (_n == _inst.Length)
             Array.Resize(ref _inst, _inst.Length * 2);
         var b = _batchCount > 0 ? _batches[_batchCount - 1] : null;
-        if (b != null && b.Op == op && tex != null)
+        if (b != null && b.Op == op && tex != null && !NeedsBackdrop(op))
         {
             for (int i = 0; i < b.SlotCount; i++)
             if (ReferenceEquals(b.Slots[i], tex))
@@ -328,7 +352,7 @@ internal sealed class CanvasGpu : ICanvasSurface, IDisposable
             if (slot < 0)
                 b = null;
         }
-        if (b == null || b.Op != op)
+        if (b == null || b.Op != op || NeedsBackdrop(op))
         {
             if (_batchCount == _batches.Count)
                 _batches.Add(new Batch());
@@ -782,9 +806,14 @@ internal sealed class CanvasGpu : ICanvasSurface, IDisposable
             var b = _batches[i];
             if (b.Count == 0)
                 continue;
+            bool blendInShader = NeedsBackdrop(b.Op);
+            if (blendInShader)
+                CopyBackdrop(gl);
             SetBlend(gl, b.Op);
+            sh.SetUniform("u_blend", blendInShader ? (int)b.Op : 0);
             for (int s = 0; s < MaxSlots; s++)
                 (s < b.SlotCount ? b.Slots[s]! : _dummy).Activate(s);
+            (blendInShader ? _backdrop!.Texture : _dummy).Activate(8);
             if (gl.SupportsBaseInstance)
                 gl.DrawArraysInstancedBaseInstance(PrimitiveType.TriangleStrip, 0, 4, (uint)b.Count, (uint)b.Start);
             else
@@ -810,10 +839,31 @@ internal sealed class CanvasGpu : ICanvasSurface, IDisposable
         Flushes++;
     }
 
+    // what is painted so far, where the shader can read it (a draw cannot sample the texture it writes)
+    private void CopyBackdrop(GfxContext gl)
+    {
+        _backdrop ??= new RenderTexture("canvas2d:backdrop", _rt!.Width, _rt.Height, RenderTextureFormat.Rgba8, smooth: false);
+        int w = _rt!.Width;
+        int h = _rt.Height;
+        gl.BindFramebuffer(FramebufferTarget.ReadFramebuffer, _rt.Fbo);
+        gl.BindFramebuffer(FramebufferTarget.DrawFramebuffer, _backdrop.Fbo);
+        gl.BlitFramebuffer(0, 0, w, h, 0, 0, w, h, ClearBufferMask.ColorBufferBit, BlitFramebufferFilter.Nearest);
+        gl.BindFramebuffer(FramebufferTarget.Framebuffer, _rt.Fbo);
+    }
+
     private static void SetBlend(GfxContext gl, BlendOp op)
     {
+        if (NeedsBackdrop(op))
+        {
+            // the shader wrote the finished colour
+            gl.BlendFuncSeparate(BlendingFactor.One, BlendingFactor.Zero, BlendingFactor.One, BlendingFactor.Zero);
+            return;
+        }
         switch (op)
         {
+            case BlendOp.Screen:
+                gl.BlendFuncSeparate(BlendingFactor.One, BlendingFactor.OneMinusSrcColor, BlendingFactor.One, BlendingFactor.OneMinusSrcAlpha);
+                break;
             case BlendOp.Lighter:
                 gl.BlendFuncSeparate(BlendingFactor.One, BlendingFactor.One, BlendingFactor.One, BlendingFactor.One);
                 break;
@@ -944,6 +994,7 @@ internal sealed class CanvasGpu : ICanvasSurface, IDisposable
                 SetUniform("u_t" + s, s);
             SetUniform("u_stops", 6);
             SetUniform("u_mask", 7);
+            SetUniform("u_backdrop", 8);
             Size = Uniform("u_size");
         }
 
@@ -991,7 +1042,8 @@ in vec2 v_dev;
 flat in vec4 v_rect; flat in vec4 v_inv; flat in vec2 v_t; flat in vec2 v_kf;
 flat in vec4 v_p; flat in vec4 v_q; flat in vec4 v_col; flat in vec4 v_clip; flat in vec4 v_g; flat in vec4 v_drect;
 uniform sampler2D u_t0; uniform sampler2D u_t1; uniform sampler2D u_t2; uniform sampler2D u_t3; uniform sampler2D u_t4; uniform sampler2D u_t5;
-uniform sampler2D u_stops; uniform sampler2D u_mask;
+uniform sampler2D u_stops; uniform sampler2D u_mask; uniform sampler2D u_backdrop;
+uniform int u_blend;   // a BlendOp blended here over u_backdrop, 0 = left to the blender
 out vec4 fragColor;
 
 vec4 samp(int s, vec2 uv) {
@@ -1068,9 +1120,66 @@ vec4 gradient(int kind, vec2 p, ivec2 dpx) {
     return c;
 }
 
+// one channel of a separable mode, premultiplied (Blend.Sep): s over d
+float blendChannel(float s, float sa, float d, float da) {
+    float rest = s * (1.0 - da) + d * (1.0 - sa);
+    if (u_blend == 11) return rest + s * d;                                          // multiply
+    if (u_blend == 14) return s + d - max(s * da, d * sa);                           // darken
+    if (u_blend == 15) return s + d - min(s * da, d * sa);                           // lighten
+    if (u_blend == 20) return s + d - 2.0 * min(s * da, d * sa);                     // difference
+    if (u_blend == 21) return s + d - 2.0 * s * d;                                   // exclusion
+    float hard = sa * da - 2.0 * (da - d) * (sa - s);
+    if (u_blend == 13) return rest + (2.0 * d <= da ? 2.0 * s * d : hard);           // overlay
+    if (u_blend == 18) return rest + (2.0 * s <= sa ? 2.0 * s * d : hard);           // hard-light
+    if (u_blend == 16) {                                                             // color-dodge
+        if (d == 0.0) return s * (1.0 - da);
+        if (s == sa) return s + d * (1.0 - sa);
+        return rest + sa * min(da, (d * sa) / (sa - s));
+    }
+    if (u_blend == 17) {                                                             // color-burn
+        if (d == da) return d + s * (1.0 - da);
+        if (s == 0.0) return d * (1.0 - sa);
+        return rest + sa * (da - min(da, (da - d) * sa / s));
+    }
+    float m = da > 0.0 ? d / da : 0.0, s2 = 2.0 * s, m4 = 4.0 * m;                   // soft-light
+    if (s2 <= sa) return rest + d * (sa + (s2 - sa) * (1.0 - m));
+    float lift = 4.0 * d <= da ? (m4 * m4 + m4) * (m - 1.0) + 7.0 * m : sqrt(m) - m;
+    return rest + d * sa + da * (s2 - sa) * lift;
+}
+
+float lum(vec3 c) { return dot(c, vec3(0.30, 0.59, 0.11)); }
+float sat(vec3 c) { return max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b)); }
+vec3 withSat(vec3 c, float s) {
+    float range = sat(c);
+    return range == 0.0 ? vec3(0.0) : (c - min(c.r, min(c.g, c.b))) * s / range;
+}
+vec3 clipColor(vec3 c, float a) {
+    float lo = min(c.r, min(c.g, c.b)), hi = max(c.r, max(c.g, c.b)), l = lum(c);
+    if (lo < 0.0 && l != lo) c = l + (c - l) * (l / (l - lo));
+    if (hi > a && l != hi) c = l + (c - l) * ((a - l) / (hi - l));
+    return max(c, vec3(0.0));
+}
+
+// the drawn colour over what is painted, both premultiplied (Blend.Apply)
+vec4 blendOver(vec4 s, vec4 d) {
+    float a = s.a + d.a - s.a * d.a;
+    if (u_blend < 22)
+        return vec4(blendChannel(s.r, s.a, d.r, d.a), blendChannel(s.g, s.a, d.g, d.a), blendChannel(s.b, s.a, d.b, d.a), a);
+    vec3 c;
+    float l = lum(d.rgb) * s.a;
+    if (u_blend == 22) c = withSat(s.rgb * s.a, sat(d.rgb) * s.a);                   // hue
+    else if (u_blend == 23) c = withSat(d.rgb * s.a, sat(s.rgb) * d.a);              // saturation
+    else if (u_blend == 24) c = s.rgb * d.a;                                         // color
+    else { c = d.rgb * s.a; l = lum(s.rgb) * d.a; }                                  // luminosity
+    c = clipColor(c + (l - lum(c)), s.a * d.a);
+    return vec4(s.rgb * (1.0 - d.a) + d.rgb * (1.0 - s.a) + c, a);
+}
+
 void main() {
     vec2 dev = v_dev;
-    if (dev.x < v_clip.x || dev.y < v_clip.y || dev.x >= v_clip.z || dev.y >= v_clip.w) discard;
+    // a pixel this draw leaves alone is discarded, or, where the blend happens here, written back as it was
+    bool clipped = dev.x < v_clip.x || dev.y < v_clip.y || dev.x >= v_clip.z || dev.y >= v_clip.w;
+    if (clipped && u_blend == 0) discard;
     int kind = int(v_kf.x), flags = int(v_kf.y);
     vec2 rel = dev - v_t;
     vec2 local = vec2(v_inv.x * rel.x + v_inv.y * rel.y, v_inv.z * rel.x + v_inv.w * rel.y);
@@ -1082,12 +1191,13 @@ void main() {
         float dt = (local.y - v_rect.y) / gy, db = (v_rect.w - local.y) / gy;
         float cx = clamp(min(dl, 0.5) + min(dr, 0.5), 0.0, 1.0), cy = clamp(min(dt, 0.5) + min(db, 0.5), 0.0, 1.0);
         cov = cx * cy;
-        if (cov <= 0.0) discard;
+        if (cov <= 0.0 && u_blend == 0) discard;
     } else if ((flags & 2) != 0) {
-        if (dev.x < v_drect.x || dev.x >= v_drect.z || dev.y < v_drect.y || dev.y >= v_drect.w) discard;
+        if (dev.x < v_drect.x || dev.x >= v_drect.z || dev.y < v_drect.y || dev.y >= v_drect.w) cov = 0.0;
+        if (cov <= 0.0 && u_blend == 0) discard;
     } else if ((flags & 4) != 0) {
         cov = texelFetch(u_mask, ivec2(floor(dev) + v_g.zw), 0).r;
-        if (cov <= 0.0) discard;
+        if (cov <= 0.0 && u_blend == 0) discard;
     }
     vec4 c;
     if (kind == 0) c = v_col;
@@ -1098,6 +1208,11 @@ void main() {
         ivec2 p = ivec2(floor(clamp(local, v_q.xy, v_q.zw - 0.001)));
         c = fetch(int(v_p.z), p) * v_col.a;
     } else c = gradient(kind, local, ivec2(floor(dev)));
+    if (u_blend != 0) {
+        vec4 painted = texelFetch(u_backdrop, ivec2(floor(dev)), 0);
+        fragColor = clipped || cov <= 0.0 ? painted : mix(painted, blendOver(c, painted), cov);
+        return;
+    }
     fragColor = c * cov;
 }";
     }

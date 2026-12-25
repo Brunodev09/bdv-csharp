@@ -208,6 +208,11 @@ internal sealed class InputDispatcher
             catch (Exception ex) { Console.Error.WriteLine("[dom] window " + e.Kind + ": " + ex.Message); }
             return;
         }
+        if (e.Kind is RawInputKind.Hidden or RawInputKind.Shown)
+        {
+            doc.SetHidden(e.Kind == RawInputKind.Hidden);
+            return;
+        }
         bool mouse = e.Kind is RawInputKind.MouseMove or RawInputKind.MouseDown or RawInputKind.MouseUp or RawInputKind.Wheel;
         if (mouse)
         {
@@ -1762,7 +1767,15 @@ internal sealed class InputDispatcher
         float cw = b.ContentW;
         float thumb = 16;
         if (r._st?.Pseudo != null && r._st.Pseudo.TryGetValue("-webkit-slider-thumb", out var tp) && !tp.Width.IsAuto && b.Style.Appearance == Appearance.None)
+        {
             thumb = tp.Width.Resolve(cw);
+            if (DOM.newerBrowserRules)
+            {
+                var parts = Paint.SliderParts.Of(b, r, tp);
+                lx -= parts.RoomX - parts.TrackX;
+                cw = parts.RoomW;
+            }
+        }
         float x = lx - b.BorderL - b.PadL - thumb / 2;
         float span = MathF.Max(1, cw - thumb);
         double frac = Math.Clamp(x / span, 0, 1);

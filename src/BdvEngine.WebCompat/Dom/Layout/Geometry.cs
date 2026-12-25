@@ -265,7 +265,11 @@ internal static class Geometry
             if (!p.IsScroller || p.Element == null)
                 continue;
             var pr = BoundingClientRect(p.Element);
-            float top = (float)pr.y + p.BorderT, h = p.H - p.BorderT - p.BorderB;
+            // the rectangles are on the screen, the scroller's own sizes and its scroll are not: a scaled page (transform) counts
+            float scale = p.H > 0 ? (float)(pr.height / p.H) : 1;
+            if (scale <= 0 || Math.Abs(scale - 1) < 1e-3f)
+                scale = 1;
+            float top = (float)pr.y + p.BorderT * scale, h = (p.H - p.BorderT - p.BorderB) * scale;
             float dy = block switch
             {
                 "end" => (float)(r.bottom - (top + h)),
@@ -274,7 +278,7 @@ internal static class Geometry
                 _ => (float)(r.y - top),
             };
             if (dy != 0)
-                SetScroll(p.Element, null, p.Element._scrollY + dy);
+                SetScroll(p.Element, null, p.Element._scrollY + dy / scale);
             r = BoundingClientRect(e);
         }
     }

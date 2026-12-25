@@ -33,6 +33,29 @@ public static class WebFontFile
         };
     }
 
+    /// <summary>[underhock] CSS <c>size-adjust</c>: a copy of the font whose glyphs, advances and line metrics are all
+    /// <paramref name="scale"/> times as large. Every reader divides by the font's units per em, so a smaller em square
+    /// (the <c>head</c> table's) is all it takes.</summary>
+    public static byte[] ScaleEm(byte[] sfnt, double scale)
+    {
+        const uint headTag = 0x68656164;
+        const int unitsPerEmAt = 18;
+        var scaled = (byte[])sfnt.Clone();
+        int tables = scaled[4] << 8 | scaled[5];
+        for (int table = 0; table < tables; table++)
+        {
+            int record = 12 + table * 16;
+            if (U32(scaled, record) != headTag)
+                continue;
+            int at = (int)U32(scaled, record + 8) + unitsPerEmAt;
+            int unitsPerEm = scaled[at] << 8 | scaled[at + 1];
+            int adjusted = Math.Clamp((int)Math.Round(unitsPerEm / scale), 16, 16384);
+            scaled[at] = (byte)(adjusted >> 8);
+            scaled[at + 1] = (byte)adjusted;
+        }
+        return scaled;
+    }
+
     /// <summary>The format of a font file from its first bytes: "woff2", "woff", "truetype", "opentype" or null.</summary>
     public static string? Sniff(ReadOnlySpan<byte> head)
     {

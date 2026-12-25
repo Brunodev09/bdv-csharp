@@ -100,6 +100,25 @@ public static class DOM
     /// server's rules (<see cref="BdvEngine.Web.WebApp.ResolveUrl"/>).</summary>
     public static Func<string, string>? urlResolver;
 
+    /// <summary>[underhock] Lay pages out by today's Chrome where the engine was behind it. Set it before the first style; off by
+    /// default, so that a page made without these rules keeps its look:
+    /// <list type="bullet">
+    /// <item><c>text-wrap: balance</c>, <c>font-variant-numeric: tabular-nums</c>, <c>::-webkit-slider-runnable-track</c>,
+    /// <c>background-repeat: space</c>;</item>
+    /// <item>a space at the end of <c>nowrap</c> text takes no room in a flex row;</item>
+    /// <item>margins collapse through an empty block; a grid's rows fill its <c>min-height</c>; the children of a flex
+    /// <c>button</c> stretch;</item>
+    /// <item>a scrolling item, or one with a <c>min-width</c>, does not make its grid as wide as its content;</item>
+    /// <item>scroll bars lie over a <c>border-image</c> that fills the box;</item>
+    /// <item>a flex item grows or shrinks from its content's width, not from its <c>max-width</c>;</item>
+    /// <item>the line of a text field is no lower than the font's normal line, and a slider or field of a percentage of a flex
+    /// row's width shrinks with the row;</item>
+    /// <item>a box that covers a scroller calls for no scroll bar when the scroller gets smaller;</item>
+    /// <item><c>ui-monospace</c>, <c>ui-serif</c>, <c>ui-sans-serif</c> and <c>ui-rounded</c> are no fonts (only Safari has them);</item>
+    /// <item><c>columns</c> split a block between two columns, and the first column keeps its first margin.</item>
+    /// </list>
+    /// Gate: <c>tools/check_browser_rules.cs</c>.</summary>
+    public static bool newerBrowserRules;
     /// <summary>Show the browser's <c>title="…"</c> tooltips (default off: a headless capture or a pixel comparison with Chrome
     /// must not catch one): the pointer rests <see cref="titleTooltipDelayMs"/> on an element with a title → a box under the
     /// cursor (<c>div.bdv-title-tip</c> under the root, <c>pointer-events: none</c>), gone on leave / press / wheel / key.</summary>

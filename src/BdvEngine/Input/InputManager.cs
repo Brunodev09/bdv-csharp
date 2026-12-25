@@ -455,6 +455,25 @@ public static class InputManager
         view.FocusChanged += f;
         lock (_unsubscribe)
             _unsubscribe.Add(() => view.FocusChanged -= f);
+        if (view is Silk.NET.Windowing.IWindow window)
+            AttachVisibility(window);
+    }
+
+    // [underhock] minimised / back: the page's visibilitychange, queued with the input
+    private static void AttachVisibility(Silk.NET.Windowing.IWindow window)
+    {
+        bool wasMinimized = false;
+        Action<Silk.NET.Windowing.WindowState> changed = state =>
+        {
+            bool isMinimized = state == Silk.NET.Windowing.WindowState.Minimized;
+            if (isMinimized == wasMinimized)
+                return;
+            wasMinimized = isMinimized;
+            Raw(new RawInputEvent { Kind = isMinimized ? RawInputKind.Hidden : RawInputKind.Shown });
+        };
+        window.StateChanged += changed;
+        lock (_unsubscribe)
+            _unsubscribe.Add(() => window.StateChanged -= changed);
     }
 
     public static void Shutdown()
@@ -481,7 +500,7 @@ public static class InputManager
 /// <summary>[dom] Kind of a raw input callback.</summary>
 internal enum RawInputKind : byte
 {
-    KeyDown, KeyUp, Char, MouseMove, MouseDown, MouseUp, Wheel, Blur, Focus
+    KeyDown, KeyUp, Char, MouseMove, MouseDown, MouseUp, Wheel, Blur, Focus, Hidden, Shown
 }
 
 /// <summary>[dom] One raw input callback (window coordinates; wheel in Silk units, +Y = away from the user).</summary>

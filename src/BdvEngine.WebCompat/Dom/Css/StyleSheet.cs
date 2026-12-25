@@ -71,6 +71,8 @@ internal sealed class FontFaceRule
     public bool Oblique;
     /// <summary>[dom-text] <c>unicode-range</c> (null = all code points).</summary>
     public (int Lo, int Hi)[]? UnicodeRange;
+    /// <summary>[underhock] <c>size-adjust</c>: every glyph and metric of the face times this (1 = 100%).</summary>
+    public double SizeAdjust = 1;
     /// <summary>[dom-text] The URL of the stylesheet the rule is in (a <c>&lt;link rel=stylesheet&gt;</c> sheet): relative <c>url()</c>
     /// sources resolve against it; null = the document's base (the working directory / <see cref="DOM.urlResolver"/>).</summary>
     public string? BaseUrl;
@@ -101,6 +103,8 @@ public sealed class StyleSheet
     {
         var sheet = new StyleSheet { Origin = origin, Href = href };
         var toks = Tokenizer.Tokenize(text ?? "");
+        if (href != null)
+            ResolveAddresses(toks, href);
         int order = 0;
         _parseText = text ?? "";
         try
@@ -109,6 +113,38 @@ public sealed class StyleSheet
         }
         finally { _parseText = null; }
         return sheet;
+    }
+
+    // [underhock] A picture's relative address in a linked file starts from that file's folder. Font faces keep theirs: they
+    // carry the file's address with them (BaseUrl). "#name" is a filter or mask of the page itself.
+    private static void ResolveAddresses(List<Token> tokens, string sheetAddress)
+    {
+        for (int i = 0; i < tokens.Count; i++)
+        {
+            var token = tokens[i];
+            if (token.Type == Tk.AtKeyword && token.Text.Equals("font-face", StringComparison.OrdinalIgnoreCase))
+            {
+                while (i < tokens.Count && tokens[i].Type != Tk.LBrace)
+                    i++;
+                if (i < tokens.Count)
+                    i = TokenStream.SkipBlock(tokens, i, tokens.Count) - 1;
+                continue;
+            }
+            bool isAddress = token.Type == Tk.Url || (token.Type == Tk.String && IsQuotedAddress(tokens, i));
+            if (!isAddress || token.Text.StartsWith('#'))
+                continue;
+            if (Typography.FontRegistry.ResolveUrl(sheetAddress, token.Text) is { } resolved)
+                tokens[i] = new Token(token.Type, resolved, pos: token.Pos);
+        }
+    }
+
+    // url("picture.png") is a function with a string in it
+    private static bool IsQuotedAddress(List<Token> tokens, int at)
+    {
+        int before = at - 1;
+        while (before >= 0 && tokens[before].Type == Tk.Whitespace)
+            before--;
+        return before >= 0 && tokens[before].Type == Tk.Function && tokens[before].Text == "url";
     }
 
     [ThreadStatic] private static ContainerCond? _container;   // [dom-layout] the @container rule being parsed
@@ -370,6 +406,13 @@ public sealed class StyleSheet
                             ff.Italic = true;
                             ff.Oblique = true;
                         }
+                    }
+                    break;
+                case "size-adjust":
+                    for (int k = colon + 1; k < e; k++)
+                    {
+                        if (t[k].Type == Tk.Percentage && t[k].Num > 0)
+                            ff.SizeAdjust = t[k].Num / 100;
                     }
                     break;
                 case "unicode-range":

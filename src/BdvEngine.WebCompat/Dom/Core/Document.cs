@@ -40,8 +40,18 @@ public class Document : Node
     public Element? scrollingElement => _html;
     public Window defaultView => DOM.window;
     public string readyState => "complete";
-    public string visibilityState => "visible";
-    public bool hidden => false;
+    public string visibilityState => hidden ? "hidden" : "visible";
+    /// <summary>The window is minimised.</summary>
+    public bool hidden { get; private set; }
+
+    /// <summary>[underhock] The window was minimised or came back: <c>visibilitychange</c> on the document.</summary>
+    internal void SetHidden(bool isHidden)
+    {
+        if (isHidden == hidden)
+            return;
+        hidden = isHidden;
+        dispatchEvent(new DomEvent("visibilitychange") { bubbles = true, isTrusted = true });
+    }
     public string title { get; set; } = "";
     public string cookie { get; set; } = "";
     public string URL => "about:blank";

@@ -29,6 +29,8 @@ internal static class Controls
     private static float FieldBaseline(LayoutBox b, FontInfo f, float cy, float ch)
     {
         float lh = b.Style.LineHeightPx >= 0 ? b.Style.LineHeightPx : f.NormalLineHeight;
+        if (DOM.newerBrowserRules && b.Element is HTMLInputElement)
+            lh = LayoutEngine.FieldLineHeight(b.Style, f);
         float top = cy + LayoutEngine.LUFloor((ch - lh) / 2);
         return MathF.Round(top + MathF.Floor((lh - (f.Ascent + f.Descent)) / 2) + f.Ascent, MidpointRounding.AwayFromZero);
     }
@@ -396,6 +398,14 @@ internal static class Controls
         double min = input.MinValue, max = input.MaxValue, v = input.valueAsNumber;
         float frac = max > min && double.IsFinite(v) ? (float)Math.Clamp((v - min) / (max - min), 0, 1) : 0.5f;
         var thumb = input._st?.Pseudo != null && input._st.Pseudo.TryGetValue("-webkit-slider-thumb", out var tp) ? tp : null;
+        if (DOM.newerBrowserRules && cs.Appearance == Appearance.None && thumb != null && thumb.Appearance == Appearance.None)
+        {
+            var parts = SliderParts.Of(b, input, thumb);
+            Painter.PaintPart(b, parts.TrackStyle, parts.TrackX, parts.TrackY, parts.TrackW, parts.TrackH);
+            float room = parts.RoomW - parts.ThumbW;
+            Painter.PaintPart(b, thumb, parts.RoomX + frac * room, parts.ThumbY, parts.ThumbW, parts.ThumbH);
+            return;
+        }
         if (cs.Appearance == Appearance.None && thumb != null && thumb.Appearance == Appearance.None)
         {
             // styled: the track is the element's own box; the thumb is the pseudo-element's box, centred on the content box

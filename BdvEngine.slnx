@@ -30,6 +30,9 @@
     <Project Path="src/Examples/StressGame/StressGame.csproj" />
     <Project Path="src/Examples/TerrainGame/TerrainGame.csproj" />
     <Project Path="src/Examples/TsGame/TsGame.csproj" />
+    <Project Path="src/Examples/Underhock.Checks/Underhock.Checks.csproj" />
+    <Project Path="src/Examples/Underhock.Sim/Underhock.Sim.csproj" />
+    <Project Path="src/Examples/Underhock/Underhock.csproj" />
     <Project Path="src/Examples/UnifiedDemo/UnifiedDemo.csproj" />
     <Project Path="src/Examples/Valheim/Valheim.csproj" />
     <Project Path="src/Examples/WorldSim/WorldSim.csproj" />

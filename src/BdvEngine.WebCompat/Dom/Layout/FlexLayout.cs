@@ -114,7 +114,7 @@ internal static partial class LayoutEngine
             {
                 // content size
                 if (row)
-                    basis = Intrinsic(ch).max;
+                    basis = DOM.newerBrowserRules ? MaxContentBeforeLimits(ch) : Intrinsic(ch).max;
                 else
                     basis = MeasureColumnItemHeight(ch, it, crossAvail, contentW, contentH, cs);
             }
@@ -141,6 +141,14 @@ internal static partial class LayoutEngine
                 float content = row ? iw : ih;
                 float ratio = ch.Element is HTMLImageElement { _res: { Failed: false, Width: > 0, Height: > 0 } r } ? (float)r.Width / r.Height : ch.IntrinsicRatio;
                 var crossSpec = row ? ics.Height : ics.Width;
+                if (DOM.newerBrowserRules && IsFormControlBox(ch))
+                {
+                    // [underhock] a slider or a field has no ratio to keep, and one of a percentage of the row's width may
+                    // be pressed down to nothing (CSS Sizing: compressible replaced elements)
+                    ratio = 0;
+                    if (row && ics.Width.HasPercent)
+                        content = 0;
+                }
                 if (ratio > 0 && crossSpec.IsPx)
                 {
                     float c = crossSpec.Px - (ics.BoxSizing == BoxSizing.BorderBox ? (row ? VertEdges(ch) : HorizEdges(ch)) : 0);

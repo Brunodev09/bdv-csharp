@@ -54,6 +54,7 @@ public static class FontRegistry
         public (int Lo, int Hi)[]? Range;
         public List<(string src, string? fmt)> Sources = new();
         public string? BaseUrl;
+        public double SizeAdjust = 1;            // [underhock] size-adjust: glyphs and metrics times this
         private FontFace? _face; private bool _tried;
         public string? Local;                    // the local() family / face name it resolved to
         public bool Covers(int cp)
@@ -111,7 +112,7 @@ public static class FontRegistry
             foreach (var r in rules)
             {
                 sig.Append(r.Family).Append('|').Append(r.WeightMin).Append('-').Append(r.WeightMax).Append(r.Italic ? 'i' : 'n').Append(r.Oblique ? 'o' : '-')
-                   .Append('|').Append(r.BaseUrl).Append('|');
+                   .Append('|').Append(r.SizeAdjust).Append('|').Append(r.BaseUrl).Append('|');
                 foreach (var s in r.Sources)
                     sig.Append(s).Append(',');
                 if (r.UnicodeRange != null)
@@ -133,6 +134,7 @@ public static class FontRegistry
                     WMax = r.WeightMax,
                     Slope = (byte)(r.Oblique ? 2 : r.Italic ? 1 : 0),
                     Range = r.UnicodeRange,
+                    SizeAdjust = r.SizeAdjust,
                     BaseUrl = r.BaseUrl,
                 };
                 for (int i = 0; i < r.Sources.Count; i++)
@@ -194,7 +196,7 @@ public static class FontRegistry
                                            or "truetype-variations" or "opentype-variations"))
                 continue;
             string url = src[4..];
-            string key = (ResolveUrl(e.BaseUrl, url) ?? url) + "|" + e.WMin + "|" + e.Slope + "|" + (e.Range == null ? "" : string.Join(",", e.Range.Select(r => r.Lo + "-" + r.Hi)));
+            string key = (ResolveUrl(e.BaseUrl, url) ?? url) + "|" + (e.SizeAdjust == 1 ? "" : e.SizeAdjust + "x|") + e.WMin + "|" + e.Slope + "|" + (e.Range == null ? "" : string.Join(",", e.Range.Select(r => r.Lo + "-" + r.Hi)));
             lock (_loaded)
                 if (_loaded.TryGetValue(key, out var have))
                 {
@@ -207,6 +209,8 @@ public static class FontRegistry
             {
                 var bytes = ReadSource(e.BaseUrl, url, out string where);
                 var sfnt = WebFontFile.ToSfnt(bytes);
+                if (e.SizeAdjust != 1)
+                    sfnt = WebFontFile.ScaleEm(sfnt, e.SizeAdjust);
                 face = FontFace.FromBytes(e.Family, where + "#sfnt" + key.GetHashCode().ToString("x"), sfnt, e.WMin, e.Slope != 0);
                 face.Rendering = GlyphRendering.Outline;
                 face.Shaping = true;
@@ -540,6 +544,9 @@ public static class FontRegistry
         ChainLink? primaryLink = null;
         foreach (var f in families)
         {
+            // [underhock] Chrome does not know these names (Safari does) and goes on to the next one of the list
+            if (DOM.newerBrowserRules && f is "ui-monospace" or "ui-serif" or "ui-sans-serif" or "ui-rounded" && !_fontFaces.ContainsKey(f))
+                continue;
             var link = ResolveLink(f, size, weight, italic);
             if (link == null)
                 continue;
@@ -598,7 +605,7 @@ internal sealed class ShapedText
 /// <summary>Text shaping (advances + pair kerning + letter / word spacing), cached per (text, font).</summary>
 internal static class TextShaper
 {
-    private static readonly Dictionary<(string, FontInfo, float, float, bool, int), ShapedText> _cache = new();
+    private static readonly Dictionary<(string, FontInfo, float, float, bool, int, bool), ShapedText> _cache = new();
     private static int _fontVersion;
 
     /// <summary>Chrome's synthesised small-caps size (Blink kSmallCapsFontSizeMultiplier).</summary>
@@ -606,12 +613,14 @@ internal static class TextShaper
 
     /// <summary>Shape <paramref name="text"/>. <paramref name="caps"/>: font-variant-caps — 1 small-caps (lowercase letters as
     /// 0.7× capitals), 2 all-small-caps (every letter): synthesised like Chrome does for fonts without small-cap glyphs; a
-    /// family whose name ends in " SC" already draws small capitals for lowercase (no synthesis).</summary>
-    public static ShapedText Shape(string text, FontInfo font, float letterSpacing, float wordSpacing, bool kerning, int caps = 0)
+    /// family whose name ends in " SC" already draws small capitals for lowercase (no synthesis). <paramref name="tabularNums"/>:
+    /// digits of one width, where a web font has them (with <see cref="DOM.newerBrowserRules"/>).</summary>
+    public static ShapedText Shape(string text, FontInfo font, float letterSpacing, float wordSpacing, bool kerning, int caps = 0, bool tabularNums = false)
     {
         if (caps != 0 && font.Face.Family.EndsWith(" SC", StringComparison.Ordinal))
             caps = 0;
-        var key = (text, font, letterSpacing, wordSpacing, kerning, caps);
+        tabularNums &= DOM.newerBrowserRules;
+        var key = (text, font, letterSpacing, wordSpacing, kerning, caps, tabularNums);
         lock (_cache)
         {
             if (_fontVersion != FontRegistry.Version)
@@ -622,7 +631,7 @@ internal static class TextShaper
             if (_cache.TryGetValue(key, out var st))
                 return st;
             long pt = Prof.T();
-            st = ShapeCore(text, font, letterSpacing, wordSpacing, kerning, caps);
+            st = ShapeCore(text, font, letterSpacing, wordSpacing, kerning, caps, tabularNums);
             Prof.Add("text.shape", pt);
             if (_cache.Count > 30000)
                 _cache.Clear();
@@ -632,7 +641,7 @@ internal static class TextShaper
     }
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]   // [perf-text] rare hot code: never tier 0
-    private static ShapedText ShapeCore(string text, FontInfo font, float ls, float ws, bool kerning, int caps = 0)
+    private static ShapedText ShapeCore(string text, FontInfo font, float ls, float ws, bool kerning, int caps, bool tabularNums)
     {
         int n = text.Length;
         var st = new ShapedText { Text = text, Count = n, X = new float[n + 1], Glyph = new int[n], Face = new FontFace?[n], Cp = new int[n] };
@@ -719,7 +728,7 @@ internal static class TextShaper
             // OpenType tables (GPOS kerning, GSUB ligatures / contextual alternates; ligatures off with letter-spacing)
             if (scale == 1 && ShapesRuns(face) is { } ot)
             {
-                int end = ShapeRun(st, text, i, font, face, ot, ls, ws, kerning, caps, ref x);
+                int end = ShapeRun(st, text, i, font, face, ot, ls, ws, kerning, caps, tabularNums, ref x);
                 if (end > i)
                 {
                     if (!ReferenceEquals(face, font.Face) && !(st.Fallbacks?.Contains(face) ?? false))
@@ -778,7 +787,7 @@ internal static class TextShaper
     /// included, as LayoutNG shapes whole items) and write their glyphs and pen positions; returns the end of the run (start
     /// when it could not be shaped: a cluster with more glyphs than characters).</summary>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]   // [perf-text] rare hot code: never tier 0
-    private static int ShapeRun(ShapedText st, string text, int start, FontInfo font, FontFace face, OpenTypeLayout ot, float ls, float ws, bool kerning, int caps, ref double x)
+    private static int ShapeRun(ShapedText st, string text, int start, FontInfo font, FontFace face, OpenTypeLayout ot, float ls, float ws, bool kerning, int caps, bool tabularNums, ref double x)
     {
         var sb = _sb ??= new ShapeBuffer();
         sb.Clear();
@@ -813,7 +822,7 @@ internal static class TextShaper
         }
         if (sb.Count == 0)
             return start;
-        ot.Shape(sb, ligatures: ls == 0, kerning: kerning);
+        ot.Shape(sb, ligatures: ls == 0, kerning: kerning, tabularFigures: tabularNums);
         // clusters: each output glyph's first character; a cluster spans to the next cluster's first character
         for (int k = 0; k < sb.Count; k++)
         {

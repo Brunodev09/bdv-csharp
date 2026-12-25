@@ -1334,6 +1334,9 @@ internal static partial class StyleCompute
                         return true;
                 }
                 return false;
+            case P.TextWrap:
+                cs.BalancesLines = Kw() == "balance";
+                return true;
             case P.OverflowWrap:
                 switch (Kw())
                 {
@@ -2537,6 +2540,9 @@ internal static partial class StyleCompute
                 break;
             case P.WordBreak:
                 to.WordBreak = from.WordBreak;
+                break;
+            case P.TextWrap:
+                to.BalancesLines = from.BalancesLines;
                 break;
             case P.OverflowWrap:
                 to.OverflowWrap = from.OverflowWrap;

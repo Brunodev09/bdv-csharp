@@ -19,7 +19,7 @@ public sealed partial class Canvas2D
     /// canvas of at least <see cref="GpuMinArea"/> pixels that is redrawn frame after frame (and did not ask for
     /// <c>willReadFrequently</c>) moves to the GPU; <c>true</c> = as soon as the DOM shows it; <c>false</c> = never (the CPU
     /// raster, Chrome's software canvas arithmetic). Drawing calls the GPU path does not cover (shadows, filters,
-    /// non-separable / unbounded composite modes, patterns, medium / high smoothing, AA clips) run on the CPU after a
+    /// unbounded composite modes, patterns, medium / high smoothing, AA clips) run on the CPU after a
     /// readback; a canvas that keeps doing that goes back to the CPU for good (Chrome's readback heuristic).</summary>
     public bool? Accelerated
     {
@@ -42,6 +42,9 @@ public sealed partial class Canvas2D
 
     /// <summary>Process-wide switch of the GPU raster (env <c>BDV_CANVAS_GPURASTER=0</c> turns it off: every canvas on the CPU).</summary>
     public static bool GpuRasterEnabled = Environment.GetEnvironmentVariable("BDV_CANVAS_GPURASTER") != "0";
+    /// <summary>[underhock] The modes blended over a copy of the canvas (multiply, screen, overlay … luminosity) draw on the GPU
+    /// too (env <c>BDV_CANVAS_GPUBLEND=0</c>: they fall back to the CPU raster, as before 2026-12-24).</summary>
+    public static bool GpuBlendModes = Environment.GetEnvironmentVariable("BDV_CANVAS_GPUBLEND") != "0";
     private bool _willReadFrequently;
     /// <summary>The smallest canvas (pixels) the automatic mode moves to the GPU (Chrome accelerates canvases of 128×129 and up;
     /// small canvases are cheaper on the CPU here, where a GPU canvas costs a render pass of its own).</summary>
@@ -163,6 +166,18 @@ public sealed partial class Canvas2D
         return null;
     }
 
+    /// <summary>[underhock] <see cref="DomFrame"/> for a canvas shown in a scene (<see cref="CanvasComponent"/>): the surface to
+    /// draw this frame, sampled linearly when <paramref name="smooth"/>, or null for the CPU pixels.</summary>
+    internal ICanvasSurface? FrameSurface(bool smooth)
+    {
+        var surface = DomFrame();
+        // the canvas pass leaves premultiplied blending behind (the page's); sprites blend straight alpha
+        Gfx.Ctx.BlendFunc(Silk.NET.OpenGL.BlendingFactor.SrcAlpha, Silk.NET.OpenGL.BlendingFactor.OneMinusSrcAlpha);
+        if (surface != null)
+            _gpu!.Smooth = smooth;
+        return surface;
+    }
+
     /// <summary>[dom] The GPU surface the DOM paints instead of the CPU pixels (null: CPU).</summary>
     internal ICanvasSurface? GpuSurface => _gpu is { Active: true } g ? g : null;
 
@@ -178,7 +193,7 @@ public sealed partial class Canvas2D
     }
 
     /// <summary>The GPU recorder when this draw can go to the GPU with the current state (no shadow / filter, a composite mode the
-    /// blender does, no clip or a whole-pixel rectangular one): the clip rect in <paramref name="clip"/>.</summary>
+    /// GPU does, no clip or a whole-pixel rectangular one): the clip rect in <paramref name="clip"/>.</summary>
     private CanvasGpu? GpuFor(out (int l, int t, int r, int b) clip)
     {
         clip = default;

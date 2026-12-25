@@ -6,7 +6,8 @@ namespace BdvEngine.Dom.Layout;
 /// [dom-layout] Multi-column layout (CSS Multicol 1, balanced like Blink's column balancer): the used column count and width
 /// from column-count / column-width / column-gap (normal = 1em), the content laid out at the column width, then cut between
 /// its in-flow blocks (and line boxes) into the shortest column height that fits it in the columns (margins at a break are
-/// truncated; break-inside: avoid keeps a block whole — blocks are not split inside here); column-span: all children span
+/// truncated; break-inside: avoid keeps a block whole — blocks are not split inside here, but with
+/// <see cref="DOM.newerBrowserRules"/> they are: MulticolSplit.cs); column-span: all children span
 /// every column and start a new row of columns. A definite height caps the columns (extra columns continue inline).
 /// </summary>
 internal static partial class LayoutEngine
@@ -70,6 +71,14 @@ internal static partial class LayoutEngine
         {
             if (seg.Count == 0)
                 return;
+            if (DOM.newerBrowserRules)
+            {
+                float top = y + strut.Value;
+                y = top + FillColumns(b, seg, new Columns(n, colW, gap, cx, cy + top), maxH, ref firstBase);
+                strut = default;
+                seg.Clear();
+                return;
+            }
             // stack the segment at the column width (margins collapse between siblings), then balance
             float sy = y + strut.Value;
             var units = new List<(float top, float bottom, bool avoid)>();

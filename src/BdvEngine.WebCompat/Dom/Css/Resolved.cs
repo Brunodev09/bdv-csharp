@@ -311,6 +311,8 @@ internal static class Resolved
                 return cs.FontWeight.ToString(CultureInfo.InvariantCulture);
             case "font-style":
                 return cs.FontStyle.ToString().ToLowerInvariant();
+            case "text-wrap":
+                return cs.BalancesLines ? "balance" : "wrap";
             case "font-variant-numeric":
                 return cs.TabularNums ? "tabular-nums" : "normal";
             case "line-height":
