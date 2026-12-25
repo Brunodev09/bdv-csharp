@@ -254,6 +254,10 @@ GL: retained vs immediate read-backs texel by texel, and exactly which layers a 
   minimap-like sheet: 33.5 → 4.7 ms, 845 → 11 KB per sheet; in the game (boss route, the minimap redrawn while the player is knocked
   about): frames over 33 ms 25 → 0, p99 56.7 → 25.2 ms, 141 → 19 KB a frame; the sailing wind rose 1.23 → 0.64 ms and 46 → 9 KB a
   frame. The parchment map pages (Canvas2D throughout) are byte-identical before and after.
+- **Drawing tools on first use** (`Canvas2D.Tools.cs`): the edge lists, strokers, paths and blitters a canvas keeps for its next drawing
+  (about 80 KB) are made with its first drawing. A canvas that only holds a finished picture (`FromImage`, `putImageData`) has none:
+  SLOWFIN keeps 1,353 canvases, 137 of them draw, and its live heap went from 515 to 395 MB. `BDV_CANVAS_TOOLS=eager` makes them at once,
+  as before, to compare.
 - **Found, not changed** (it would change pixels): the rounded overflow clip of a box with a border and a *percentage* radius
   (`border: 3px solid; border-radius: 50%; overflow: hidden` under `@ui round-clip`) is not rounded — `RenderBody` grows the stored
   radius by −border before resolving it, and a percentage is stored negative (`CssParser.RadiusValue`), so it clamps to 0 and the

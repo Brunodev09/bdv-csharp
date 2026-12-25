@@ -5,11 +5,6 @@ namespace BdvEngine;
 
 public sealed partial class Canvas2D
 {
-    private readonly Stroker _stroker = new();
-    private readonly Dasher _dasher = new();
-    private readonly PathData _tmpA = new(), _tmpB = new(), _tmpC = new(), _outH = new(), _outline = new();
-    private readonly SolidSrcOverBlitter _solid = new();
-    private readonly PipelineBlitter _pipe = new(), _pipeImg = new();
     private readonly SolidShader _solidShader = new(0, 0, 0, 0);   // [malleus-perf2] reused by the pipe for solid colours
 
     /// <summary>Rasterises geometry into a blitter; (ox, oy) is an extra device translation (layers with margins).</summary>
@@ -311,7 +306,6 @@ public sealed partial class Canvas2D
         return x1 > x0 && y1 > y0;
     }
 
-    private readonly Scan _layerScan = new();
     private byte[]? _layerPx, _shadowPx;
     /// <summary>A zeroed buffer of at least <paramref name="n"/> bytes (the canvas's own, grown when needed).</summary>
     private static byte[] Cleared(ref byte[]? buf, int n)
@@ -714,7 +708,6 @@ public sealed partial class Canvas2D
     // gives its array back; the next clip() takes the smallest one that fits (ClipMask indexes rows by its own width, so a
     // longer array is fine) ──
     private byte[] _clipScratch = Array.Empty<byte>();
-    private readonly MaskBlitter _clipBlitter = new();
     private readonly List<byte[]> _clipFree = new();
     private byte[] RentClip(int n)
     {

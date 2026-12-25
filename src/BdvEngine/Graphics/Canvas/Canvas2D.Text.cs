@@ -1262,10 +1262,8 @@ public sealed partial class Canvas2D
         finally { _s.GlobalAlpha = alpha0; _s.Smoothing = smooth; _s.SmoothingQuality = q; }
     }
 
-    private readonly LutBlitter _lutBlitter = new();
     private readonly List<PathData> _glyphPaths = new(), _glyphPool = new();
     private readonly List<(PlacedGlyph g, double ox, double oy)> _atlasGlyphs = new();
-    private readonly PathData _textTmp = new(), _textOutline = new(), _textBoth = new();
 
     internal static double BoldRatio(double size)   // [malleus-fonts] internal
     {

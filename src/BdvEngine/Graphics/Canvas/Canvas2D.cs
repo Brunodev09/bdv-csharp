@@ -15,7 +15,6 @@ public sealed partial class Canvas2D : ICanvasPathMethods
 {
     private int _w, _h;
     private Surface _surface;
-    private readonly Scan _scan = new();
     private readonly PathData _path = new();           // current default path, device space
     private State _s = new();
     private readonly Stack<State> _stack = new();
@@ -29,8 +28,8 @@ public sealed partial class Canvas2D : ICanvasPathMethods
         _w = Math.Max(0, width);
         _h = Math.Max(0, height);
         _surface = new Surface(Math.Max(1, _w), Math.Max(1, _h));
-        _scan.Width = _w;
-        _scan.Height = _h;
+        if (_toolsAtOnce)
+            MakeTools();
     }
 
     public static Canvas2D Create(int width, int height) => new(width, height);
@@ -112,8 +111,7 @@ public sealed partial class Canvas2D : ICanvasPathMethods
         _w = Math.Max(0, w);
         _h = Math.Max(0, h);
         _surface = new Surface(Math.Max(1, _w), Math.Max(1, _h));
-        _scan.Width = _w;
-        _scan.Height = _h;
+        SizeTools();
         _s = new State();
         _stack.Clear();
         _path.Reset();

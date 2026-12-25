@@ -268,7 +268,6 @@ public sealed partial class Canvas2D
         EndDirect();
         return true;
     }
-    private readonly PathData _imgRect = new();
 
     private void DrawImageGeneral(object image, double sx, double sy, double sw, double sh, double dx, double dy, double dw, double dh, Affine m, Affine imgToDev)
     {

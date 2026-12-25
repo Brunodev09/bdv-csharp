@@ -330,7 +330,6 @@ public sealed partial class Canvas2D
     // ── paths and text: CPU coverage, GPU shading and blending ──────────────────────────────────────────────────────
 
     private byte[]? _gpuCov;          // canvas-sized coverage scratch (only the touched box is cleared after each use)
-    private readonly CoverageBlitter _gpuCovBlitter = new();
 
     /// <summary>A filled / stroked path or text with a colour or gradient: the coverage is rasterised here (the CPU's exact AA
     /// edges), the paint is shaded and blended on the GPU through a coverage mask.</summary>
