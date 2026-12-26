@@ -227,6 +227,7 @@ internal sealed partial class MeshRenderer : IDisposable
         _queueFlagComps.Clear();   // [malleus-perf2]
         _recvOverride.Clear();
         _skinned.Clear();
+        BeginMotion();   // [upscale]
         _visible.Clear();
         _visibleSkinned.Clear();
         _transparent.Clear();
@@ -2085,6 +2086,8 @@ internal sealed partial class MeshRenderer : IDisposable
             switch (comps[i])
             {
                 case MeshComponent mc:
+                    if (TrackMotion && !_collectingOverlay)
+                        NoteMotion(mc, o.BakedWorldMatrix);   // [upscale]
                     if (_collectingOverlay)
                         _overlayQueue.Add((o.BakedWorldMatrix, mc.Mesh, mc.Material));
                     else if (RenderCensus.SkipActive && CensusSkips(mc))

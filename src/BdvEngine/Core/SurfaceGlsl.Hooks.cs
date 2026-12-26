@@ -166,8 +166,8 @@ in vec3 v_objPos;
         FragHeader(shading, 0) + (shadow ? "#define SHADOW_PASS\n" : "") + FragDecls + HookDecls(h, FragHeader(shading, 0)) + @"
 void main() {
     vec2 uv = v_uv * u_uvTransform.xy + u_uvTransform.zw;
-    vec4 base = texture(u_diffuse, uv) * u_color * v_color;
-    if ((u_matFlags & 4) != 0) base.a *= texture(u_alphaMap, uv).g;
+    vec4 base = bdvTexture(u_diffuse, uv) * u_color * v_color;
+    if ((u_matFlags & 4) != 0) base.a *= bdvTexture(u_alphaMap, uv).g;
     vec3 albedo = base.rgb;
     float alpha = base.a;
     vec3 emissive = u_emissive;

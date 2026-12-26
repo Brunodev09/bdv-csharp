@@ -861,7 +861,7 @@ internal sealed class TranslationJob
     public static string? EngineSamplerClass(string name) => name switch
     {
         "u_shadowMap" or "u_shadowSpots" or "u_shadowCascades" or "u_shadowPointMap" => "bdv_sampNearest",
-        "u_envMap" or "u_brdfLut" or "u_sceneColor" or "u_volFog" => "bdv_sampLinear",   // [wyrdmark-post] u_volFog
+        "u_envMap" or "u_brdfLut" or "u_sceneColor" or "u_volFog" or "u_bounce" => "bdv_sampLinear",   // [wyrdmark-post] u_volFog
         _ => null,
     };
 

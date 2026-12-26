@@ -16,6 +16,34 @@ public sealed partial class GateImage
     public int Width { get; }
     public int Height { get; }
 
+    /// <summary>A binary PPM (what <c>Screenshot.PendingPath</c> writes).</summary>
+    private static bool IsPpm(string path)
+    {
+        using var file = File.OpenRead(path);
+        return file.ReadByte() == 'P' && file.ReadByte() == '6';
+    }
+
+    private static GateImage LoadPpm(string path)
+    {
+        var bytes = File.ReadAllBytes(path);
+        int at = 2;
+        int width = ReadNumber(bytes, ref at);
+        int height = ReadNumber(bytes, ref at);
+        ReadNumber(bytes, ref at);
+        at++;
+        return FromRgb(width, height, bytes[at..(at + width * height * 3)]);
+    }
+
+    private static int ReadNumber(byte[] bytes, ref int at)
+    {
+        while (bytes[at] is (byte)' ' or (byte)'\n' or (byte)'\r' or (byte)'\t')
+            at++;
+        int value = 0;
+        while (bytes[at] is >= (byte)'0' and <= (byte)'9')
+            value = value * 10 + bytes[at++] - '0';
+        return value;
+    }
+
     /// <summary>Tightly packed RGB, top-left origin, 3 bytes per pixel.</summary>
     private readonly byte[] _rgb;
 
@@ -23,6 +51,8 @@ public sealed partial class GateImage
 
     public static GateImage Load(string path)
     {
+        if (IsPpm(path))
+            return LoadPpm(path);
         using var fs = File.OpenRead(path);
         var img = ImageResult.FromStream(fs, ColorComponents.RedGreenBlue);
         return new GateImage(img.Width, img.Height, img.Data);

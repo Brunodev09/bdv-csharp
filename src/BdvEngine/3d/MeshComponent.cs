@@ -61,6 +61,9 @@ public sealed class MeshComponent : BaseComponent
     // [malleus-perf2] the cascades' static-caster cache (MeshRenderer.ShadowCache.cs): this caster's last transform / mesh /
     // material, frames unchanged, change counter, the renderer frame it was last checked in
     internal Matrix4x4 ScWorld; internal Mesh? ScMesh; internal Material? ScMat; internal (int, int, int) ScMeshVersion; internal int ScFaces, ScStill, ScFrame = int.MinValue; internal long ScEpoch;
+    // [upscale] this mesh's transform in the renderer frame it was last seen (MeshRenderer.Motion.cs)
+    internal Matrix4x4 MotionWorld;
+    internal int MotionFrame = int.MinValue;
     internal object? GpuScene;
     internal int GpuSlot = -1;
     /// <summary>[wave 3 perf] This component's (mesh, material) bucket in <see cref="GpuBucketScene"/> (mesh and material never

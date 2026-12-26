@@ -91,7 +91,11 @@ internal sealed partial class MeshRenderer
     {
         _jointBuf.Begin();
         foreach (var (world, smc) in _skinned)
+        {
             AppendPalette(smc, world);
+            if (TrackMotion)
+                NoteMotion(smc, world);   // [upscale]
+        }
         _jointBuf.Upload(_gl);
     }
 
@@ -131,6 +135,7 @@ internal sealed partial class MeshRenderer
 
     private void DisposeMaterials()
     {
+        DisposeMotion();   // [upscale]
         _sceneGrab?.Dispose();
         _sceneGrab = null;
         _jointBuf.Dispose();

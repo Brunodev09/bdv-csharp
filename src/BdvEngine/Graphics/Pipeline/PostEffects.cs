@@ -529,7 +529,10 @@ public sealed class PostContext
     internal RenderGraph Graph = null!;
     internal FramePipeline Pipeline = null!;
     public RenderGraph RenderGraph => Graph;
+    /// <summary>Size of the image the effect is given (the rendered resolution, or the window's after a temporal upscale).</summary>
     public int Width, Height;
+    /// <summary>The window's size.</summary>
+    public int OutputWidth, OutputHeight;
     public bool Compute => Gfx.IsRhi && Gfx.Rhi!.Device.Caps.Compute;
 }
 

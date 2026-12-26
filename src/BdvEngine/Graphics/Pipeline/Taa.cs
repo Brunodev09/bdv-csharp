@@ -25,7 +25,7 @@ namespace BdvEngine;
 /// rp.Post.Insert(0, new TaaEffect { Feedback = 0.9f, Sharpness = 0.25f });
 /// </code>
 /// </summary>
-public sealed class TaaEffect : PostEffect
+public sealed partial class TaaEffect : PostEffect
 {
     public TaaEffect() : base("taa") { }
     /// <summary>Weight of the history (0.85 – 0.95).</summary>
@@ -42,6 +42,19 @@ public sealed class TaaEffect : PostEffect
     [Range(0f, 1f)] public float Sharpness = 0.25f;
     /// <summary>Jitter sequence length (Halton 2,3).</summary>
     [Range(2, 32)] public int Phases = 8;
+    /// <summary>[upscale] Temporal upscaling: with <see cref="RenderPipelineSettings.RenderScale"/> below 1 the history lives
+    /// at the window's resolution and gathers the detail of many jittered low-resolution frames, and this effect and every
+    /// one after it run at the window's resolution. Off (the default): the anti-aliased image keeps the rendered resolution
+    /// and is enlarged at the end. <c>BDV_UPSCALE=1</c> / <c>0</c> forces it on / off in any game (comparisons).
+    /// <code>
+    /// rp.RenderScale = 0.6f;                                        // the world at 36 % of the window's pixels
+    /// rp.Post.Insert(0, new TaaEffect { Upscale = true });
+    /// </code></summary>
+    public bool Upscale;
+    /// <summary>[upscale] Follow objects that move on their own (meshes whose transform changed, skeletons whose pose
+    /// changed): they are drawn once more, writing how far each pixel travelled. Off: only the camera's motion is known and
+    /// a moving creature's detail is rebuilt from single frames.</summary>
+    public bool ObjectMotion = true;
     /// <summary>0 off · 1 reactive mask · 2 history rejection (red).</summary>
     [Range(0, 2)] public int Debug;
     public bool UsedCompute;
@@ -68,7 +81,7 @@ vec3 $apply(vec3 c, vec2 uv) {
     internal Vector2 JitterPx;   // this frame's sub-pixel offset (pixels, −0.5 .. 0.5)
     internal Vector2 NextJitter(int w, int h)
     {
-        _phase = (_phase + 1) % Math.Clamp(Phases, 2, 32);
+        _phase = (_phase + 1) % JitterPhases;
         JitterPx = new Vector2(Halton(_phase + 1, 2) - 0.5f, Halton(_phase + 1, 3) - 0.5f);
         return new Vector2(2f * JitterPx.X / Math.Max(1, w), 2f * JitterPx.Y / Math.Max(1, h));
     }
@@ -210,6 +223,11 @@ out vec4 fragColor;
             return;
         _scene = input;
         bool compute = ctx.Compute;
+        if (Upscaling)
+        {
+            ProduceUpscaled(ctx, compute);
+            return;
+        }
         if (ctx.Width != _w || ctx.Height != _h || (compute ? _histA == null : _rtA == null))
             Allocate(ctx.Width, ctx.Height, compute);
         ctx.RenderGraph.Add(_pass ??= new RgLambdaPass("taa", RgPassKind.Compute) { OnSetup = b => { b.Read(_scene); b.SideEffect(); }, OnExecute = Exec });
@@ -348,11 +366,17 @@ out vec4 fragColor;
     public void Reset()
     {
         _valid = false;
+        _upscaler?.Reset();
         HavePrev = false;
     }
 
     protected internal override void Bind(EffectBinder b)
     {
+        if (Upscaling)
+        {
+            BindUpscaled(b);
+            return;
+        }
         b.Texture("taa", _produced && _valid ? OutTex : FramePipeline.BlackTexture);
         b.Set("s", new Vector4(Sharpness, 1f / Math.Max(1, _w), 1f / Math.Max(1, _h), _produced && _valid ? 1 : 0));
     }

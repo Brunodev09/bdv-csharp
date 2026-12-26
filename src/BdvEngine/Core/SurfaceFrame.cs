@@ -114,7 +114,7 @@ internal static class SurfaceFrame
     /// <summary>True for a sampler the engine binds once per frame (shadow maps, probe, BRDF table, scene colour, joint
     /// buffer): the budget report lists them as the frame's, everything else as the material's.</summary>
     public static bool IsFrameSampler(string name) => name is "u_shadowMap" or "u_shadowSpots" or "u_shadowCascades" or "u_shadowPointMap"
-        or "u_envMap" or "u_brdfLut" or "u_sceneColor" or "u_jointBuf" or "u_volFog";   // [wyrdmark-post]
+        or "u_envMap" or "u_brdfLut" or "u_sceneColor" or "u_jointBuf" or "u_volFog" or "u_bounce";   // [wyrdmark-post]
 
     // ── statistics (gates, docs/native/materials.md "Program variants") ──
 

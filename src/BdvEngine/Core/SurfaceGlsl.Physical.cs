@@ -252,12 +252,12 @@ vec3 physSrgb(vec3 c) { c = clamp(c, 0.0, 1.0); return mix(pow(c, vec3(0.41666))
     private const string PhysMain = @"
 void main() {
     vec2 uv = v_uv * u_uvTransform.xy + u_uvTransform.zw;
-    vec4 base = texture(u_diffuse, uv) * u_color * v_color;
-    if ((u_matFlags & 4) != 0) base.a *= texture(u_alphaMap, uv).g;
+    vec4 base = bdvTexture(u_diffuse, uv) * u_color * v_color;
+    if ((u_matFlags & 4) != 0) base.a *= bdvTexture(u_alphaMap, uv).g;
     vec3 albedo = base.rgb;
     float alpha = base.a;
     vec3 emissive = u_emissive;
-    if (u_hasEmissiveMap != 0) emissive *= texture(u_emissiveMap, uv).rgb;
+    if (u_hasEmissiveMap != 0) emissive *= bdvTexture(u_emissiveMap, uv).rgb;
 
     vec3 Ng = normalize(v_normal);
     if (!gl_FrontFacing) Ng = -Ng;
@@ -265,50 +265,50 @@ void main() {
     vec3 N = Ng;
     vec3 V = dot(u_orthoViewDir, u_orthoViewDir) > 0.5 ? u_orthoViewDir : normalize(u_viewPos - v_fragPos);
     if (u_hasNormalMap != 0) {
-        vec3 m = texture(u_normalMap, uv).xyz * 2.0 - 1.0;
+        vec3 m = bdvTexture(u_normalMap, uv).xyz * 2.0 - 1.0;
         m.y = -m.y;                       // glTF / OpenGL maps (green up) on engine UVs (v down)
         m.xy *= u_normalScale;
         N = normalize(cotangentFrame(N, -V, uv) * m);
     }
     float ao = 1.0, rough = u_roughness, metal = u_metallic;
     if (u_hasOrmMap != 0) {
-        vec3 orm = texture(u_ormMap, uv).rgb;
+        vec3 orm = bdvTexture(u_ormMap, uv).rgb;
         ao = mix(1.0, orm.r, u_aoStrength);
         rough *= orm.g;
         metal *= orm.b;
     }
 #ifdef PHYS_ROUGHMAP
-    rough *= texture(u_roughMap, uv).g;
+    rough *= bdvTexture(u_roughMap, uv).g;
 #endif
 #ifdef PHYS_METALMAP
-    metal *= texture(u_metalMap, uv).b;
+    metal *= bdvTexture(u_metalMap, uv).b;
 #endif
     float specularIntensity = u_physA.x, ior = u_physA.y;
     vec3 specularColor = u_physB.rgb;
 #ifdef PHYS_SPECMAP
-    { vec4 sm = texture(u_specMap, uv); specularColor *= sm.rgb; specularIntensity *= sm.a; }
+    { vec4 sm = bdvTexture(u_specMap, uv); specularColor *= sm.rgb; specularIntensity *= sm.a; }
 #endif
     float clearcoat = u_physA.z, clearcoatRough = u_physA.w;
     vec3 clearcoatN = Ng;
 #ifdef PHYS_CCMAP
-    { vec2 cm = texture(u_ccMap, uv).rg; clearcoat *= cm.r; clearcoatRough *= cm.g; }
+    { vec2 cm = bdvTexture(u_ccMap, uv).rg; clearcoat *= cm.r; clearcoatRough *= cm.g; }
 #endif
 #ifdef PHYS_CCNORMALMAP
-    { vec3 m = texture(u_ccNormalMap, uv).xyz * 2.0 - 1.0; m.y = -m.y; m.xy *= u_physF.y; clearcoatN = normalize(cotangentFrame(Ng, -V, uv) * m); }
+    { vec3 m = bdvTexture(u_ccNormalMap, uv).xyz * 2.0 - 1.0; m.y = -m.y; m.xy *= u_physF.y; clearcoatN = normalize(cotangentFrame(Ng, -V, uv) * m); }
 #endif
     vec3 sheenColor = u_physC.rgb;
     float sheenRough = u_physB.w;
 #ifdef PHYS_SHEENMAP
-    { vec4 sm = texture(u_sheenMap, uv); sheenColor *= sm.rgb; sheenRough *= sm.a; }
+    { vec4 sm = bdvTexture(u_sheenMap, uv); sheenColor *= sm.rgb; sheenRough *= sm.a; }
 #endif
     float iridescence = u_physE.y, iridescenceIor = u_physE.z, iridescenceThickness = u_physE.w;
 #ifdef PHYS_IRIDMAP
-    { vec2 im = texture(u_iridMap, uv).rg; iridescence *= im.r; iridescenceThickness = mix(u_physF.x, u_physE.w, im.g); }
+    { vec2 im = bdvTexture(u_iridMap, uv).rg; iridescence *= im.r; iridescenceThickness = mix(u_physF.x, u_physE.w, im.g); }
 #endif
     float transmission = u_physC.w, thickness = u_physE.x, attenuationDistance = u_physD.w;
     vec3 attenuationColor = u_physD.rgb;
 #ifdef PHYS_TRANSMAP
-    { vec2 tm = texture(u_transMap, uv).rg; transmission *= tm.r; thickness *= tm.g; }
+    { vec2 tm = bdvTexture(u_transMap, uv).rg; transmission *= tm.r; thickness *= tm.g; }
 #endif
     float envIntensity = u_envIntensity;
 @@FRAGMENT@@
@@ -433,6 +433,11 @@ void main() {
     } else if (u_envSpecular > 0.0) {
         iblRadiance = physGradientEnv(Rd, r) * (u_envSpecular * envIntensity);
     }
+  #ifdef BDV_BOUNCE
+    vec4 bounced = bdvBounced(v_fragPos, N);
+    irradiance = irradiance * bounced.a + bounced.rgb * PI;
+    iblIrradiance *= bounced.a;
+  #endif
   #ifdef SHADING_LAMBERT
     vec3 diffuseIndirect = (irradiance + iblIrradiance) * diffuseColor * (1.0 / PI) * ao;
     vec3 specularIndirect = vec3(0.0);
@@ -551,8 +556,8 @@ void main() {
         sb.Append(@"
 void main() {
     vec2 uv = v_uv * u_uvTransform.xy + u_uvTransform.zw;
-    vec4 base = texture(u_diffuse, uv) * u_color * v_color;
-    if ((u_matFlags & 4) != 0) base.a *= texture(u_alphaMap, uv).g;
+    vec4 base = bdvTexture(u_diffuse, uv) * u_color * v_color;
+    if ((u_matFlags & 4) != 0) base.a *= bdvTexture(u_alphaMap, uv).g;
     vec3 albedo = base.rgb;
     float alpha = base.a;
     vec3 emissive = u_emissive;

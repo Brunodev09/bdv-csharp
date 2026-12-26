@@ -166,7 +166,7 @@ uniform vec3 u_emissive;                   // linear, intensity folded in
 uniform int u_flatShading;
 uniform float u_metallic, u_roughness, u_envIntensity;
 uniform int u_hdrOut;
-
+" + SurfaceDetail.Glsl + @"
 #ifndef SHADING_UNLIT
 uniform vec3 u_ambientColor, u_ambientGround, u_viewPos;
 uniform vec3 u_orthoViewDir;                // non-zero for orthographic 3D cameras (three: isOrthographic → constant view dir)
@@ -185,7 +185,7 @@ uniform float u_lightDecay[MAX_LIGHTS];    // 0 = smooth window (legacy), 2 = in
 uniform vec3 u_lightDir[MAX_LIGHTS];       // spot: direction the light travels
 uniform vec2 u_lightCone[MAX_LIGHTS];      // spot: cos(outer), cos(inner)
 const float PI = 3.14159265359;
-" + SkyShader.SkyGlsl + SkyShader.FogGlsl + @"
+" + SkyShader.SkyGlsl + SkyShader.FogGlsl + BouncedLight.Glsl + @"
 uniform int u_shadowOn;
 uniform mat4 u_lightViewProj;
 #if BDV_SUN_SHADOW == 1
@@ -334,6 +334,10 @@ vec3 ambientAt(vec3 N) {
         vec3 n2 = N * N;
         a += n2.x * (N.x >= 0.0 ? u_ambPX : u_ambNX) + n2.y * (N.y >= 0.0 ? u_ambPY : u_ambNY) + n2.z * (N.z >= 0.0 ? u_ambPZ : u_ambNZ);
     }
+#ifdef BDV_BOUNCE
+    vec4 bounced = bdvBounced(v_fragPos, N);
+    a = a * bounced.a + bounced.rgb;
+#endif
     return a;
 }
 #endif
@@ -487,13 +491,13 @@ vec3 outputTransform(vec3 c) {
     private const string FragMain = @"
 void main() {
     vec2 uv = v_uv * u_uvTransform.xy + u_uvTransform.zw;
-    vec4 base = texture(u_diffuse, uv) * u_color * v_color;
-    if ((u_matFlags & 4) != 0) base.a *= texture(u_alphaMap, uv).g;
+    vec4 base = bdvTexture(u_diffuse, uv) * u_color * v_color;
+    if ((u_matFlags & 4) != 0) base.a *= bdvTexture(u_alphaMap, uv).g;
     if (u_alphaCutoff > 0.0 && base.a < u_alphaCutoff) discard;
     vec3 albedo = base.rgb;
 
     vec3 emissive = u_emissive;
-    if (u_hasEmissiveMap != 0) emissive *= texture(u_emissiveMap, uv).rgb;
+    if (u_hasEmissiveMap != 0) emissive *= bdvTexture(u_emissiveMap, uv).rgb;
 
 #ifdef SHADING_UNLIT
     vec3 color = albedo + emissive;
@@ -504,7 +508,7 @@ void main() {
     if (!gl_FrontFacing && u_flatShading == 0) N = -N;
     vec3 V = dot(u_orthoViewDir, u_orthoViewDir) > 0.5 ? u_orthoViewDir : normalize(u_viewPos - v_fragPos);
     if (u_hasNormalMap != 0) {
-        vec3 m = texture(u_normalMap, uv).xyz * 2.0 - 1.0;
+        vec3 m = bdvTexture(u_normalMap, uv).xyz * 2.0 - 1.0;
         // glTF / OpenGL maps: green points UP the image. Engine UVs run v-down (image row 0 at
         // v = 0, as glTF), and the cotangent frame's B follows +v, so green maps to -B.
         // (three.js's GLTFLoader does the same with normalScale.y = -1.)
@@ -514,7 +518,7 @@ void main() {
     }
     float ao = 1.0, rough = u_roughness, metal = u_metallic;
     if (u_hasOrmMap != 0) {
-        vec3 orm = texture(u_ormMap, uv).rgb;
+        vec3 orm = bdvTexture(u_ormMap, uv).rgb;
         ao = mix(1.0, orm.r, u_aoStrength);
         rough *= orm.g;
         metal *= orm.b;

@@ -55,6 +55,8 @@ public sealed class RenderPipelineSettings
     /// <summary>[wyrdmark-post] Froxel volumetric fog (docs/native/postfx2.md): filled after the shadow passes, applied by every
     /// surface shader's fog.</summary>
     public VolumetricFogSettings VolumetricFog { get; } = new();
+    /// <summary>[bounce] Lit surfaces light the ones around them (docs/native/postfx2.md §7; WebGPU).</summary>
+    public BouncedLightSettings BouncedLight { get; } = new();
 
     public CameraPass AddPass(CameraPass pass)
     {
@@ -176,6 +178,62 @@ internal sealed class FramePipeline : IDisposable
     private static Texture? _black;
     internal static Texture BlackTexture => _black ??= Texture.Create("__pipeline_black", 1, 1, new byte[] { 0, 0, 0, 255 }, TextureOptions.DataTexture, register: false);
 
+    // [bounce] BDV_BOUNCE=1 / 0 switches it on or off in any game that draws through the pipeline
+    private static readonly string? BounceEnv = Environment.GetEnvironmentVariable("BDV_BOUNCE");
+    private BounceVolume? _bounce;
+    private bool _bouncing;
+
+    private bool PlanBounce(BouncedLightSettings settings)
+    {
+        bool wanted = BounceEnv != "0" && (settings.Enabled || BounceEnv == "1") && BounceVolume.Supported;
+        if (wanted)
+            BdvEngine.BouncedLight.EnableShaderSupport();
+        else if (settings.Running)
+        {
+            BdvEngine.BouncedLight.Off();
+            _bounce?.Dispose();
+            _bounce = null;
+        }
+        settings.Running = wanted;
+        return wanted;
+    }
+
+    private void GatherBounce()
+    {
+        var projection = _world.ProjectionOverride ?? _cam.ProjectionOverride ?? _cam.ProjectionMatrix(_vw, _vh);
+        var view = _cam.ViewOverride ?? _cam.ViewMatrix;
+        if (Rhi.RhiGl.PassLabels)
+            Gfx.Rhi?.SetPassLabel("world: bounced light");
+        _bounce ??= new BounceVolume();
+        if (!_bounce.Run(_s.BouncedLight, _cam, view * projection, _w, _h, (float)Time.Delta))
+            BdvEngine.BouncedLight.Off();
+    }
+
+    private RgLambdaPass? _motionPass;
+    private RgTexture _motion;
+
+    private void SetupMotion(RgBuilder builder)
+    {
+        builder.Read(_grabD);
+        _motion = builder.Create("scene.motion", new RgTextureDesc(_w, _h, RgFormat.Rgba16f));
+        builder.SideEffect();
+    }
+
+    private void ExecMotion(RgContext context)
+    {
+        context.BindTarget(_motion);
+        var gl = Gfx.Ctx;
+        gl.ColorMask(true, true, true, true);
+        gl.ClearColor(0f, 0f, 0f, 0f);
+        gl.Clear(ClearBufferMask.ColorBufferBit);
+        var taa = _taa!;
+        if (taa.HavePrev && _viewJitter is { } jitter)
+            _world.DrawMotion(taa.VP, taa.PrevVP, taa.VP * jitter);
+    }
+
+    /// <summary>[upscale] This frame's sub-pixel offset for the camera passes too (null: they are drawn unjittered).</summary>
+    private Matrix4x4? _viewJitter;
+
     public FramePipeline()
     {
         _worldPass = new RgLambdaPass("world") { OnSetup = SetupWorld, OnExecute = ExecWorld };
@@ -282,6 +340,8 @@ internal sealed class FramePipeline : IDisposable
             if (e.WantsOpaqueGrab)
                 _opaqueReaders = true;
         }
+        _bouncing = PlanBounce(s.BouncedLight);
+        _opaqueReaders |= _bouncing;
         _needOpaque = s.OpaqueGrab || _afterOpaqueFx.Count > 0 || _opaqueReaders;
         // the post chain's "opaque" colour survives the frame when no camera pass needs the whole world's colour grabbed
         _grabColor = viewsRead;
@@ -294,6 +354,7 @@ internal sealed class FramePipeline : IDisposable
             {
                 _taa = t;
                 t.OpaqueValid = _opaqueReaders && !viewsRead;
+                t.PlanUpscale(_w, _h, fbW, fbH);   // [upscale]
             }
             if (e is SunShaftsEffect ss && ss.Enabled)
                 ss.Frame(cam, env, vw, vh);
@@ -333,7 +394,8 @@ internal sealed class FramePipeline : IDisposable
         // or scroll. When the chain asks (bdvOverlay), the depth those passes left — theirs alone, cleared to far — is grabbed
         // once after them.
         _ovD = RgTexture.None;
-        if (_grab && _post.NeedsOverlay && SceneTextures.OverlayMask)
+        bool upscaling = _taa is { Upscaling: true };   // [upscale] it reprojects first-person layers on their own
+        if (_grab && (_post.NeedsOverlay || upscaling) && SceneTextures.OverlayMask)
         {
             bool overlay = false;
             foreach (var cp in s.Passes)
@@ -348,6 +410,8 @@ internal sealed class FramePipeline : IDisposable
                 g.Add(_overlayPass);
             }
         }
+        if (_taa != null)
+            _taa.OverlayValid = _ovD.IsValid;   // [upscale]
         if (_tar)
         {
         }   // [wyrdmark-ocean] (the world pass resolved before its transparent lane: _sceneHdr is its output)
@@ -355,6 +419,16 @@ internal sealed class FramePipeline : IDisposable
             g.Add(_resolvePass);
         else
             _sceneHdr = _color;
+
+        if (_taa is { Upscaling: true })   // [upscale] what moved on its own since the last frame
+        {
+            world.TrackMotion = _taa.ObjectMotion;
+            _motionPass ??= new RgLambdaPass("motion") { OnSetup = SetupMotion, OnExecute = ExecMotion };
+            g.Add(_motionPass);
+            _taa.Motion = _motion;
+        }
+        else
+            world.TrackMotion = false;
 
         var depthForPost = _grab ? _grabD : RgTexture.None;
         _post.Declare(g, this, _sceneHdr, depthForPost, _ovD, backbuffer, _w, _h, fbW, fbH);
@@ -364,6 +438,7 @@ internal sealed class FramePipeline : IDisposable
         // [wyrdmark-post] TAA: the world pass renders with this frame's sub-pixel jitter (the fog grid and TAA's reprojection
         // use the unjittered camera)
         Matrix4x4? prevProjOverride = world.ProjectionOverride;
+        _viewJitter = null;
         if (_taa != null && cam.Mode == ProjectionMode.Perspective)
         {
             var baseProj = cam.ProjectionOverride ?? cam.ProjectionMatrix(vw, vh);
@@ -372,6 +447,7 @@ internal sealed class FramePipeline : IDisposable
             jt.M41 = j.X;
             jt.M42 = j.Y;
             world.ProjectionOverride = baseProj * jt;
+            _viewJitter = _taa.Upscaling ? jt : null;   // [upscale]
             var vpNow = (cam.ViewOverride ?? cam.ViewMatrix) * baseProj;
             if (_taa.VP != default)
             {
@@ -521,6 +597,8 @@ internal sealed class FramePipeline : IDisposable
             _opaqueDepthGrabbed = true;
             _opaqueDepthWrites = d1.DepthWrites;
         }
+        if (_bouncing)
+            GatherBounce();
         // [wyrdmark-post] GTAO: from the opaque depth, composited onto the opaque colour before the transparent lane
         foreach (var fx in _afterOpaqueFx)
             fx.AfterOpaque(_w, _h, _cam, _vw, _vh, 0, _rebindWorld);
@@ -769,6 +847,8 @@ internal sealed class FramePipeline : IDisposable
         r.ForceHdr = true;
         r.LayerMaskOverride = p.Layers;
         r.PruneStamp = _stamp;
+        // [upscale] the camera passes gather detail over frames like the world does
+        r.ProjectionOverride = _viewJitter is { } jitter ? cam.ProjectionMatrix(_vw, _vh) * jitter : null;
         bool readsNow = p.ReadsScene && _grab;
         var info = SceneTextures.Info;
         SceneTextures.Info = info with
@@ -931,6 +1011,7 @@ internal sealed class FramePipeline : IDisposable
         _graph.Dispose();
         _post.Dispose();
         _fog?.Dispose();   // [wyrdmark-post]
+        _bounce?.Dispose();
         _viewRenderer?.Dispose();
         if (_grabFbo != 0)
             Gfx.Ctx.DeleteFramebuffer(_grabFbo);
@@ -1104,32 +1185,41 @@ void main() {
     {
         _pctx.Graph = g;
         _pctx.Pipeline = pipe;
-        _pctx.Width = w;
-        _pctx.Height = h;
+        _pctx.OutputWidth = fbW;
+        _pctx.OutputHeight = fbH;
         _depthProj = SceneTextures.DepthProj;
         var input = scene;
+        int inputW = w, inputH = h;   // the chain's current size: the rendered one, the window's from a temporal upscale on
         for (int i = 0; i < _steps.Count; i++)
         {
             var s = _steps[i];
             s.Last = i == _steps.Count - 1;
+            bool upscales = Array.Exists(s.Effects, static e => e is TaaEffect { Upscaling: true, Enabled: true });
+            int stepW = upscales ? fbW : inputW, stepH = upscales ? fbH : inputH;
             // When RenderScale < 1 and the final pass is standalone FXAA, run FXAA at scene resolution (1:1 texels so
             // textureGather luma-in-alpha stays active and FXAA shades 1/scale² fewer pixels), then bilinear-upscale.
             bool upscaleAfter = s.Last
                 && s.Effects.Length == 1
                 && s.Effects[0] is FxaaEffect
-                && (w < fbW || h < fbH);
+                && (stepW < fbW || stepH < fbH);
             s.WriteBackbuffer = s.Last && !upscaleAfter;
             s.Input = input;
             s.Depth = depth;
             s.Overlay = overlay;   // [overlay] None: the 1×1 far texture is bound
             s.Scene = scene;
-            s.OutW = s.WriteBackbuffer ? fbW : w;
-            s.OutH = s.WriteBackbuffer ? fbH : h;
+            s.OutW = s.WriteBackbuffer ? fbW : stepW;
+            s.OutH = s.WriteBackbuffer ? fbH : stepH;
             foreach (var pr in s.Producers)
+            {
+                _pctx.Width = pr.ReadsScene ? w : inputW;
+                _pctx.Height = pr.ReadsScene ? h : inputH;
                 pr.Produce(_pctx, pr.ReadsScene ? scene : input);
+            }
             s.Output = s.WriteBackbuffer ? backbuffer : RgTexture.None;
             g.Add(s.Pass);
             input = s.Output;
+            inputW = stepW;
+            inputH = stepH;
             if (upscaleAfter)
             {
                 _upscaleInput = input;

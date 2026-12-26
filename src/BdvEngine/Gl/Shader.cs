@@ -559,6 +559,8 @@ public abstract class Shader : IDisposable, IUniformTarget
     protected void Load(string vertexSource, string fragmentSource)
     {
         fragmentSource = VolumetricFog.Define(fragmentSource);   // [wyrdmark-post] programs that fog read the froxel volume
+        fragmentSource = SurfaceDetail.Define(fragmentSource);   // [upscale] sharper mips in an upscaled frame
+        fragmentSource = BouncedLight.Define(fragmentSource);   // [bounce]
         Rhi.ShaderCorpus.Record(Name, vertexSource, fragmentSource);   // [webgpu] BDV_DUMP_GLSL=dir: the translator's test corpus
         LocationCache = null;
         if (Gfx.IsRhi)

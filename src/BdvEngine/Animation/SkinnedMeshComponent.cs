@@ -60,6 +60,10 @@ public sealed class SkinnedMeshComponent : BaseComponent
     }
     /// <summary>[materials] First joint of this mesh's palette in the renderer's joint buffer (the frame it was written).</summary>
     internal int PaletteBase = -1, PaletteFrame = -1;
+    // [upscale] transform and pose in the renderer frame it was last seen (MeshRenderer.Motion.cs)
+    internal System.Numerics.Matrix4x4 MotionWorld;
+    internal System.Numerics.Matrix4x4[]? MotionPose;
+    internal int MotionFrame = int.MinValue;
 
     private bool _holds;   // see MeshComponent: taken at construction, given back by Unload (once), taken again by Load
 

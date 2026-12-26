@@ -456,6 +456,8 @@ public abstract class MeshShader : Shader
         SetUniform("u_sceneInfo", SceneTextures.Info);            // [pipeline] SceneTextures: grab uv scale + valid flag
         SetUniform("u_sceneDepthProj", SceneTextures.DepthProj);  // [pipeline] depth → view distance
         VolumetricFog.Apply(this);                                 // [wyrdmark-post] froxel fog frame state (BDV_VOLFOG programs)
+        BouncedLight.Apply(this);
+        SurfaceDetail.Apply(this);                                 // [upscale]
         if (!f.OutTransform)
             return;
         SetUniform("u_outTonemap", (int)f.OutTonemap);
