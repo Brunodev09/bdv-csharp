@@ -226,8 +226,8 @@ internal sealed partial class MeshRenderer
             if (t.Mat.UsesTexture(c) || t.Mat.UsesTexture(d))
                 return true;
         foreach (var (_, pc) in _prims)
-        if (pc.Material.IsTransparent && (pc.Material.UsesTexture(c) || pc.Material.UsesTexture(d)))
-            return true;
+            if (pc.Material.IsTransparent && (pc.Material.UsesTexture(c) || pc.Material.UsesTexture(d)))
+                return true;
         return false;
     }
 }

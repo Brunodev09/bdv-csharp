@@ -207,9 +207,35 @@ clipping in YCoCg (`ClipGamma`), luminance-weighted blend at `Feedback` (0.9, le
 water — the frame is taken nearly as is (`Reactive`); and materials mark themselves reactive through the scene's
 alpha (`AlphaReactive`): an opaque material that writes alpha < 1 — wind-swayed foliage (`base.a = 1.0 - 0.6 * wind;` in
 its SurfaceHook), and the cut-out edges of leaf cards by themselves — keeps less history there. `Sharpness` adds a light luminance-limited sharpen in the fused pass.
-`Debug` 1 reactive mask, 2 rejected history. GL: the same resolve in a fragment pass. **Gap**: no per-object motion vectors
-yet — moving creatures and wind-swayed foliage rely on the variance clip (small trails at low frame rates). WYRDMARK
+`Debug` 1 reactive mask, 2 rejected history. GL: the same resolve in a fragment pass. Things that move by themselves carry
+their own motion (`ObjectMotion`, on by default, see §6b), so a creature that walks past leaves no trail. WYRDMARK
 itself chose MSAA + FXAA ("no ghosting on creatures"): TAA is opt-in.
+
+## 6b. Temporal upscaling (`TaaEffect.Upscale`) [upscale]
+
+Draw the world at a lower resolution and still show a full-resolution picture:
+
+```csharp
+rp.RenderScale = 0.67f;                               // 45 % of the pixels
+rp.Post.Insert(0, new TaaEffect { Upscale = true });  // built up again over the last frames
+```
+
+What FSR2 and DLSS do, without the neural network. Every frame the camera shifts by a fraction of a pixel, so over a few
+frames the small picture has seen the detail between its pixels. `TemporalUpscaler` keeps the picture at the window's
+resolution and adds each new frame's samples where they belong. The lower the resolution, the longer the sequence of shifts
+(8 positions per window pixel, 64 at most). Textures are sampled as sharply as the window needs (`SurfaceDetail.Bias`), and
+the interface is drawn at full resolution as always.
+
+A point that moved must be found where it was before:
+- the camera's motion comes from the depth;
+- an object's own motion comes from a small pass that draws only what moved, skinned characters included
+  (`MeshRenderer.Motion.cs`). It is skipped when nothing did.
+
+**Not covered**: vertex movement inside a surface hook (wind in leaves) and instances that move inside one
+`InstancedMeshComponent`. Both fall back to what the current frame shows there: softer, no trail.
+
+`RenderScale` of 1 or more keeps the plain resolve. Both backends. `BDV_UPSCALE=1` / `0` turns it on or off for any game with
+a `TaaEffect`, to compare. Gate: `tools/check_upscale.cs`; try it: `sketches/upscale_test.cs`.
 
 ## 7. Screen-space sun shafts (`SunShaftsEffect`)
 
@@ -229,6 +255,37 @@ WYRDMARK's optional `motionBlur`: each pixel smeared along its own screen motion
 frame's view-projection of the point the depth holds), background only (fades in over `NearStart` … `NearEnd` m), at most
 `MaxLength` of the frame, 7 taps, `Amount` (0.6). One Gather stage — fuses with the colour work after it. `Reset()` after a
 cut. (Camera motion only, like WYRDMARK's.)
+
+## 9. Bounced light (`rp.BouncedLight`, `BouncedLightSettings`) [bounce]
+
+Light that hits a surface goes on to the surfaces around it: a red wall tints the floor, a lamp lights the ceiling it does
+not shine on, a room is brighter by day because the sun falls through its door.
+
+```csharp
+var bounce = rp.BouncedLight;
+bounce.Enabled = true;
+bounce.Range = 32;             // metres around the camera
+bounce.AmbientFromSky = 0.8f;  // the flat ambient light only where the sky is seen
+```
+
+Every frame, after the opaque world is drawn (`BounceVolume.cs`):
+1. the lit picture is written into a grid of voxels around the camera, each with its color and how full it is;
+2. light probes, one per few voxels, send rays through that grid and keep what they meet (a quarter of them per frame);
+3. every surface program adds the light of the probes around it (`bdvBounced`), and walls between them do not let it through.
+
+The probes light the picture the next frame starts from, so light bounces more than once.
+
+**What to expect**
+- WebGPU only; with `--gl` nothing happens and the picture stays as it was.
+- It knows only what the camera has seen in the last `Memory` seconds. Turn round in a new room and its light settles within
+  about a second.
+- A wall thinner than a voxel (`Range / Resolution`, half a metre by default) lets some light through. Use a smaller `Range`
+  or `Resolution = 128` indoors.
+- A flat `Env.Ambient` already stands for bounced light, and it bounces too. Lower it, or set `AmbientFromSky`. Keep
+  `Shadows.Strength` at 1, or the shadow lets the direct light through as well.
+
+About 1.5 ms of GPU time per frame on an M4 at 2560×1600 and 6 MB. `BDV_BOUNCE=1` / `0` turns it on or off for any game, to
+compare. Gate: `tools/check_bounce.cs`; try it: `sketches/bounce_test.cs`.
 
 ## Frame-pipeline changes
 

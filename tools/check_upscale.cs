@@ -1,7 +1,7 @@
 #:project GateKit/GateKit.csproj
 // [upscale] Temporal upscaling gate (TaaEffect.Upscale, docs/native/postfx2.md §6b): at the same low resolution the
-// upscaled picture has to be clearly closer to a supersampled reference than the enlarged one, keep the detail, hold still
-// when nothing moves and leave no trails behind what does.
+// upscaled picture has to be clearly closer to a supersampled reference than the enlarged one, keep the detail, hold
+// still when nothing moves and leave no trails behind what does.
 //
 //   dotnet run -c Release tools/check_upscale.cs -- --webgpu   # compute
 //   dotnet run -c Release tools/check_upscale.cs               # OpenGL 4.1
@@ -56,12 +56,14 @@ foreach (var name in names)
     detail[name] = Detail(still) / Detail(refStill);
     flicker[name] = Error(still, again);
     float gpu = Gate.Float(log, @"\[step\] " + name + @"\.still gpuMs=([0-9.]+)");
-    Gate.Info($"{name,-16} {stillError[name],10:F3} {panError[name],10:F3} {moveError[name],10:F3} {detail[name],8:F2} {flicker[name],8:F3} {gpu,8:F2}");
+    Gate.Info($"{name,-16} {stillError[name],10:F3} {panError[name],10:F3} {moveError[name],10:F3} "
+        + $"{detail[name],8:F2} {flicker[name],8:F3} {gpu,8:F2}");
 }
 Gate.Blank();
 if (variantsAt >= 0)
     return 0;
-Gate.Check("a still picture at half resolution comes much closer to the reference", stillError["up50"] < stillError["old50"] * 0.7,
+Gate.Check("a still picture at half resolution comes much closer to the reference",
+    stillError["up50"] < stillError["old50"] * 0.7,
     $"{stillError["old50"]:F3} enlarged → {stillError["up50"]:F3} upscaled");
 Gate.Check("half resolution keeps most of full resolution's detail", detail["up50"] > detail["native"] * 0.75,
     $"{detail["old50"] / detail["native"]:P0} enlarged → {detail["up50"] / detail["native"]:P0} upscaled");
@@ -120,7 +122,8 @@ static double Detail(GateImage image)
     {
         for (int x = 1; x < image.Width - 1; x++)
         {
-            double around = Luma(image, x - 1, y) + Luma(image, x + 1, y) + Luma(image, x, y - 1) + Luma(image, x, y + 1);
+            double around = Luma(image, x - 1, y) + Luma(image, x + 1, y) + Luma(image, x, y - 1)
+                + Luma(image, x, y + 1);
             sum += Math.Abs(4 * Luma(image, x, y) - around);
         }
     }

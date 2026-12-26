@@ -609,7 +609,8 @@ bool Has(string name) => Array.IndexOf(cli, name) >= 0;
 // SurfaceHook on the engine PBR (lights, CSM, volumetric fog apply). The port's own loader supersedes this.
 static class WmKit
 {
-    public const string Root = "/Users/brunogiannotti/Desktop/Work/bdv-architect/wyrdmark/port-assets";
+    public static readonly string Root = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
+        + "/Desktop/Work/bdv-architect/wyrdmark/port-assets";
     static Texture? _swatches;
     static Material? _solid, _foliage, _metal;
     static readonly Dictionary<string, List<(Mesh mesh, Material mat)>> _cache = new();

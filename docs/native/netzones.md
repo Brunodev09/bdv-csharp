@@ -173,6 +173,10 @@ zone. A section changes only by **ops**, deterministic functions the host puts i
 
 ## 5. Encryption and the anti-spoof cookie (`SecureTransport`)
 
+A `NetSession` puts it around a `UdpTransport` by itself (`NetConfig.Encrypt`, on by default; `NetConfig.Security` for the
+identity and the pinned fingerprint). Build one by hand only for a transport of your own. What it protects from:
+[SECURITY.md](../SECURITY.md#multiplayer).
+
 ```
 client → ClientHello  0xC1 · ver · "BDVS" · ECDH P-256 public (65) · random (16) · padding → 320 B
 server → Cookie       0xC2 · ver · random · time · HMAC-SHA256(secret, address · random · public · time)[16]     42 B, no state

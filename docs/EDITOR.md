@@ -113,8 +113,8 @@ The list is kept in `~/.bdv-editor/projects.json`; nothing is written into the p
 ```
 ┌ File Edit View Help     ▶ ■ ⇥ ↻ ×1.00  res://scenes/main.scene.json ●              ✓ build 3  60 fps ┐
 ├──────────────┬──────────────────────────────────────────────────────┬────────────────────────────────┤
-│ Scene        │ Viewport                                             │ Inspector · Signals & Groups · │
-│ (node tree)  │ [camera] [Top] [Q W E R] [World] [Snap] [Surface]    │ Project · History              │
+│ Scene · Game │ Viewport                                             │ Inspector · Signals & Groups · │
+│ Scenes       │ [camera] [Top] [Q W E R] [World] [Snap] [Surface]    │ Project · History              │
 │              │ [Grid] [HUD] [Outline] [Lit ▾] [Game input]          │                                │
 ├──────────────┴─────────────────────────┬────────────────────────────┴────────────────────────────────┤
 │ Assets · Dev Views · Files             │ Console · Source · Objects · Game · Stats                   │
@@ -131,7 +131,7 @@ Drag a panel's tab to re-dock it. **View > Reset Layout** restores the default. 
 - **Top bar**
   - Standard project: **▶** plays the edited scene (**F5** / **Ctrl+P**), **■** stops (**F8** / **Ctrl+P**), **‖**
     pauses while playing (**F7**). Code-first game: **▶/‖** plays and pauses (**Ctrl+P**).
-  - `⇥` steps one frame while paused (**F10**). `↻` recompiles and restarts (**Ctrl+R**). `×1.00` is the time
+  - `⇥` steps one frame while paused (**F10**). `↻` recompiles and restarts (**Ctrl+R**). `◀` plays it in Rewind (Mac). `×1.00` is the time
     scale (drag; right-click resets).
   - The edited scene's file, with **●** when it has unsaved edits (orange). While playing: *▶ playing …*.
   - Right: the build. Click it to see compile errors in the Console.
@@ -158,6 +158,7 @@ Drag a panel's tab to re-dock it. **View > Reset Layout** restores the default. 
   ◀ ▶ go back and forward (**Alt+←/→**). **Context** copies the selection for Claude; **Uses** lists the code that
   uses its scripts, components, linked objects and creation site (in the Code panel). With several nodes selected
   a banner offers duplicate / delete / drop to ground / copy for all of them.
+- **Game Scenes** — the scenes of a game built from `GameScene`: start, pause, look inside, add to (see *Game scenes*).
 - **Signals & Groups** — Godot's *Node* dock for the selection. See *Connect a signal* below.
 - **Project** — `project.json` as forms (see *Project settings*), "New …" templates and the resources by kind.
 - **Game** — the game's editor extension: its status line, commands and domain lists (see *Game extensions*).
@@ -433,6 +434,58 @@ are shown dimmed. *N node(s)* selects every node of the group.
 - **Drag and drop**: a scene, prefab or `.glb` from Files into the viewport instances it at the ground point;
   onto a tree row instances it under that node; onto a resource field assigns it.
 - **Shading**: Lit / Unlit / Wireframe (F4).
+
+## Game scenes (games built from `GameScene`)
+
+A game started with `BdvGame.Run` is a set of `GameScene` classes: `Preload`, `Create`, `Update`, and `Scenes.Start(…)` to go
+from one to the next, as in Phaser. The **Game Scenes** panel (left, next to *Scene*) shows them and works on them while the
+game runs.
+
+**The list** has the running scenes on top, in drawing order, then the ones at rest. Start, launch, pause, restart or stop
+any of them from its row; right-click for *switch to*, *sleep*, *wake*, and **Start here after every reload**: while you work
+on the boss room, every save brings you back to the boss room. (The same without the editor: `--start-scene BossScene`.)
+
+**Click a scene** to see what it holds and what its code does:
+
+| Section | Shows |
+|---|---|
+| Where it leads | the scenes its code starts, and the scenes that start it; a click opens the line |
+| Fields | its own fields, live and editable, private ones too |
+| Timers | what waits and when it is due; fire it now, or cancel it |
+| Events | what it listens to and what it sends; send one yourself, with data |
+| Assets | what `Load` brought in |
+| Objects | what it made; a click selects it |
+
+**Add to scene** writes a new object into the scene's `Create()`: a shape, a light, a model, a sprite, an empty group. You see
+the line before it is written. A model or picture gets its `Load` line in `Preload()` too. The game reloads, the new object is
+there and selected, and Ctrl+Z takes the line out again.
+
+**Move something, then Ctrl+S.** An object made by the scene's helpers keeps its place in the same line of code:
+
+```csharp
+Add.Box(1, 1, 1, crate, "crate").At(3, 0.5f, 2);      // dragged, scaled, saved:
+Add.Box(1, 1, 1, crate, "crate").At(4.2f, 0.5f, 2).Scale(1.5f);
+```
+
+`.At`, `.Scale` and `.Rotate` are changed or added, and a light's color, strength and range go into the call that made it. The
+way the code is written stays: a number that had an `f` keeps it. An object made in a loop or from a variable has no line
+of its own, so its edit becomes an override instead (*Saving inspector edits*).
+
+**New scene…** makes a class next to the others. If a scene throws, its row says so and the others go on.
+
+Over HTTP: `/editor/scenes` (`/editor/scenes/code` for what every scene's code does; `/editor/help` lists the rest).
+Gate: `tools/check_editor_scenes.cs`.
+
+## Play in Rewind (Mac)
+
+**◀** in the top bar (also **File > Play in Rewind**, and the right-click menu of a project in the Project Manager) hands the
+project to **Rewind**, the Mac app that plays a game, keeps its last 30 seconds and lets you pin comments to the world when
+you pause. The game in the editor pauses. Rewind builds from the files on disk, so save first; the editor warns when
+something is unsaved.
+
+Rewind plays a project it knows at once. A project it has never seen is added to its list and waits for you to press Play,
+because playing it runs its code. The button is there when the app is in `~/Applications` or `/Applications`
+(`BDV_REWIND_APP` names another place).
 
 ## Code-first games
 

@@ -495,6 +495,12 @@ internal sealed class ProjectManager
             Reveal(e.Path);
         if (ImGui.MenuItem("Open Folder in Code Editor", null, false, !e.Missing))
             OpenInCode(e);
+        if (RewindLauncher.App != null)
+        {
+            string game = e.GameDir ?? e.Path;
+            if (ImGui.MenuItem("Play in Rewind", null, false, !e.Missing && RewindLauncher.Problem(game) == null))
+                RewindLauncher.Play(S, game);
+        }
         if (ImGui.MenuItem("Copy Path"))
             ImGui.SetClipboardText(e.Path);
         ImGui.Separator();
@@ -1120,7 +1126,7 @@ internal sealed class ProjectManager
             {
                 var psi = new ProcessStartInfo("osascript") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
                 psi.ArgumentList.Add("-e");
-                psi.ArgumentList.Add($"POSIX path of (choose folder with prompt \"{prompt.Replace("\"", "'")}\")");
+                psi.ArgumentList.Add($"POSIX path of (choose folder with prompt {FilePicker.AppleText(prompt)})");
                 using var p = Process.Start(psi)!;
                 var o = p.StandardOutput.ReadToEnd();
                 p.WaitForExit();

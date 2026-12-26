@@ -50,8 +50,13 @@ sealed class HttpApi
         try
         {
             var q = ctx.Request.QueryString;
-            switch (ctx.Request.Url!.AbsolutePath.TrimEnd('/'))
+            string? refusal = BdvEngine.Dev.LocalOnly.Refusal(ctx.Request);
+            switch (refusal != null ? "refused" : ctx.Request.Url!.AbsolutePath.TrimEnd('/'))
             {
+                case "refused":
+                    status = 403;
+                    body = new JsonObject { ["ok"] = false, ["error"] = refusal }.ToJsonString();
+                    break;
                 case "/status": body = _host.StatusJson(); break;
                 case "/errors": body = _host.ErrorsJson(); break;
                 case "/log":

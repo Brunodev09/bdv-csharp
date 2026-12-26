@@ -5,8 +5,8 @@ namespace BdvEngine;
 
 /// <summary>
 /// [bounce] Bounced light of a frame pipeline (<c>w.Environment.Pipeline.BouncedLight</c>): lit surfaces light the ones
-/// around them. A sunlit patch of floor brightens the room, a red wall tints the floor beside it, and a glowing material
-/// is a light. Every surface material receives it; nothing has to be baked or marked.
+/// around them. A sunlit patch of floor brightens the room, a red wall tints the floor beside it, and a glowing
+/// material is a light. Every surface material receives it; nothing has to be baked or marked.
 /// <code>
 /// var pipeline = w.Environment.Pipeline;
 /// pipeline.Enabled = true;
@@ -15,7 +15,7 @@ namespace BdvEngine;
 /// </code>
 /// It learns the world from what the camera sees: a surface that was never on screen does not bounce light yet, and one
 /// that left the screen is remembered for <see cref="Memory"/> seconds. Needs WebGPU (the default renderer); on
-/// <c>--gl</c> it does nothing. How it works: docs/native/postfx2.md §7.
+/// <c>--gl</c> it does nothing. How it works: docs/native/postfx2.md §9.
 /// </summary>
 public sealed class BouncedLightSettings
 {
@@ -23,25 +23,28 @@ public sealed class BouncedLightSettings
     /// <summary>Strength of the bounced light (1 = as measured).</summary>
     [Range(0f, 4f)] public float Intensity = 1f;
     /// <summary>Width of the area around the camera that bounces light (metres; its height is half of that). Smaller is
-    /// finer: a voxel is <c>Range / Resolution</c> wide, and walls thinner than one voxel let some light through.</summary>
+    /// finer: a voxel is <c>Range / Resolution</c> wide, and walls thinner than one voxel let some light
+    /// through.</summary>
     [Range(4f, 400f)] public float Range = 32f;
     /// <summary>Voxels across the area: 32, 64 or 128 (2, 6 and 40 MB).</summary>
     [Range(32, 128)] public int Resolution = 64;
-    /// <summary>Centre of the area; null = the camera. Set it to what the player looks at when the camera is far away (a
-    /// map seen from above).</summary>
+    /// <summary>Centre of the area; null = the camera. Set it to what the player looks at when the camera is far away
+    /// (a map seen from above).</summary>
     public Vector3? Center;
     /// <summary>Seconds a surface that is off screen keeps bouncing the light it was last seen with.</summary>
     [Range(1f, 600f)] public float Memory = 30f;
-    /// <summary>Weight of each new measurement: low is calm, high follows moving lights faster. A light that is switched
-    /// on or off is followed quickly either way.</summary>
+    /// <summary>Weight of each new measurement: low is calm, high follows moving lights faster. A light that is
+    /// switched on or off is followed quickly either way.</summary>
     [Range(0.02f, 1f)] public float Response = 0.06f;
     /// <summary>How much of the environment's ambient light is taken away where the sky is not seen (0 = none: the look
     /// without bounced light plus the bounces; 1 = a closed room is lit by its lights alone).</summary>
     [Range(0f, 1f)] public float AmbientFromSky;
-    /// <summary>Rays each light probe sends per measurement, and in how many frames all probes had their turn.</summary>
+    /// <summary>Rays each light probe sends per measurement, and in how many frames all probes had their
+    /// turn.</summary>
     [Range(8, 128)] public int Rays = 32;
     [Range(1, 8)] public int Turns = 4;
-    /// <summary>Brightest surface that is believed (a specular glint or a flame would otherwise flicker the room).</summary>
+    /// <summary>Brightest surface that is believed (a specular glint or a flame would otherwise flicker the
+    /// room).</summary>
     [Range(0.5f, 100f)] public float MaxRadiance = 12f;
 
     /// <summary>Last frame: whether it ran, and the bytes it holds.</summary>
@@ -49,10 +52,12 @@ public sealed class BouncedLightSettings
     public long Bytes;
 }
 
-/// <summary>[bounce] What the surface programs need of the bounced light: the switch, the frame state and the GLSL.</summary>
+/// <summary>[bounce] What the surface programs need of the bounced light: the switch, the frame state and the
+/// GLSL.</summary>
 internal static class BouncedLight
 {
-    /// <summary>Texture unit of the probes in every surface program (30 is the fog volume, 31 the point shadows).</summary>
+    /// <summary>Texture unit of the probes in every surface program (30 is the fog volume, 31 the point
+    /// shadows).</summary>
     internal const int TextureUnit = 29;
 
     private const string Switch = "BDV_BOUNCE";
@@ -86,7 +91,8 @@ internal static class BouncedLight
         {
             float* black = stackalloc float[4];
             _nothing = Texture.Create3D("__bounce_nothing", 1, 1, 1, TextureFormat.RGBA, TexelType.Float, black,
-                new TextureOptions { Smooth = true, Mipmaps = false, Anisotropy = 1, Wrap = TextureWrap.Clamp }, register: false);
+                new TextureOptions { Smooth = true, Mipmaps = false, Anisotropy = 1, Wrap = TextureWrap.Clamp },
+                    register: false);
         }
         Bind(_nothing);
     }
@@ -119,9 +125,10 @@ internal static class BouncedLight
         shader.SetUniform("u_bounceCount", Count);
     }
 
-    /// <summary><c>bdvBounced(p, n)</c>: light arriving at a surface from the surfaces around it, divided by π (rgb), and
-    /// how much of the ambient light reaches it (a). The probes hold it as a mean and a slope per axis, in four layers
-    /// stacked along y; the first layer's alpha is the probe's weight: 1 in the open, next to nothing inside a wall.</summary>
+    /// <summary><c>bdvBounced(p, n)</c>: light arriving at a surface from the surfaces around it, divided by π (rgb),
+    /// and how much of the ambient light reaches it (a). The probes hold it as a mean and a slope per axis, in four
+    /// layers stacked along y; the first layer's alpha is the probe's weight: 1 in the open, next to nothing inside a
+    /// wall.</summary>
     internal const string Glsl = @"
 #ifdef BDV_BOUNCE
 uniform sampler3D u_bounce;

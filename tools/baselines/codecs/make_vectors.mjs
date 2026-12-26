@@ -12,7 +12,7 @@ import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const lamePath = process.argv[2] || '/Users/brunogiannotti/Desktop/Work/bdv-architect/malleus/tools/tts/node_modules/@breezystack/lamejs/dist/lamejs.js';
+const lamePath = process.argv[2] || `${process.env.HOME}/Desktop/Work/bdv-architect/malleus/tools/tts/node_modules/@breezystack/lamejs/dist/lamejs.js`;
 const patched = path.join(os.tmpdir(), `lame_vectors_${process.pid}.mjs`);
 fs.writeFileSync(patched, 'function linear_int(a, b, m) { return a + m * (b - a); }\n' + fs.readFileSync(lamePath, 'utf8').replace(/new int\[(\d+)\]\(\)/g, 'new Int32Array($1)') + `
 export function makeEncoder(channels, sampleRate, kbps, o = {}) {

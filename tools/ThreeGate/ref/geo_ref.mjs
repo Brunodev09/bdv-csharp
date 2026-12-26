@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const THREE_ROOT = '/Users/brunogiannotti/dev/bdv-eng3/threejs-ref/node_modules/three';
+const THREE_ROOT = `${process.env.HOME}/dev/bdv-eng3/threejs-ref/node_modules/three`;
 const THREE = await import( THREE_ROOT + '/build/three.module.js' );
 const BufferGeometryUtils = await import( THREE_ROOT + '/examples/jsm/utils/BufferGeometryUtils.js' );
 const { RoundedBoxGeometry } = await import( THREE_ROOT + '/examples/jsm/geometries/RoundedBoxGeometry.js' );

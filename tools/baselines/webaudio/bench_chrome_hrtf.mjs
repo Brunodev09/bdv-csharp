@@ -3,7 +3,7 @@
 // sketches/spatial_bench.cs, for comparing under the same machine load:
 //   node tools/baselines/webaudio/bench_chrome_hrtf.mjs [voices ...]
 import { createRequire } from 'module';
-const require = createRequire(process.env.PLAYWRIGHT_FROM || '/Users/brunogiannotti/Desktop/Work/bdv-architect/malleus/package.json');
+const require = createRequire(process.env.PLAYWRIGHT_FROM || `${process.env.HOME}/Desktop/Work/bdv-architect/malleus/package.json`);
 const { chromium } = require('playwright-core');
 const counts = process.argv.slice(2).length ? process.argv.slice(2).map(Number) : [16, 64];
 const browser = await chromium.launch({ channel: 'chrome', headless: true });

@@ -4,7 +4,7 @@
 // playwright-core comes from the MOTHLIGHT folder (PW_DIR overrides); one Chrome for all pages, the TS team's shot lock.
 import { createRequire } from 'module';
 import fs from 'fs'; import path from 'path';
-const PW = process.env.PW_DIR ?? '/Users/brunogiannotti/Desktop/Work/bdv-architect/mothlight/';
+const PW = process.env.PW_DIR ?? `${process.env.HOME}/Desktop/Work/bdv-architect/mothlight/`;
 const { chromium } = createRequire(PW)('playwright-core');
 const args = process.argv.slice(2);
 const opt = Object.fromEntries(args.filter(a => a.startsWith('--')).map(a => { const i = a.indexOf('='); return i < 0 ? [a.slice(2), 'true'] : [a.slice(2, i), a.slice(i + 1)]; }));

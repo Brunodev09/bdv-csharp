@@ -230,8 +230,8 @@ public sealed class ShaderEffect : PostEffect
     private ref U Slot(string name)
     {
         for (int i = 0; i < _n; i++)
-        if (ReferenceEquals(_u[i].Name, name) || _u[i].Name == name)
-            return ref _u[i];
+            if (ReferenceEquals(_u[i].Name, name) || _u[i].Name == name)
+                return ref _u[i];
         if (_n == _u.Length)
             Array.Resize(ref _u, _n * 2);
         _u[_n].Name = name;
@@ -283,8 +283,8 @@ public sealed class ShaderEffect : PostEffect
     public float Get(string name)
     {
         for (int i = 0; i < _n; i++)
-        if (_u[i].Name == name)
-            return _u[i].V.X;
+            if (_u[i].Name == name)
+                return _u[i].V.X;
         return 0f;
     }
 
@@ -517,8 +517,8 @@ public sealed class PostChain
     public PostEffect? Find(string name)
     {
         foreach (var e in Effects)
-        if (e.Name == name)
-            return e;
+            if (e.Name == name)
+                return e;
         return null;
     }
 }
@@ -529,7 +529,8 @@ public sealed class PostContext
     internal RenderGraph Graph = null!;
     internal FramePipeline Pipeline = null!;
     public RenderGraph RenderGraph => Graph;
-    /// <summary>Size of the image the effect is given (the rendered resolution, or the window's after a temporal upscale).</summary>
+    /// <summary>Size of the image the effect is given (the rendered resolution, or the window's after a temporal
+    /// upscale).</summary>
     public int Width, Height;
     /// <summary>The window's size.</summary>
     public int OutputWidth, OutputHeight;

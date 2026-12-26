@@ -271,12 +271,16 @@ public class ReflectionEditorModel : IEditorModel
             if (Obj(o, "autoloads", "autoload", "singletons") is JsonNode al)
             {
                 if (al is JsonObject ao)
-                foreach (var (k, v) in ao)
-                    info.Autoloads.Add(new(k, v is JsonObject vo ? Str(vo, "path", "script", "scene", "type") ?? vo.ToJsonString() : v?.ToString() ?? ""));
+                    foreach (var (k, v) in ao)
+                        info.Autoloads.Add(new(k, v is JsonObject vo
+                            ? Str(vo, "path", "script", "scene", "type") ?? vo.ToJsonString()
+                            : v?.ToString() ?? ""));
                 else if (al is JsonArray aa)
-                foreach (var v in aa)
-                if (v is JsonObject vo)
-                    info.Autoloads.Add(new(Str(vo, "name") ?? "?", Str(vo, "script", "scene", "path", "type") ?? ""));
+                    foreach (var v in aa)
+                        if (v is JsonObject vo)
+                            info.Autoloads.Add(new(
+                                Str(vo, "name") ?? "?",
+                                Str(vo, "script", "scene", "path", "type") ?? ""));
             }
             if (Obj(o, "input", "inputMap", "input_map", "actions") is JsonObject io)
                 foreach (var (k, v) in io)
@@ -290,15 +294,15 @@ public class ReflectionEditorModel : IEditorModel
         static string? Str(JsonObject o, params string[] keys)
         {
             foreach (var k in keys)
-            if (o[k] is JsonValue v)
-                return v.ToString();
+                if (o[k] is JsonValue v)
+                    return v.ToString();
             return null;
         }
         static JsonNode? Obj(JsonObject o, params string[] keys)
         {
             foreach (var k in keys)
-            if (o[k] is { } v)
-                return v;
+                if (o[k] is { } v)
+                    return v;
             return null;
         }
     }
@@ -314,8 +318,8 @@ public class ReflectionEditorModel : IEditorModel
     {
         var lower = path.ToLowerInvariant();
         foreach (var (ext, kind) in ResourceKinds)
-        if (lower.EndsWith(ext, StringComparison.Ordinal))
-            return kind;
+            if (lower.EndsWith(ext, StringComparison.Ordinal))
+                return kind;
         return null;
     }
 
@@ -358,7 +362,10 @@ public class ReflectionEditorModel : IEditorModel
         }
     }
 
-    public virtual IReadOnlyList<TemplateInfo> Templates() => EditorTemplates.Defaults;
+    public virtual IReadOnlyList<TemplateInfo> Templates()
+        => SceneTemplate.ForRunningGame() is { } scene
+            ? [scene, .. EditorTemplates.Defaults]
+            : EditorTemplates.Defaults;
 
     // ── helpers ──────────────────────────────────────────────────────────────
 

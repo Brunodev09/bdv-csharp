@@ -245,8 +245,8 @@ public class StandardEditorModel : ReflectionEditorModel
             if (k is "name" or "scene" or "overrides")
                 continue;
             if (k == "script" && v is JsonObject so)
-            foreach (var (sk, _) in so)
-                keys.Add("script." + sk);
+                foreach (var (sk, _) in so)
+                    keys.Add("script." + sk);
             else
                 keys.Add(k);
         }
@@ -500,6 +500,8 @@ public class StandardEditorModel : ReflectionEditorModel
     public override IReadOnlyList<TemplateInfo> Templates()
     {
         var list = new List<TemplateInfo>();
+        if (SceneTemplate.ForRunningGame() is { } gameScene)
+            list.Add(gameScene);
         var dir = EditorTemplates.ToolsTemplateDir();
         string ns = EditorTemplates.ProjectNamespace();
         if (dir != null)

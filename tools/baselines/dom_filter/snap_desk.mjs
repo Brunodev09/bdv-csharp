@@ -5,7 +5,7 @@
 //   node tools/baselines/dom_filter/snap_desk.mjs [outdir]
 import { createRequire } from 'module';
 import fs from 'fs';
-const require = createRequire('/Users/brunogiannotti/Desktop/Work/bdv-architect/mothlight/');
+const require = createRequire(`${process.env.HOME}/Desktop/Work/bdv-architect/mothlight/`);
 const { chromium } = require('playwright-core');
 const outDir = process.argv[2] || 'sketches/assets/dom/filter';
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio'] });

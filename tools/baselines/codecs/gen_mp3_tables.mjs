@@ -8,7 +8,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url));
-const lamePath = process.argv[2] || '/Users/brunogiannotti/Desktop/Work/bdv-architect/malleus/tools/tts/node_modules/@breezystack/lamejs/dist/lamejs.js';
+const lamePath = process.argv[2] || `${process.env.HOME}/Desktop/Work/bdv-architect/malleus/tools/tts/node_modules/@breezystack/lamejs/dist/lamejs.js`;
 const chromeBin = process.argv[3] || '/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/Current/Google Chrome Framework';
 
 // lamejs tables

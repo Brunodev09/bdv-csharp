@@ -5,6 +5,7 @@
 // Apply the result on the main thread (poll the task from a timer or the frame loop): DOM, GPU and game state are not
 // thread-safe.
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 
 namespace BdvEngine;
 
@@ -101,9 +102,11 @@ public static class FilePicker
         return path == null ? null : Path.GetFullPath(path);
     }
 
-    private static string AppleText(string text) => "\"" + text.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+    /// <summary>Text as an AppleScript string: nothing in it can end the string and go on as script.</summary>
+    internal static string AppleText(string text) => "\"" + text.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 
-    private static string PowerShellText(string text) => "'" + text.Replace("'", "''") + "'";
+    /// <summary>The same for PowerShell, which takes the curly quotes ‘ ’ ‚ ‛ for a straight one.</summary>
+    private static string PowerShellText(string text) => "'" + Regex.Replace(text, "['\u2018-\u201B]", "$0$0") + "'";
 
     private static string? Pick(string title, string[]? ext, string? startDir)
     {

@@ -3,7 +3,7 @@
 // to installed faces with @font-face local() so Chrome and the C# port use the same fonts.
 // usage: node ts_delvehold.mjs <out.png> <out.json> [WxH] [scene]
 import { createRequire } from 'module';
-const require = createRequire('/Users/brunogiannotti/dev/bdv-eng3/threejs-ref/');
+const require = createRequire(`${process.env.HOME}/dev/bdv-eng3/threejs-ref/`);
 const { chromium } = require('playwright-core');
 import fs from 'fs';
 const [,, outPng, outJson, wh, scene = 'menu'] = process.argv;

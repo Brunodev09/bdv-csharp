@@ -46,6 +46,7 @@ public static class Materials3D
         EnsureWhiteTexture();
         if (!MaterialManager.TryPeek(name, out _))
             MaterialManager.Register(new Material(name, WhiteTexture, color));
+        MaterialManager.HandOut(name);
         return name;
     }
 }

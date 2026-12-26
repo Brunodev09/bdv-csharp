@@ -16,7 +16,7 @@ import { pathToFileURL } from 'node:url';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const PORT = +arg('port', 5338), SECONDS = +arg('seconds', 45), WARM = 12;
-const REPO = arg('wyrdmark', '/Users/brunogiannotti/Desktop/Work/bdv-architect/wyrdmark');
+const REPO = arg('wyrdmark', `${process.env.HOME}/Desktop/Work/bdv-architect/wyrdmark`);
 const { WebSocket } = await import(pathToFileURL(path.join(REPO, 'node_modules/ws/index.js')).href).then(m => m.default ? { WebSocket: m.default } : m);
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'wm-netbench-'));
 const ZONE = 64, HALF = 480, NC = 10, NB = 600;

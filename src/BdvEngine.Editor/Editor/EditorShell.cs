@@ -178,6 +178,7 @@ public sealed partial class EditorShell
         History = new HistoryPanel(this);
         GamePanel = new GamePanel(this);
         ProjectManager = new ProjectManager(this);
+        EditorApiRoutes.Register("rewind", RewindLauncher.Handle, RewindLauncher.Help);
         WorldTools = new WorldEditor(this);   // [wyrdmark-editor] (before the panels: they register overlays on it)
         // (no project: no asset scan of whatever folder the editor started in)
         PluginPanels = NoProject ? new() : EditorPanelPlugins.Discover(this);
@@ -419,15 +420,15 @@ public sealed partial class EditorShell
         Project.Draw();
         History.Draw();
         foreach (var (_, p, info) in PluginPanels)
-        if (info.Dock is DockArea.BottomLeft or DockArea.LeftBottom)
-            p.Draw();
+            if (info.Dock is DockArea.BottomLeft or DockArea.LeftBottom)
+                p.Draw();
         Files.Draw();
         Console.Draw();
         Source.Draw();
         Data.Draw();
         foreach (var (_, p, info) in PluginPanels)
-        if (info.Dock is not (DockArea.BottomLeft or DockArea.LeftBottom))
-            p.Draw();
+            if (info.Dock is not (DockArea.BottomLeft or DockArea.LeftBottom))
+                p.Draw();
         GamePanel.Draw();
         Stats.Draw();
         Dialogs.Draw(this);
@@ -491,8 +492,8 @@ public sealed partial class EditorShell
                 if (ImGui.BeginMenu("Recent Scenes", _recentScenes.Count > 0))
                 {
                     foreach (var r in _recentScenes)
-                    if (ImGui.MenuItem(r))
-                        OpenScene(r);
+                        if (ImGui.MenuItem(r))
+                            OpenScene(r);
                     ImGui.EndMenu();
                 }
                 if (ImGui.MenuItem("Reload Scene from Disk", null, false, Model.ScenePath(World) != null))
@@ -514,6 +515,13 @@ public sealed partial class EditorShell
             if (!Model.IsStandard && ImGui.MenuItem("Load Scene File…"))
                 Dialogs.Open(DialogKind.OpenScene, this);
             ImGui.Separator();
+            if (RewindLauncher.App != null)
+            {
+                string? problem = RewindLauncher.Problem(ProjectRoot);
+                if (ImGui.MenuItem("Play in Rewind", null, false, problem == null))
+                    RewindLauncher.Play(this, ProjectRoot);
+                EditorTheme.Tooltip(problem ?? RewindTip);
+            }
             if (ImGui.MenuItem("Open Project…", "Ctrl+Shift+O", false, Host != null))
                 ProjectManager.Show();
             EditorTheme.Tooltip(Host != null ? "The Project Manager: your projects, new from a template, open a folder" : "Needs the editor host: tools/bdv-editor");
@@ -710,6 +718,9 @@ public sealed partial class EditorShell
             open = !open;
     }
 
+    private const string RewindTip =
+        "Play this project in Rewind: pause to keep the last 30 s and pin comments to the world";
+
     private void PlayControls(float bw)
     {
         var size = new Vector2(bw, 0);
@@ -746,6 +757,16 @@ public sealed partial class EditorShell
             RequestReload();
         EditorTheme.Tooltip(Host != null ? "Recompile and restart the game (Ctrl+R) — saving any .cs file does this too; your selection, camera and layout are kept"
                                          : "Hot reload needs the editor host: tools/bdv-editor <project>");
+        if (RewindLauncher.App != null)
+        {
+            string? problem = RewindLauncher.Problem(ProjectRoot);
+            ImGui.SameLine(0, 2);
+            ImGui.BeginDisabled(problem != null);
+            if (ImGui.Button(Icons.Rewind, size))
+                RewindLauncher.Play(this, ProjectRoot);
+            ImGui.EndDisabled();
+            EditorTheme.Tooltip(problem ?? RewindTip);
+        }
         ImGui.SameLine(0, 8);
         ImGui.SetNextItemWidth(70);
         float ts = TimeScale;
@@ -1094,9 +1115,9 @@ public sealed partial class EditorShell
             if (j["world"] is JsonObject wo)
                 WorldTools.Restore(wo);   // [wyrdmark-editor] overlays, radius, x-ray, stream from the editor camera
             if (j["recentScenes"] is JsonArray rs)
-            foreach (var r in rs)
-            if (r?.GetValue<string>() is { } rp && !_recentScenes.Contains(rp))
-                _recentScenes.Add(rp);
+                foreach (var r in rs)
+                    if (r?.GetValue<string>() is { } rp && !_recentScenes.Contains(rp))
+                        _recentScenes.Add(rp);
             if (Host == null)
                 _pendingSelectPath = null;   // a fresh process builds a different world; keep only view state
         }

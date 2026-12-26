@@ -9,7 +9,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url));
-const malleus = process.argv[2] || '/Users/brunogiannotti/Desktop/Work/bdv-architect/malleus';
+const malleus = process.argv[2] || `${process.env.HOME}/Desktop/Work/bdv-architect/malleus`;
 const require = createRequire(process.env.PLAYWRIGHT_FROM || path.join(malleus, 'package.json'));
 const { chromium } = require('playwright-core');
 

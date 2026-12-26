@@ -216,8 +216,8 @@ internal sealed partial class MeshRenderer : IDisposable
         {
             _deadGroups.Clear();
             foreach (var (sh, list) in _groups)
-            if (list.Count == 0)
-                _deadGroups.Add(sh);
+                if (list.Count == 0)
+                    _deadGroups.Add(sh);
             foreach (var sh in _deadGroups)
                 _groups.Remove(sh);
         }
@@ -1209,8 +1209,8 @@ internal sealed partial class MeshRenderer : IDisposable
             if (xforms.Count >= InstanceThreshold && mesh.InstanceCount < 0)
                 _instanced.Add((mesh, mat, xforms));   // [three] instanced geometry draws itself
             else
-            foreach (var w in xforms)
-                _single.Add((w, mesh, mat));
+                foreach (var w in xforms)
+                    _single.Add((w, mesh, mat));
         }
     }
 

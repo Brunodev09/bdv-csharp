@@ -6,7 +6,10 @@
 using BdvEngine;
 using BdvEngine.WebAudio.Dev;
 
-string outDir = args.Length > 0 ? args[0] : "/Users/brunogiannotti/Desktop/Work/bdv-architect/delvehold/shots/engine-webaudio";
+string outDir = args.Length > 0
+    ? args[0]
+    : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
+        + "/Desktop/Work/bdv-architect/delvehold/shots/engine-webaudio";
 Directory.CreateDirectory(outDir);
 foreach (var dir in new[] { "tools/baselines/webaudio/delvehold", "tools/baselines/webaudio/ref" })
 foreach (var name in WebAudioTrace.List(dir))

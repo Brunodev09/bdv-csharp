@@ -181,11 +181,11 @@ internal sealed class InspectorPanel : Panel
         {
             var hider = n;
             for (var a = n; a != null; a = a.Parent)
-            if (!a.Visible)
-            {
-                hider = a;
-                break;
-            }
+                if (!a.Visible)
+                {
+                    hider = a;
+                    break;
+                }
             EditorTheme.Colored(EditorTheme.Warn, ReferenceEquals(hider, n) ? $"{Icons.EyeOff} hidden (Visible = false)" : $"{Icons.EyeOff} hidden by {hider.Name}");
             EditorTheme.Tooltip("Not drawn. The game may set Visible itself (e.g. culling what its own camera can't see).");
         }
@@ -249,8 +249,8 @@ internal sealed class InspectorPanel : Panel
             var rx = new System.Text.RegularExpressions.Regex("\"name\"\\s*:\\s*\"" + System.Text.RegularExpressions.Regex.Escape(n.Name) + "\"");
             var lines = File.ReadAllLines(file);
             for (int i = 0; i < lines.Length; i++)
-            if (rx.IsMatch(lines[i]))
-                return (file, i + 1);
+                if (rx.IsMatch(lines[i]))
+                    return (file, i + 1);
         }
         catch { }
         return (file, 1);
@@ -258,6 +258,7 @@ internal sealed class InspectorPanel : Panel
 
     private void CreationBlock(SimObject n)
     {
+        SceneLine(n);
         if (SceneSource(n) is { } src && (n.Owner != null || n.SceneFilePath != null))
         {
             EditorTheme.Dim("Defined in");
@@ -292,6 +293,19 @@ internal sealed class InspectorPanel : Panel
         ImGui.TextUnformatted("Created at");
         ImGui.PopStyleColor();
         SiteLines(site, n.GetHashCode());
+    }
+
+    /// <summary>The <see cref="GameScene"/> that made the node (a game of scenes): its details are one click
+    /// away.</summary>
+    private void SceneLine(SimObject n)
+    {
+        if (SceneBoard.SceneOf(n) is not { } scene)
+            return;
+        EditorTheme.Dim("In scene");
+        ImGui.SameLine();
+        string name = scene.GetType().Name;
+        if (EditorTheme.LinkText(name, "Show the scene: its fields, timers, events and code"))
+            S.Plugin<GameScenesPanel>()?.Choose(name);
     }
 
     private void SiteLines(CreationSite site, int id)

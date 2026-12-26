@@ -42,18 +42,19 @@ public sealed partial class TaaEffect : PostEffect
     [Range(0f, 1f)] public float Sharpness = 0.25f;
     /// <summary>Jitter sequence length (Halton 2,3).</summary>
     [Range(2, 32)] public int Phases = 8;
-    /// <summary>[upscale] Temporal upscaling: with <see cref="RenderPipelineSettings.RenderScale"/> below 1 the history lives
-    /// at the window's resolution and gathers the detail of many jittered low-resolution frames, and this effect and every
-    /// one after it run at the window's resolution. Off (the default): the anti-aliased image keeps the rendered resolution
-    /// and is enlarged at the end. <c>BDV_UPSCALE=1</c> / <c>0</c> forces it on / off in any game (comparisons).
+    /// <summary>[upscale] Temporal upscaling: with <see cref="RenderPipelineSettings.RenderScale"/> below 1 the
+    /// history lives at the window's resolution and gathers the detail of many jittered low-resolution frames, and
+    /// this effect and every one after it run at the window's resolution. Off (the default): the anti-aliased image
+    /// keeps the rendered resolution and is enlarged at the end. <c>BDV_UPSCALE=1</c> / <c>0</c> forces it on / off
+    /// in any game (comparisons).
     /// <code>
     /// rp.RenderScale = 0.6f;                                        // the world at 36 % of the window's pixels
     /// rp.Post.Insert(0, new TaaEffect { Upscale = true });
     /// </code></summary>
     public bool Upscale;
     /// <summary>[upscale] Follow objects that move on their own (meshes whose transform changed, skeletons whose pose
-    /// changed): they are drawn once more, writing how far each pixel travelled. Off: only the camera's motion is known and
-    /// a moving creature's detail is rebuilt from single frames.</summary>
+    /// changed): they are drawn once more, writing how far each pixel travelled. Off: only the camera's motion is
+    /// known and a moving creature's detail is rebuilt from single frames.</summary>
     public bool ObjectMotion = true;
     /// <summary>0 off · 1 reactive mask · 2 history rejection (red).</summary>
     [Range(0, 2)] public int Debug;

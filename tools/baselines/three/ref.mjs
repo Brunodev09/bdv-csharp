@@ -10,7 +10,7 @@ import fs from 'fs';
 import path from 'path';
 // node_modules with three r186 and playwright-core (the old shared harness, ~/dev/bdv-eng3/threejs-ref, is gone: any game's
 // node_modules has both; THREE_REF_MODULES overrides)
-const MODULES = process.env.THREE_REF_MODULES || '/Users/brunogiannotti/Desktop/Work/bdv-architect/netherreign/node_modules';
+const MODULES = process.env.THREE_REF_MODULES || `${process.env.HOME}/Desktop/Work/bdv-architect/netherreign/node_modules`;
 const require = createRequire(MODULES + '/');
 const { chromium } = require('playwright-core');
 const here = path.dirname(new URL(import.meta.url).pathname);

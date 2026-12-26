@@ -19,7 +19,7 @@ public enum SaveTarget
 /// that node, in the editor and in a plain run. The save is one undo step: Ctrl+Z restores the files (and survives the reload).
 /// In a standard project's Play, Ctrl+S keeps the play edits in the edited scene instead.
 /// </summary>
-public sealed class EditLedger
+public sealed partial class EditLedger
 {
     private readonly EditorShell S;
     internal EditLedger(EditorShell s) => S = s;
@@ -292,7 +292,7 @@ public sealed class EditLedger
         }
         var owner = p.Owner ?? p.Node!;
         CreationSite? site = owner is SimObject so ? CreationSites.Of(so) : CreationSites.OfObject(owner);
-        p.SiteCount = site?.Count ?? 1;
+        p.SiteCount = MadeAtOnce(site, p.Node);
         var type = Nullable.GetUnderlyingType(p.Acc.Type) ?? p.Acc.Type;
         var leaf = p.OwnerMember.Split('.').Last();
         string? kind = KindOf(type, leaf);
@@ -421,8 +421,8 @@ public sealed class EditLedger
             foreach (var f in (j["files"] as JsonArray ?? new JsonArray()).OfType<JsonObject>())
                 r.Files.Add((f["file"]!.GetValue<string>(), f["before"]!.GetValue<string>(), f["after"]!.GetValue<string>()));
             foreach (var l in (j["lines"] as JsonArray ?? new JsonArray()))
-            if (l != null)
-                r.Lines.Add(l.GetValue<string>());
+                if (l != null)
+                    r.Lines.Add(l.GetValue<string>());
             return r;
         }
     }
@@ -559,8 +559,10 @@ public sealed class EditLedger
             AuthoringOverrides.Replace(entries, rescan: false);
             // the node states keep pointing at the replaced entries: re-bind them to the new ones
             foreach (var p in saved)
-            if (p.Node != null && AuthoringOverrides.EntryFor(p.Node) is { } ne && AuthoringOverrides.StateOf(p.Node) is { } st)
-                st.Entry = ne;
+                if (p.Node != null
+                    && AuthoringOverrides.EntryFor(p.Node) is { } ne
+                    && AuthoringOverrides.StateOf(p.Node) is { } st)
+                    st.Entry = ne;
             var after = AuthoringOverrides.Save() ?? "";
             MarkOverridesSaved();
             journal.OverridesBefore = ovBefore;
@@ -577,9 +579,7 @@ public sealed class EditLedger
             if (journal.Files.Count > 0 && S.Host?.Store is { } store)
             {
                 // the reload this causes: keep the save on the undo stack, and check that the code now gives the edited values
-                var list = store.TryGetValue(JournalKey, out var js) ? JsonNode.Parse(js) as JsonArray ?? new JsonArray() : new JsonArray();
-                list.Add(journal.ToJson());
-                store[JournalKey] = list.ToJsonString();
+                KeepAcrossReload(journal);
                 store[VerifyKey] = verify.ToJsonString();
             }
         }
@@ -689,11 +689,11 @@ public sealed class EditLedger
             SimObject? next = null;
             int seen = 0;
             foreach (var c in cur.Children)
-            if (c.Name == name && seen++ == k)
-            {
-                next = c;
-                break;
-            }
+                if (c.Name == name && seen++ == k)
+                {
+                    next = c;
+                    break;
+                }
             if (next == null)
                 return null;
             cur = next;
@@ -1045,9 +1045,9 @@ internal sealed class OverrideEditCommand : IEditorCommand
         foreach (var m in members)
             _values[m] = e.Values.TryGetValue(m, out var v) ? v?.DeepClone() : null;
         if (node != null)
-        foreach (var m in members)
-        if (AuthoringOverrides.TryGetOriginal(node, m, out var g))
-            _game[m] = g;
+            foreach (var m in members)
+                if (AuthoringOverrides.TryGetOriginal(node, m, out var g))
+                    _game[m] = g;
         Label = members.Count == 1 ? $"Revert {members[0]}" : $"Revert {members.Count} overrides of {path}";
     }
 
@@ -1056,8 +1056,8 @@ internal sealed class OverrideEditCommand : IEditorCommand
         var entries = AuthoringOverrides.Entries.Select(x => x.Clone()).ToList();
         var e = entries.FirstOrDefault(x => x.Node == _path);
         if (e != null)
-        foreach (var m in _members)
-            e.Values.Remove(m);
+            foreach (var m in _members)
+                e.Values.Remove(m);
         AuthoringOverrides.Replace(entries, rescan: false);
         if (StaticType is { } st)
             foreach (var m in _members)
@@ -1098,8 +1098,8 @@ internal sealed class OverrideEditCommand : IEditorCommand
             e.Values[m] = v?.DeepClone();
         AuthoringOverrides.Replace(entries, rescan: true);
         if (_node != null)
-        foreach (var (m, g) in _game)
-            AuthoringOverrides.RememberOriginal(_node, e, m, g);
+            foreach (var (m, g) in _game)
+                AuthoringOverrides.RememberOriginal(_node, e, m, g);
         _ledger.NotifyChanged();
     }
 }

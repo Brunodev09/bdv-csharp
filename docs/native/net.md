@@ -116,6 +116,9 @@ from another build is refused with `WrongProtocol`. The registry is frozen when 
 
 ### Host and client
 
+A session over `UdpTransport` is encrypted by default, so host and clients must be builds with the same `NetConfig.Encrypt`
+([SECURITY.md](../SECURITY.md#multiplayer); `BDV_NET_PLAIN=1` on both sides to read the traffic while you debug).
+
 ```csharp
 var cfg = new NetConfig { GameId = "malleus", GameVersion = "0.9", MaxPlayers = 4, SessionName = "Konrad's valley" };
 

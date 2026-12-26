@@ -34,7 +34,8 @@ for (int i = 0; i < args.Length; i++) if (args[i] == "--only" && i + 1 < args.Le
 bool Run(string name) => only.Count == 0 || only.Contains(name);
 const float DT = 1 / 60f;
 string dataDir = Path.Combine(Gate.Root, "src/Examples/Wyrdmark/Data");
-string portAssets = "/Users/brunogiannotti/Desktop/Work/bdv-architect/wyrdmark/port-assets";
+string portAssets = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
+    + "/Desktop/Work/bdv-architect/wyrdmark/port-assets";
 var pieces = Rig.LoadPieces(Path.Combine(dataDir, "pieces.json"));
 var creatures = Rig.LoadCreatures(Path.Combine(dataDir, "creatures.json"));
 Gate.Info($"data        : {pieces.Count} piece collider sets, {creatures.Count} creatures (WYRDMARK Data/, exported from the TS registries)");
@@ -554,7 +555,12 @@ if (only.Contains("visual"))
     int tiles = Gate.Int(run, @"(\d+) tiles resident");
     Gate.Info($"visual      : {Gate.Backend}: shot {(saved ? shot : "missing")}; polygon tint {100.0 * fill / Math.Max(1, n):F0} % of the frame, wall px {walls}, crossing px {crossings}, agent px {agents}; {tiles} tiles");
     Gate.Check($"the debug view draws the mesh, walls, tile crossings and agents ({Gate.Backend})", saved && fill > n / 5 && walls > 50 && crossings > 50 && agents > 20, $"{fill}/{n} {walls} {crossings} {agents}");
-    if (saved) File.Copy(shot, Path.Combine("/Users/brunogiannotti/Desktop/Work/bdv-architect/wyrdmark/shots/engine-nav", $"nav_gate_top_{Gate.Backend}.png"), true);
+    if (saved)
+    {
+        string kept = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
+            + "/Desktop/Work/bdv-architect/wyrdmark/shots/engine-nav";
+        File.Copy(shot, Path.Combine(kept, $"nav_gate_top_{Gate.Backend}.png"), true);
+    }
 }
 
 return Gate.Report("NAV PASS — streamed tiles from terrain + Physics3D, incremental rebuilds, classes, links, water, hierarchical paths, ORCA crowds",

@@ -27,7 +27,8 @@ string? only = Opt("--only");
 bool skipPerf = argv.Contains("--skip-perf");
 string tmp = Path.Combine(Path.GetTempPath(), "bdv_pipeline_gate");
 Directory.CreateDirectory(tmp);
-string shots = "/Users/brunogiannotti/Desktop/Work/bdv-architect/malleus/shots/native/pipeline";
+string shots = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
+    + "/Desktop/Work/bdv-architect/malleus/shots/native/pipeline";
 Directory.CreateDirectory(shots);
 
 var dll = Build("sketches/pipeline_test.cs");

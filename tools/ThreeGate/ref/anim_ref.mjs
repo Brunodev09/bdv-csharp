@@ -2,7 +2,7 @@
 // and writes every animated value after every mixer update to anim_reference.json (next to this file).
 //   node anim_ref.mjs
 // The C# kit test (AnimationTests.cs) replays the very same scenarios and compares (1e-6, events exact).
-import * as THREE from '/Users/brunogiannotti/dev/bdv-eng3/threejs-ref/node_modules/three/build/three.module.js';
+const THREE = await import(`${process.env.HOME}/dev/bdv-eng3/threejs-ref/node_modules/three/build/three.module.js`);
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';

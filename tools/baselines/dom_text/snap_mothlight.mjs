@@ -4,7 +4,7 @@
 //   node tools/baselines/dom_text/snap_mothlight.mjs "<url in the game>" out.html [WxH]
 import { createRequire } from 'module';
 import fs from 'fs';
-const require = createRequire('/Users/brunogiannotti/Desktop/Work/bdv-architect/mothlight/');
+const require = createRequire(`${process.env.HOME}/Desktop/Work/bdv-architect/mothlight/`);
 const { chromium } = require('playwright-core');
 const [,, gameUrl, out, wh] = process.argv;
 const [w, h] = (wh || '1600x900').split('x').map(Number);

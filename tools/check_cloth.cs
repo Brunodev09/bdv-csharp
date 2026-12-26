@@ -38,7 +38,8 @@ bool cpuOnly = argv.Contains("--cpu-only");
 string? onlyArg = argv.SkipWhile(a => a != "--only").Skip(1).FirstOrDefault();
 bool Section(string name) => onlyArg == null || onlyArg.Split(',').Contains(name);
 string assets = Path.Combine(Gate.Root, "sketches", "assets", "wyrdmark-cloth");
-string portAssets = "/Users/brunogiannotti/Desktop/Work/bdv-architect/wyrdmark/port-assets";
+string portAssets = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
+    + "/Desktop/Work/bdv-architect/wyrdmark/port-assets";
 bool haveExport = File.Exists(Path.Combine(assets, "capes.json"));
 Gate.Info(haveExport ? "exported WYRDMARK cape + karve: " + assets : "exported assets missing (" + assets + "): grid capes (capeLayout) instead");
 var cape = Wear.LoadCape(assets, haveExport);

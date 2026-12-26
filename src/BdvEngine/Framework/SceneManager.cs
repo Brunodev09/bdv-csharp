@@ -203,7 +203,7 @@ public sealed partial class SceneManager
             Boot(target, data);
         });
 
-    private void Launch(GameScene target, object? data)
+    internal void Launch(GameScene target, object? data)
         => Schedule(() =>
         {
             if (target.State == SceneState.Sleeping)
@@ -212,12 +212,12 @@ public sealed partial class SceneManager
                 Boot(target, data);
         });
 
-    private void Stop(GameScene target) => Schedule(() => StopNow(target, immediate: false));
+    internal void Stop(GameScene target) => Schedule(() => StopNow(target, immediate: false));
 
     /// <summary>Stop <paramref name="scene"/> (a scene stopping itself).</summary>
     internal void StopScene(GameScene scene) => Stop(scene);
 
-    private void Pause(GameScene target)
+    internal void Pause(GameScene target)
         => Schedule(() =>
         {
             if (target.State != SceneState.Active)
@@ -227,7 +227,7 @@ public sealed partial class SceneManager
             RunCallback(target, target.OnPause);
         });
 
-    private void Resume(GameScene target)
+    internal void Resume(GameScene target)
         => Schedule(() =>
         {
             if (target.State != SceneState.Paused)
@@ -237,7 +237,7 @@ public sealed partial class SceneManager
             RunCallback(target, target.OnResume);
         });
 
-    private void Switch(GameScene target, object? data) => SwitchFrom(_calling, target, data);
+    internal void Switch(GameScene target, object? data) => SwitchFrom(_calling, target, data);
 
     /// <summary>Put <paramref name="caller"/> (null: the topmost active scene) to sleep and wake or start
     /// <paramref name="target"/> with <paramref name="data"/>.</summary>
@@ -271,6 +271,8 @@ public sealed partial class SceneManager
         scene.Input = new SceneInput(this, _world.Camera);
         scene.Sound = new SceneSound();
         scene.Ui = new SceneUi(_world);
+        scene.StartData = data;
+        scene.Starts++;
         _running.Add(scene);
         scene.State = SceneState.Preloading;
         RunCallback(scene, () => scene.Init(data));

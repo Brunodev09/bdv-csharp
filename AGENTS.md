@@ -4171,13 +4171,18 @@ DOF near / far (transparents stay sharp); TAA with an auto-reactive mask; histog
 the HDR → display grade baked into one 32³ LUT with LUT blending (.cube); screen-space sun shafts. All compute on WebGPU,
 fragment fallbacks on GL, fused into the post chain's passes.
 
+**Temporal upscaling** (§6b): draw fewer pixels, show a full-resolution picture. **Bounced light** (§9, WebGPU): lit surfaces
+light the ones around them. Both are off until a game asks; `BDV_UPSCALE=1`, `BDV_BOUNCE=1` try them on any game.
+
 ```csharp
 var fog = rp.VolumetricFog; fog.Enabled = true; fog.HeightDensity = 0.02f; fog.AirDensity = 0.011f;   // shafts
 rp.Post.Add(new GtaoEffect()); rp.Post.Add(new DepthOfFieldEffect { FarStart = 55, FarEnd = 260 });
 rp.Post.Add(new BloomEffect()); rp.Post.Add(new AutoExposureEffect { Key = 0.16f, Strength = 0.3f });
 rp.Post.Add(new ColorGradingLut { Curve = TonemapMode.AcesFilmic, Toe = 0.28f, HuePreserve = 0.42f });
+rp.RenderScale = 0.67f; rp.Post.Insert(0, new TaaEffect { Upscale = true });   // 45 % of the pixels, rebuilt over time
+rp.BouncedLight.Enabled = true; rp.BouncedLight.AmbientFromSky = 0.8f;         // light from lit surfaces
 ```
-Gate: `dotnet run tools/check_postfx2.cs` (`-- --webgpu`).
+Gates: `dotnet run tools/check_postfx2.cs` (`-- --webgpu`), `check_upscale.cs`, `check_bounce.cs`.
 
 ---
 
@@ -5006,6 +5011,22 @@ curl "$E/console?n=100"; curl "$E/stats"; curl "$E/focus?panel=inspector"
 curl "localhost:5330/editor/reload"                     # recompile + restart, returns when the new run is up
 ```
 
+A game built from `GameScene`s (docs/EDITOR.md *Game scenes*):
+
+```bash
+curl "$E/scenes"                                        # the running stack and the scenes at rest
+curl "$E/scenes/code"                                   # per scene: what its code starts, loads, times, sends and hears, with lines
+curl "$E/scenes/detail?scene=YardScene"                 # fields, timers, listeners, assets, objects right now
+curl "$E/scenes/act?scene=YardScene&do=restart"         # start launch switch restart pause resume sleep wake stop
+curl "$E/scenes/set?scene=YardScene&field=_crates&value=9"
+curl "$E/scenes/add?scene=YardScene&kind=box&name=chest&at=3,0.5,2&preview=1"   # the code it would write; without preview: writes it
+curl "$E/scenes/startat?scene=BossScene"                # start there after every reload (empty: as the game says)
+curl "$E/rewind/play"                                   # play this project in Rewind (Mac)
+```
+
+These ports answer programs on this computer and refuse web pages (docs/SECURITY.md): plain `curl` works, a request with a
+browser's headers gets 403.
+
 Standard projects, scene authoring and game extensions:
 
 ```bash
@@ -5512,6 +5533,10 @@ dotnet run -c Release tools/check_assetpack.cs   # [wyrdmark-assets] exported WY
 dotnet run tools/check_gpuinst.cs     # [wyrdmark-gpuinst] InstancePool: GPU visible sets == CPU reference in every pass, GPU == CPU pictures, MDI per group, GL path
 dotnet run tools/check_particles.cs   # cost is per system, off-screen culled
 dotnet run tools/check_postfx.cs      # each post-fx knob does its own job
+dotnet run tools/check_upscale.cs     # temporal upscaling: closer to full resolution than a plain stretch, no trails, both backends
+dotnet run tools/check_bounce.cs      # bounced light: the right amount, the right color, not through walls (WebGPU)
+dotnet run tools/check_security.cs    # what a web page or someone on the network can reach (docs/SECURITY.md)
+dotnet run tools/check_editor_scenes.cs   # the Game Scenes panel: state, code reading, edits written into the code (-- --window)
 dotnet run tools/check_postfx2.cs     # [wyrdmark-post] volumetric fog, GTAO, DOF, TAA, auto-exposure, LUT grade, sun shafts (-- --webgpu)
 dotnet run tools/check_rendertexture.cs # RenderTexture + FullscreenPass + GpuTimer on WebGPU and GL: HDR targets, ping-pong, HUD blits, GL == WebGPU
 dotnet run tools/check_audio3d.cs     # listener, positions, attenuation (MAKES NOISE)

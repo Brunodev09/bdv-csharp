@@ -50,7 +50,8 @@ public sealed class NetSecurity
         }
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         var tmp = path + ".tmp";
-        File.WriteAllBytes(tmp, k.ExportPkcs8PrivateKey());
+        using (var file = PrivateFile.Create(tmp))
+            file.Write(k.ExportPkcs8PrivateKey());
         File.Move(tmp, path, overwrite: true);
         return k;
     }
@@ -167,8 +168,8 @@ public sealed class SecureTransport : ITransport
         {
             int n = 0;
             foreach (var p in _peers.Values)
-            if (p.Established)
-                n++;
+                if (p.Established)
+                    n++;
             return n;
         }
     }
@@ -342,11 +343,11 @@ public sealed class SecureTransport : ITransport
             if (ctr - from >= ReplayWindow)
                 Array.Clear(p.RxBits);
             else
-            for (ulong c = from; c < ctr; c++)
-            {
-                int b = (int)(c % ReplayWindow);
-                p.RxBits[b >> 6] &= ~(1UL << (b & 63));
-            }
+                for (ulong c = from; c < ctr; c++)
+                {
+                    int b = (int)(c % ReplayWindow);
+                    p.RxBits[b >> 6] &= ~(1UL << (b & 63));
+                }
             p.RxHighest = ctr;
             p.RxAny = true;
         }
@@ -688,11 +689,18 @@ public sealed class SecureTransport : ITransport
             p.Dispose();
     }
 
-    public void Dispose()
+    /// <summary>Forgets every peer's keys; the transport underneath stays open (a session that ends does not own
+    /// it).</summary>
+    public void ForgetAll()
     {
         foreach (var p in _peers.Values)
             p.Dispose();
         _peers.Clear();
+    }
+
+    public void Dispose()
+    {
+        ForgetAll();
         if (_server && _opt.Identity == null)
             _identity?.Dispose();
         _inner.Dispose();

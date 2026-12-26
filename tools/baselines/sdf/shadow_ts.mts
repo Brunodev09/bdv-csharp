@@ -3,10 +3,10 @@
 //   shadow_<tag>.json                    counts, bounds, timings (ms per repeat), heap / rss (MB)
 //
 //   node --import ./ts_register.mjs shadow_ts.mts <res> <repeats> <tag> [outDir]
-// The game source is read in place (never modified): MALLEUS = /Users/brunogiannotti/Desktop/Work/bdv-architect/malleus.
+// The game source is read in place (never modified): MALLEUS = ~/Desktop/Work/bdv-architect/malleus.
 import fs from 'node:fs';
 import path from 'node:path';
-const MAL = process.env.MALLEUS ?? '/Users/brunogiannotti/Desktop/Work/bdv-architect/malleus';
+const MAL = process.env.MALLEUS ?? `${process.env.HOME}/Desktop/Work/bdv-architect/malleus`;
 const { shadowParts } = await import(MAL + '/src/session/shadowmodel.ts');
 const res = Number(process.argv[2] ?? 0.0095), reps = Number(process.argv[3] ?? 1), tag = process.argv[4] ?? 'ref';
 const outDir = process.argv[5] ?? path.dirname(new URL(import.meta.url).pathname);

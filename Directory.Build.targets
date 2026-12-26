@@ -17,4 +17,9 @@
   <PropertyGroup>
     <MSBuildAllProjects>$(MSBuildAllProjects);$(MSBuildThisFileDirectory)src/BdvEngine.Core/BdvEngine.Core.csproj;$(MSBuildThisFileDirectory)src/BdvEngine/BdvEngine.csproj;$(MSBuildThisFileDirectory)src/BdvEngine.Steam/BdvEngine.Steam.csproj;$(MSBuildThisFileDirectory)src/BdvEngine.WebCompat/BdvEngine.WebCompat.csproj;$(MSBuildThisFileDirectory)src/BdvEngine.Editor/BdvEngine.Editor.csproj</MSBuildAllProjects>
   </PropertyGroup>
+  <!-- A single-file program (dotnet run tools/check_x.cs) asks for native AOT by default. Nothing here is published that way,
+       and it restores the AOT compiler package for nothing (one with a published vulnerability in SDK 10.0.203: NU1903). -->
+  <PropertyGroup Condition="'$(FileBasedProgram)' == 'true'">
+    <PublishAot>false</PublishAot>
+  </PropertyGroup>
 </Project>

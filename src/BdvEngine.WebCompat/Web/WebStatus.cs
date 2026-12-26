@@ -62,8 +62,8 @@ public sealed class WebStatus
             return "{\"ok\":false,\"error\":\"no editor in this run (tsnet run … --editor)\"}";
         var q = new Dictionary<string, string>();
         foreach (string? k in qs.AllKeys)
-        if (k != null)
-            q[k] = qs[k] ?? "";
+            if (k != null)
+                q[k] = qs[k] ?? "";
         var done = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         _editor.Enqueue((cmd, q, done));
         return done.Task.Wait(TimeSpan.FromSeconds(15)) ? done.Task.Result : "{\"ok\":false,\"error\":\"the main thread did not answer in 15 s\"}";
@@ -96,12 +96,27 @@ public sealed class WebStatus
             code = req.QueryString["code"] ?? "";
         var opts = new Dictionary<string, string> { ["kind"] = kind };
         foreach (string? k in req.QueryString.AllKeys)
-        if (k != null && k != "code")
-            opts[k] = req.QueryString[k] ?? "";
+            if (k != null && k != "code")
+                opts[k] = req.QueryString[k] ?? "";
         double timeout = double.TryParse(opts.GetValueOrDefault("timeout"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var t) && t > 0 ? t : 30;
         var task = BdvEngine.Dev.EvalService.EvaluateAsync(code, opts);
         return task.Wait(TimeSpan.FromSeconds(timeout + 10)) ? task.Result
             : "{\"ok\":false,\"error\":\"runaway\",\"message\":\"no reply: the main thread is still busy\"}";
+    }
+
+    private static void Refuse(HttpListenerContext context, string why)
+    {
+        try
+        {
+            context.Response.StatusCode = 403;
+            var bytes = Encoding.UTF8.GetBytes($"{{\"ok\":false,\"error\":\"{why}\"}}");
+            context.Response.ContentType = "application/json; charset=utf-8";
+            context.Response.Close(bytes, willBlock: false);
+        }
+        catch
+        {
+            // the caller went away
+        }
     }
 
     private void Loop()
@@ -114,6 +129,11 @@ public sealed class WebStatus
                 ctx = _l.GetContext();
             }
             catch { return; }
+            if (BdvEngine.Dev.LocalOnly.Refusal(ctx.Request) is { } refusal)
+            {
+                Refuse(ctx, refusal);
+                continue;
+            }
             string path0 = ctx.Request.Url!.AbsolutePath.TrimEnd('/');
             if (path0 is "/eval" or "/input" or "/complete" or "/time" or "/dbg")
             {

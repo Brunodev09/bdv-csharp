@@ -137,8 +137,20 @@ public sealed class NetConfig
     public uint ProtocolVersion { get; set; } = 1;
     /// <summary>Players including the host.</summary>
     public int MaxPlayers { get; set; } = 4;
-    /// <summary>Host: required password (null = open). The client sends a SHA-256 of it, never the text.</summary>
+    /// <summary>Host: required password (null = open). The client sends a SHA-256 of it, never the text. Over UDP
+    /// <see cref="Encrypt"/> hides that too: without it, whoever sees the join could join the same way.</summary>
     public string? Password
+    {
+        get; set;
+    }
+    /// <summary>Encrypt sessions over UDP (<see cref="SecureTransport"/>). The host and its clients must agree: one
+    /// plain side never gets past the handshake. Loopback and Steam are left alone (Steam encrypts by
+    /// itself).</summary>
+    public bool Encrypt { get; set; } = true;
+    /// <summary>The keys of an encrypted session: a host's lasting identity, the fingerprint a client expects. Null:
+    /// a fresh identity per run, and clients accept any (safe from listeners, not from someone who can alter the
+    /// traffic).</summary>
+    public NetSecurity? Security
     {
         get; set;
     }

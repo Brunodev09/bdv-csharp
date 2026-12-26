@@ -21,6 +21,7 @@ var rp = w.Environment.Pipeline;      // RenderPipelineSettings — off by defau
 rp.Enabled = true;
 rp.Msaa = 4;                          // 0/1 off, 2, 4, 8 — rounded down to the device (Apple M-series: 4 on both backends)
 rp.RenderScale = 1f;                  // dynamic resolution: the scene at a fraction of the framebuffer, upscaled by post
+                                      // (from several frames instead of one: TaaEffect.Upscale, postfx2.md §6b)
 rp.OpaqueGrab = false;                // grab the opaque world for refractive materials in the world pass (below)
 rp.TransparentAfterResolve = false;   // [wyrdmark-ocean] with MSAA: the transparent lane single-sampled after the resolve (below)
 rp.ClearColor = null;                 // null = the environment's Sky

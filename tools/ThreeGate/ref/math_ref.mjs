@@ -1,8 +1,8 @@
 // Records three.js r186 values for the math / scene-graph / camera / raycaster checks of tools/check_three.cs.
 //   node tools/ThreeGate/ref/math_ref.mjs   (needs the threejs-ref harness' node_modules)  → math_reference.json
 // Every case returns a flat number list; MathTests.cs mirrors each case 1:1 (same names, same code) in C#.
-import * as THREE from '/Users/brunogiannotti/dev/bdv-eng3/threejs-ref/node_modules/three/build/three.module.js';
-import { OrbitControls } from '/Users/brunogiannotti/dev/bdv-eng3/threejs-ref/node_modules/three/examples/jsm/controls/OrbitControls.js';
+const THREE = await import(`${process.env.HOME}/dev/bdv-eng3/threejs-ref/node_modules/three/build/three.module.js`);
+const { OrbitControls } = await import(`${process.env.HOME}/dev/bdv-eng3/threejs-ref/node_modules/three/examples/jsm/controls/OrbitControls.js`);
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

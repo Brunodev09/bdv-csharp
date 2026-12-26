@@ -117,6 +117,7 @@ code.
 | `docs/START_HERE.md` | this page |
 | `docs/EDITOR.md` | the editor: every panel, shortcut, Play / Stop, scene editing, game extensions, the code editor, saving inspector edits (code write-back, overrides) |
 | `docs/EDITOR_ASSETS.md` | the Assets, Dev Views, Data Tables and Code panels |
+| `docs/SECURITY.md` | what the engine and editor expose to web pages and the network, and how to report a problem |
 | `docs/PROJECTS.md` | the standard project model: scenes, scripts (C# or TypeScript), signals, resources, autoloads |
 | `docs/TSNET.md` | tsnet, the TypeScript compiler: web games (§10), TypeScript scripts in projects (§11), web projects and their hot reload (§13) |
 | `docs/games/Starter.md`, `Netherreign.md`, `NovaRoma.md`, `DarkerBelow.md` | one game each: how to open it, its module map, where to change what |

@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
 
 namespace BdvEngine;
 
@@ -829,11 +830,12 @@ public sealed partial class Material : IDisposable
     }
 }
 
-/// <summary>
-/// Material lifetimes. Every registered material INSTANCE has its own reference count — two distinct materials that
-/// share a name are two entries and never alias. A name resolves to the first material registered under it for the
-/// by-name calls (<see cref="Get"/>, <see cref="TryPeek"/>, <see cref="Flush"/>: scene files, name-based components);
-/// once that one is released the name is free again.
+/// <summary>Material lifetimes. Every registered material INSTANCE has its own reference count — two distinct
+/// materials that share a name are two entries and never alias. A name resolves to the first material registered
+/// under it for the by-name calls (<see cref="Get"/>, <see cref="TryPeek"/>, <see cref="Flush"/>: scene files,
+/// name-based components); once that one is released the name is free again. A name code still holds (<c>_red =
+/// Materials.Standard(…)</c>) brings its material back when it is used again, even if everything drawn with it was
+/// removed in between.
 ///
 /// <para>Users hold a reference while they draw: <see cref="MeshComponent"/>, <see cref="InstancedMeshComponent"/> and
 /// <see cref="SkinnedMeshComponent"/> take one at construction (<see cref="Acquire"/> / <see cref="Get"/>), give it back
@@ -852,6 +854,11 @@ public static class MaterialManager
     private static readonly Dictionary<Material, Node> _byInstance = new(ReferenceEqualityComparer.Instance);
     // name -> the material the by-name calls resolve (other materials in use under a taken name are only in _byInstance)
     private static readonly Dictionary<string, Node> _byName = new();
+    // The material a maker gave each name for. A name made up at run time goes with its string. One written in the code
+    // never does, and must not be a weak key: the process keeps such a string, the string its material, the material
+    // this engine's types, and a run would stay loaded in the live host after every reload.
+    private static readonly Dictionary<string, Material> _writtenNames = new();
+    private static readonly ConditionalWeakTable<string, Material> _madeUpNames = new();
 
     /// <summary>Make <paramref name="material"/> resolvable by its name (no reference taken). A name already registered to
     /// a different material keeps resolving to that one; this material is still tracked on its own once a user
@@ -861,6 +868,19 @@ public static class MaterialManager
         if (_byInstance.ContainsKey(material) || _byName.ContainsKey(material.Name))
             return;
         Track(material);
+    }
+
+    /// <summary>Code was given <paramref name="name"/> instead of the material: it may use it at any later time, also
+    /// after the last object drawn with it is gone (a restarted scene frees its old objects after the new ones are
+    /// made).</summary>
+    internal static void HandOut(string name)
+    {
+        if (!_byName.TryGetValue(name, out var node))
+            return;
+        if (string.IsInterned(name) != null)
+            _writtenNames[name] = node.Material;
+        else
+            _madeUpNames.AddOrUpdate(name, node.Material);
     }
 
     /// <summary>Take a reference on this material INSTANCE (registering it if needed) — what a component drawing a
@@ -899,7 +919,11 @@ public static class MaterialManager
     public static Material Get(string name)
     {
         if (!_byName.TryGetValue(name, out var node))
-            throw new InvalidOperationException($"MaterialManager: material '{name}' not registered.");
+        {
+            if (!_writtenNames.TryGetValue(name, out var released) && !_madeUpNames.TryGetValue(name, out released))
+                throw new InvalidOperationException($"MaterialManager: material '{name}' not registered.");
+            node = Track(released);
+        }
         node.Count++;
         return node.Material;
     }

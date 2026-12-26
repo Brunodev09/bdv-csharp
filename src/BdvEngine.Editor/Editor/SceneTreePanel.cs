@@ -57,8 +57,8 @@ internal sealed class SceneTreePanel : Panel
         {
             _firstFrame = false;
             if (w.Scene.Root.Children.Count <= 12)
-            foreach (var c in w.Scene.Root.Children)
-                _expanded.Add(c);
+                foreach (var c in w.Scene.Root.Children)
+                    _expanded.Add(c);
         }
         // ── search ──
         ImGui.SetNextItemWidth(-30);
@@ -99,15 +99,15 @@ internal sealed class SceneTreePanel : Panel
                 CollectFiltered(c, 0);
         }
         else
-        foreach (var c in w.Scene.Root.Children)
-            Collect(c, 0);
+            foreach (var c in w.Scene.Root.Children)
+                Collect(c, 0);
         bool overlay = w.Scene.Overlay.Children.Count > 0;
         if (overlay)
         {
             _rows.Add((w.Scene.Overlay, 0));
             if (_expanded.Contains(w.Scene.Overlay))
-            foreach (var c in w.Scene.Overlay.Children)
-                Collect(c, 1);
+                foreach (var c in w.Scene.Overlay.Children)
+                    Collect(c, 1);
         }
 
         // ── world row ──
@@ -228,8 +228,8 @@ internal sealed class SceneTreePanel : Panel
                     _matches.Add(c);
                     _matchCount++;
                     for (var p = c.Parent; p != null && p.Parent != null; p = p.Parent)
-                    if (!_matchAncestors.Add(p))
-                        break;
+                        if (!_matchAncestors.Add(p))
+                            break;
                 }
                 Walk(c);
             }
@@ -254,6 +254,11 @@ internal sealed class SceneTreePanel : Panel
         {
             color = EditorTheme.Accent;
             return Icons.Camera;
+        }
+        if (SceneBoard.SceneOf(o) is { } scene && ReferenceEquals(scene.Root, o))
+        {
+            color = EditorTheme.Accent;
+            return Icons.Scene;
         }
         if (o.SourceKind == AssetKind.Prefab)
         {
@@ -406,6 +411,8 @@ internal sealed class SceneTreePanel : Panel
                 badge = (badge.Length > 0 ? badge + "  " : "") + Icons.Instance;
             if (n.Scripts.Count > 0)
                 badge = Icons.Script + (badge.Length > 0 ? "  " + badge : "");
+            if (SceneBoard.SceneOf(n) is { State: not SceneState.Active } scene && ReferenceEquals(scene.Root, n))
+                badge = scene.State.ToString().ToLowerInvariant() + (badge.Length > 0 ? "  " + badge : "");
             float badgeX = ImGui.GetWindowWidth() - ImGui.CalcTextSize(badge).X - 14;
             var label = n.Name == "__overlay__" ? "camera overlay layer" : n.Name;
             float room = (badge.Length > 0 ? badgeX - 8 : ImGui.GetWindowWidth() - 10) - ImGui.GetCursorPosX();

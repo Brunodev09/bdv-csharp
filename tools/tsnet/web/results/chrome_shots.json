@@ -5,7 +5,7 @@
  "scenarios": {
   "menu": {
    "when": "2026-10-06T07:16:38.116Z",
-   "png": "/Users/brunogiannotti/Desktop/Work/bdv-architect/netherreign/shots/tsnet/chrome_menu.png",
+   "png": "~/Desktop/Work/bdv-architect/netherreign/shots/tsnet/chrome_menu.png",
    "clock": null,
    "camera": {
     "focus": [
@@ -40,7 +40,7 @@
   },
   "quick_s7": {
    "when": "2026-10-06T08:14:13.191Z",
-   "png": "/Users/brunogiannotti/Desktop/Work/bdv-architect/netherreign/shots/tsnet/chrome_quick_s7.png",
+   "png": "~/Desktop/Work/bdv-architect/netherreign/shots/tsnet/chrome_quick_s7.png",
    "clock": "7:00 AM",
    "camera": {
     "focus": [
@@ -60,7 +60,7 @@
   },
   "quick_s7_calm": {
    "when": "2026-10-06T07:17:29.411Z",
-   "png": "/Users/brunogiannotti/Desktop/Work/bdv-architect/netherreign/shots/tsnet/chrome_quick_s7_calm.png",
+   "png": "~/Desktop/Work/bdv-architect/netherreign/shots/tsnet/chrome_quick_s7_calm.png",
    "clock": "7:00 AM",
    "camera": {
     "focus": [
@@ -95,7 +95,7 @@
   },
   "quick_s7_day": {
    "when": "2026-10-06T08:55:18.458Z",
-   "png": "/Users/brunogiannotti/Desktop/Work/bdv-architect/netherreign/shots/tsnet/chrome_quick_s7_day.png",
+   "png": "~/Desktop/Work/bdv-architect/netherreign/shots/tsnet/chrome_quick_s7_day.png",
    "clock": "1:00 PM",
    "camera": {
     "focus": [
@@ -117,7 +117,7 @@
   },
   "quick_s7_night": {
    "when": "2026-10-06T07:18:33.156Z",
-   "png": "/Users/brunogiannotti/Desktop/Work/bdv-architect/netherreign/shots/tsnet/chrome_quick_s7_night.png",
+   "png": "~/Desktop/Work/bdv-architect/netherreign/shots/tsnet/chrome_quick_s7_night.png",
    "clock": "11:00 PM",
    "camera": {
     "focus": [

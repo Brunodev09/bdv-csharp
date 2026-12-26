@@ -2,8 +2,8 @@ using System.Numerics;
 
 namespace BdvEngine;
 
-// [upscale] TaaEffect's upscaling side: when it runs, how long its jitter sequence is, and its pass (TemporalUpscaler does
-// the work). docs/native/postfx2.md §6b.
+// [upscale] TaaEffect's upscaling side: when it runs, how long its jitter sequence is, and its pass (TemporalUpscaler
+// does the work). docs/native/postfx2.md §6b.
 public sealed partial class TaaEffect
 {
     /// <summary>[upscale] The history's size of the last frame (0 while <see cref="Upscale"/> is off).</summary>
@@ -13,7 +13,8 @@ public sealed partial class TaaEffect
 
     private static readonly string? UpscaleSwitch = Environment.GetEnvironmentVariable("BDV_UPSCALE");
 
-    /// <summary>This frame resolves at the window's resolution (decided by the pipeline once the sizes are known).</summary>
+    /// <summary>This frame resolves at the window's resolution (decided by the pipeline once the sizes are
+    /// known).</summary>
     internal bool Upscaling;
 
     /// <summary>Window pixels per rendered pixel, one axis.</summary>
@@ -22,7 +23,8 @@ public sealed partial class TaaEffect
     /// <summary>The first-person layers' depth was grabbed this frame: their pixels move with the camera.</summary>
     internal bool OverlayValid;
 
-    /// <summary>Per pixel: how far a moving object carried it since the last frame (alpha 0: only the camera moved).</summary>
+    /// <summary>Per pixel: how far a moving object carried it since the last frame (alpha 0: only the camera
+    /// moved).</summary>
     internal RgTexture Motion;
 
     private TemporalUpscaler? _upscaler;
@@ -34,7 +36,8 @@ public sealed partial class TaaEffect
         ? Math.Clamp((int)MathF.Round(8f * UpscaleRatio * UpscaleRatio), 8, 64)
         : Math.Clamp(Phases, 2, 32);
 
-    /// <summary>Decides whether this frame upscales. Supersampling (more pixels than the window) keeps the plain resolve.</summary>
+    /// <summary>Decides whether this frame upscales. Supersampling (more pixels than the window) keeps the plain
+    /// resolve.</summary>
     internal void PlanUpscale(int width, int height, int outputWidth, int outputHeight)
     {
         bool wanted = UpscaleSwitch switch

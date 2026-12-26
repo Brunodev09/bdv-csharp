@@ -20,7 +20,8 @@ using Wyrdmark;
 
 string view = Arg("--view", "oblique"); string typeName = Arg("--type", "medium");
 int agentCount = int.Parse(Arg("--agents", "160")); float digAt = float.Parse(Arg("--dig", "6"), System.Globalization.CultureInfo.InvariantCulture);
-string portAssets = "/Users/brunogiannotti/Desktop/Work/bdv-architect/wyrdmark/port-assets";
+string portAssets = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
+    + "/Desktop/Work/bdv-architect/wyrdmark/port-assets";
 string dataDir = Path.Combine(FindRoot(), "src/Examples/Wyrdmark/Data");
 
 var gen = new WorldGen(1234);
@@ -181,7 +182,7 @@ static string FindRoot()
 {
     var d = new DirectoryInfo(AppContext.BaseDirectory);
     while (d != null && !Directory.Exists(Path.Combine(d.FullName, "sketches"))) d = d.Parent;
-    return d?.FullName ?? "/Users/brunogiannotti/dev/bdv-wm/nav";
+    return d?.FullName ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "/dev/bdv-wm/nav";
 }
 
 void GroundMesh(World w, Vector3 o, int hx, int hz)

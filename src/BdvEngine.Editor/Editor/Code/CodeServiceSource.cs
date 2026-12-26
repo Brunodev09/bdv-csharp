@@ -9,7 +9,7 @@ namespace BdvEngine.Editor;
 internal static partial class CodeServiceSource
 {
     /// <summary>[editor-save] Every part of the service, compiled together (Code/CodeServiceSource*.cs).</summary>
-    public static string[] Sources => new[] { Text, EditText, TraceText };
+    public static string[] Sources => new[] { Text, EditText, TraceText, PlacementText, ScenesText };
 
     public const string Text = """"
 #nullable enable
@@ -38,6 +38,9 @@ using Microsoft.CodeAnalysis.Text;
 //   outline  {file}                           types/members of a file
 //   hover    {file, line, col | word}         display string, XML doc summary, declaration
 //   line     {file, line}                     every symbol used on a line (hover info for each)
+// scenes   {}                               every GameScene class and what its code does
+// (CodeServiceSource.Scenes.cs)
+//   addline  {scene, method, code}            the edit that adds a line to a scene's method
 public static class BdvCodeService
 {
     private static CodeWorkspace? _ws;
@@ -107,6 +110,9 @@ public static class BdvCodeService
             case "complete": return w.Complete(r);
             case "signature": return w.SignatureHelp(r);
             case "trace": return w.Trace(r);
+            // Phaser-style games: what the scene classes do, and a new line in one of them
+            case "scenes": return w.Scenes();
+            case "addline": return w.AddLine(r);
             default: throw new ArgumentException($"unknown code command '{cmd}'");
         }
     }

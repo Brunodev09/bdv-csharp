@@ -72,11 +72,11 @@ import { readPng } from './png.mjs';
 import { compareImages, writeDiffImage } from './imgdiff.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const PW = process.env.PLAYWRIGHT_CORE || '/Users/brunogiannotti/Desktop/Work/bdv-architect/netherreign/node_modules/playwright-core/index.mjs';
+const PW = process.env.PLAYWRIGHT_CORE || `${process.env.HOME}/Desktop/Work/bdv-architect/netherreign/node_modules/playwright-core/index.mjs`;
 const { chromium } = await import(PW);
 const BASE = process.env.NR_URL || 'http://localhost:5200';
-const SHOTS = process.env.NR_SHOTS || '/Users/brunogiannotti/Desktop/Work/bdv-architect/netherreign/shots/tsnet';
-const SCRATCH = process.env.NR_SCRATCH || '/private/tmp/claude-501/-Users-brunogiannotti-Desktop-Work-bdv-architect/3b9b0199-27d2-4de8-951a-4c0a3411bfa0/scratchpad/chrome';
+const SHOTS = process.env.NR_SHOTS || `${process.env.HOME}/Desktop/Work/bdv-architect/netherreign/shots/tsnet`;
+const SCRATCH = process.env.NR_SCRATCH || path.join(os.tmpdir(), 'bdv-chrome-shots');
 const W = 1600, H = 900;
 
 const argv = process.argv.slice(2), opt = {}, names = [];

@@ -5,7 +5,7 @@
 import { createRequire } from 'module';
 import fs from 'fs';
 import path from 'path';
-const MODULES = process.env.THREE_REF_MODULES || '/Users/brunogiannotti/Desktop/Work/bdv-architect/netherreign/node_modules';
+const MODULES = process.env.THREE_REF_MODULES || `${process.env.HOME}/Desktop/Work/bdv-architect/netherreign/node_modules`;
 const require = createRequire(MODULES + '/');
 const { chromium } = require('playwright-core');
 const here = path.dirname(new URL(import.meta.url).pathname);

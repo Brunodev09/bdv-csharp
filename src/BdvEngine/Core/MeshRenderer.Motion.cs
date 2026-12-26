@@ -5,10 +5,10 @@ using Silk.NET.OpenGL;
 
 namespace BdvEngine;
 
-// [upscale] What moved since the last frame. Temporal upscaling reuses last frame's picture, and the camera's motion alone
-// does not say where a walking creature was. While it runs, the world's scene walk remembers every mesh's transform and
-// every skeleton's pose; the ones that changed are drawn once more, writing how far each of their visible pixels travelled
-// (docs/native/postfx2.md §6b). Vertex movement inside a hook (wind) and instances moving inside one
+// [upscale] What moved since the last frame. Temporal upscaling reuses last frame's picture, and the camera's motion
+// alone does not say where a walking creature was. While it runs, the world's scene walk remembers every mesh's
+// transform and every skeleton's pose; the ones that changed are drawn once more, writing how far each of their visible
+// pixels travelled (docs/native/postfx2.md §6b). Vertex movement inside a hook (wind) and instances moving inside one
 // InstancedMeshComponent are not known here: those pixels use the camera's motion and the resolve's clipping.
 internal sealed partial class MeshRenderer
 {
@@ -17,7 +17,8 @@ internal sealed partial class MeshRenderer
         public Matrix4x4 World;
         public Matrix4x4 Previous;
         public Mesh Mesh;
-        /// <summary>First joints of this frame's and last frame's pose in <see cref="_motionJoints"/>; -1 for a rigid mesh.</summary>
+        /// <summary>First joints of this frame's and last frame's pose in <see cref="_motionJoints"/>; -1 for a rigid
+        /// mesh.</summary>
         public int Joints;
         public int PreviousJoints;
     }
@@ -85,10 +86,10 @@ internal sealed partial class MeshRenderer
         component.MotionFrame = _frame;
     }
 
-    /// <summary>Draws the moving meshes into the bound target: the motion of each visible pixel in window fractions, its
-    /// view distance last frame, alpha 1.
-    /// <paramref name="now"/> and <paramref name="before"/> are the unjittered view-projections of this and the last frame,
-    /// <paramref name="rendered"/> the one the world was drawn with.</summary>
+    /// <summary>Draws the moving meshes into the bound target: the motion of each visible pixel in window fractions,
+    /// its view distance last frame, alpha 1.
+    /// <paramref name="now"/> and <paramref name="before"/> are the unjittered view-projections of this and the last
+    /// frame, <paramref name="rendered"/> the one the world was drawn with.</summary>
     internal void DrawMotion(in Matrix4x4 now, in Matrix4x4 before, in Matrix4x4 rendered)
     {
         MovingDrawn = 0;
@@ -138,8 +139,9 @@ internal sealed partial class MeshRenderer
     }
 }
 
-/// <summary>[upscale] Writes how far a moving mesh's visible pixels travelled since the last frame. There is no depth test:
-/// a fragment counts when it lies at the depth the world pass left there, which also takes care of cut-out leaves and hair.
+/// <summary>[upscale] Writes how far a moving mesh's visible pixels travelled since the last frame. There is no depth
+/// test: a fragment counts when it lies at the depth the world pass left there, which also takes care of cut-out leaves
+/// and hair.
 /// </summary>
 internal sealed class MotionShader : Shader
 {
@@ -196,15 +198,18 @@ uniform int u_previousJoints;
 " + SurfaceGlsl.JointBufferGlsl + Transform + @"
 mat4 previousJoint(float joint) {
     int at = (u_previousJoints + int(joint)) * 4;
-    return mat4(texelFetch(u_jointBuf, at), texelFetch(u_jointBuf, at + 1), texelFetch(u_jointBuf, at + 2), texelFetch(u_jointBuf, at + 3));
+    return mat4(texelFetch(u_jointBuf, at), texelFetch(u_jointBuf, at + 1), texelFetch(u_jointBuf, at + 2),
+        texelFetch(u_jointBuf, at + 3));
 }
 void main() {
     vec4 rest = vec4(a_pos, 1.0);
     float total = dot(a_weights, vec4(1.0));
     if (total <= 1e-5) { place(rest, rest); return; }
     vec4 w = a_weights / total;
-    mat4 pose = w.x * bdvJoint(a_joints.x) + w.y * bdvJoint(a_joints.y) + w.z * bdvJoint(a_joints.z) + w.w * bdvJoint(a_joints.w);
-    mat4 last = w.x * previousJoint(a_joints.x) + w.y * previousJoint(a_joints.y) + w.z * previousJoint(a_joints.z) + w.w * previousJoint(a_joints.w);
+    mat4 pose = w.x * bdvJoint(a_joints.x) + w.y * bdvJoint(a_joints.y) + w.z * bdvJoint(a_joints.z)
+        + w.w * bdvJoint(a_joints.w);
+    mat4 last = w.x * previousJoint(a_joints.x) + w.y * previousJoint(a_joints.y) + w.z * previousJoint(a_joints.z)
+        + w.w * previousJoint(a_joints.w);
     place(pose * rest, last * rest);
 }";
 

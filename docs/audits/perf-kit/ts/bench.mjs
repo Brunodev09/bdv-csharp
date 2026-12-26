@@ -1,6 +1,6 @@
 // TS/three.js side of the perf audit. Headless Chrome on the GPU (ANGLE Metal), uncapped.
 // usage: node bench.mjs <netherreign|novaroma|darkerbelow> <out.json> [--warmms=5000] [--frames=600] [--gpu] [--finish] [--trace] [--headed]
-import { chromium } from '/Users/brunogiannotti/Desktop/Work/bdv-architect/netherreign/node_modules/playwright-core/index.mjs';
+const { chromium } = await import(`${process.env.HOME}/Desktop/Work/bdv-architect/netherreign/node_modules/playwright-core/index.mjs`);
 import fs from 'fs';
 import os from 'os';
 

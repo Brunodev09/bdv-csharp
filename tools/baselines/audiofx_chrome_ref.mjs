@@ -4,7 +4,7 @@
 // BiquadFilter frequency responses and impulse responses, StereoPanner / PannerNode(equalpower) gains,
 // mono up-mix, start(when, offset) placement.
 import { createRequire } from 'module';
-const require = createRequire(process.env.PLAYWRIGHT_FROM || '/Users/brunogiannotti/dev/bdv-eng3/threejs-ref/package.json');
+const require = createRequire(process.env.PLAYWRIGHT_FROM || `${process.env.HOME}/dev/bdv-eng3/threejs-ref/package.json`);
 const { chromium } = require('playwright-core');
 import fs from 'fs';
 

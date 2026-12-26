@@ -1,6 +1,6 @@
 import { createRequire } from 'module';
 import fs from 'fs';
-const require = createRequire('/Users/brunogiannotti/Desktop/Work/bdv-architect/delvehold/package.json');
+const require = createRequire(`${process.env.HOME}/Desktop/Work/bdv-architect/delvehold/package.json`);
 const { chromium } = require('playwright-core');
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const page = await browser.newPage();

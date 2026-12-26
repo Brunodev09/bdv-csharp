@@ -867,7 +867,8 @@ void SaveChecks(Func<string, JsonObject> get)
     var plain = Gate.Exec("dotnet", new[] { "run", "--project", dir, "--", "--hidden", "--exit-after", "40", "--nostats" }, dir, Gate.BackendEnvironment(Gate.Backend), 600);
     var plainApplied = plain.Output.Split('\n').FirstOrDefault(l => l.Contains("[overrides] row/post#7"))?.Trim();
     Gate.Check("Override: a normal `dotnet run` applies it (no editor)", plainApplied != null && plain.Output.Contains("[savegate] post at x 2.5 scale 2.0") && !plain.Output.Contains("scale 2.0\n[savegate] post at x 1.0"),
-        plainApplied ?? plain.Output.Trim().Split('\n').LastOrDefault() ?? "");
+        plainApplied ?? plain.Output.Split('\n').FirstOrDefault(l => l.Contains("error", StringComparison.OrdinalIgnoreCase))
+            ?? plain.Output.Trim().Split('\n').LastOrDefault() ?? "");
     // revert → the game's value now, Ctrl+S removes it from the file (the file goes away when empty)
     var rv = E2("overrides/revert?path=row/post%237&member=Transform.Scale");
     float sNow = ScaleOf("row/post#7");

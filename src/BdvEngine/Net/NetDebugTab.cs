@@ -112,8 +112,8 @@ public static class NetDebugTab
 
     public static string Security(NetSession? s)
     {
-        if (s?.Transport is not SecureTransport t)
-            return "not encrypted (raw transport)";
+        if ((s?.Sealed ?? s?.Transport as SecureTransport) is not { } t)
+            return "not encrypted by the engine";
         return $"AES-256-GCM · {t.EstablishedPeers} peers · handshakes {t.HandshakesCompleted} · cookies {t.CookiesSent} (refused {t.CookiesRejected}) · replays {t.Replays} · auth failures {t.AuthFailures}"
                + (t.Fingerprint != null ? $" · identity {t.Fingerprint[..16]}…" : "");
     }

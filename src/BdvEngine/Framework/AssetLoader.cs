@@ -105,6 +105,10 @@ public sealed class AssetLoader
         return info is { } found ? (found.Width, found.Height) : null;
     }
 
+    /// <summary>What <paramref name="key"/> was loaded as and from which file, or null.</summary>
+    internal static (AssetType Type, string Path)? Describe(string key)
+        => Loaded.TryGetValue(key, out var asset) ? (asset.Type, asset.Path) : null;
+
     private static Asset Find(string key, AssetType type)
     {
         if (!Loaded.TryGetValue(key, out var asset))

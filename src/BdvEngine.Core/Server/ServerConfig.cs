@@ -122,9 +122,9 @@ public sealed class ServerConfig
         Lan = B("lan") ?? Lan;
         LogFile = S("logFile") ?? LogFile;
         if (n["extra"] is JsonObject ex)
-        foreach (var (k, v) in ex)
-        if (v != null)
-            Extra[k] = v is JsonValue jv && jv.TryGetValue(out string? s) ? s! : v.ToJsonString();
+            foreach (var (k, v) in ex)
+                if (v != null)
+                    Extra[k] = v is JsonValue jv && jv.TryGetValue(out string? s) ? s! : v.ToJsonString();
     }
 
     private void Write(string file)
@@ -143,7 +143,9 @@ public sealed class ServerConfig
         };
         try
         {
-            File.WriteAllText(file, n.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            // (only its owner may read it: the password is in it)
+            using var writer = new StreamWriter(PrivateFile.Create(file));
+            writer.Write(n.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
         }
         catch { }
     }

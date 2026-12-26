@@ -1,11 +1,12 @@
 namespace BdvEngine;
 
 /// <summary>
-/// [upscale] Texture detail of a temporally upscaled frame. The GPU picks a texture's mip level for the resolution it draws
-/// at, so a world drawn at half the window's resolution gets textures one level too soft for the window. The surface
-/// programs therefore sample their maps with <c>bdvTexture(sampler, uv)</c>, which adds <c>log2(render scale)</c> to the
-/// level while <see cref="TaaEffect.Upscale"/> runs. In every other game it is <c>texture(sampler, uv)</c>, the same code as
-/// before. A <see cref="SurfaceHook"/> or a custom material may call <c>bdvTexture</c> on its own maps.
+/// [upscale] Texture detail of a temporally upscaled frame. The GPU picks a texture's mip level for the resolution it
+/// draws at, so a world drawn at half the window's resolution gets textures one level too soft for the window. The
+/// surface programs therefore sample their maps with <c>bdvTexture(sampler, uv)</c>, which adds <c>log2(render
+/// scale)</c> to the level while <see cref="TaaEffect.Upscale"/> runs. In every other game it is <c>texture(sampler,
+/// uv)</c>, the same code as before. A <see cref="SurfaceHook"/> or a custom material may call <c>bdvTexture</c> on its
+/// own maps.
 /// </summary>
 internal static class SurfaceDetail
 {

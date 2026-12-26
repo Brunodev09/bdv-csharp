@@ -29,7 +29,7 @@ function treeCpu(root) {
   while (st.length) { const p = st.pop(); sum += cpu.get(p) ?? 0; for (const k of kids.get(p) ?? []) st.push(k); }
   return sum;
 }
-const MODULES = process.env.THREE_REF_MODULES || '/Users/brunogiannotti/Desktop/Work/bdv-architect/netherreign/node_modules';
+const MODULES = process.env.THREE_REF_MODULES || `${process.env.HOME}/Desktop/Work/bdv-architect/netherreign/node_modules`;
 const require = createRequire(MODULES + '/');
 const { chromium } = require('playwright-core');
 const here = path.dirname(new URL(import.meta.url).pathname);

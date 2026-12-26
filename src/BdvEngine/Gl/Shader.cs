@@ -165,8 +165,8 @@ public abstract class Shader : IDisposable, IUniformTarget
         if (_rhiMode)
         {
             foreach (var vi in RhiProgram?.Layout.VertexInputs ?? new())
-            if (vi.Name == name)
-                return vi.Location;
+                if (vi.Name == name)
+                    return vi.Location;
             throw new InvalidOperationException($"Shader '{Name}': attribute '{name}' not found.");
         }
         if (_attributes.TryGetValue(name, out var loc))

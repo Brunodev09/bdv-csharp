@@ -5,7 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url));
-const require = createRequire(process.env.PLAYWRIGHT_FROM || '/Users/brunogiannotti/Desktop/Work/bdv-architect/malleus/package.json');
+const require = createRequire(process.env.PLAYWRIGHT_FROM || `${process.env.HOME}/Desktop/Work/bdv-architect/malleus/package.json`);
 const { chromium } = require('playwright-core');
 const N = +(process.argv[2] || 30);
 const files = process.argv.slice(3).length ? process.argv.slice(3) : ['real_demon_24k.mp3', 'real_angel_24k.mp3', 'real_sfx_32k_stereo.mp3', 'real_nps_44k_joint_id3.mp3', 'm1_44k_joint_res.mp3', 'real_bsb_48k_mono.ogg', 'real_bsb_48k_stereo.ogg'];

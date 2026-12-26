@@ -1,11 +1,12 @@
 #:project ../src/BdvEngine/BdvEngine.csproj
 #:property AllowUnsafeBlocks=true
 // [upscale] The test scene of temporal upscaling (tools/check_upscale.cs): brick and tile textures at grazing angles, a
-// wire fence, thin poles, leaf cards and moving balls. Every step draws the same moments at another resolution / resolve
-// and saves a picture; the supersampled step is the reference the others are measured against.
+// wire fence, thin poles, leaf cards and moving balls. Every step draws the same moments at another resolution /
+// resolve and saves a picture; the supersampled step is the reference the others are measured against.
 //
 //   dotnet run sketches/upscale_test.cs -- --view up50          look at one variant (ref native old50 up50 up67 up33)
-//   dotnet run sketches/upscale_test.cs -- --batch DIR --fixed-dt 0.016667        every variant, saved as DIR/<name>.ppm
+//   dotnet run sketches/upscale_test.cs -- --batch DIR --fixed-dt 0.016667        every variant, saved as
+//   DIR/<name>.ppm
 using BdvEngine;
 using System;
 using System.Collections.Generic;
@@ -142,16 +143,21 @@ void Pose(World w, float turn, float clock)
     if (bend != null)
         bend.Transform.Rotation = new Vector3(0, 0, 0.6f * MathF.Sin(clock * 5f));
     for (int i = 0; i < balls.Count; i++)
-        balls[i].At(-3f + i * 2.2f + MathF.Sin(clock * 2.4f + i) * 1.1f, 0.9f + 0.5f * MathF.Abs(MathF.Sin(clock * 3f + i)), 2.2f);
+        balls[i].At(-3f + i * 2.2f + MathF.Sin(clock * 2.4f + i) * 1.1f, 0.9f
+            + 0.5f * MathF.Abs(MathF.Sin(clock * 3f + i)), 2.2f);
 }
 
 void BuildScene(World w)
 {
-    var brick = Materials.New("brick").WithPbr(0f, 0.9f).WithMaps(Pattern("up_brick", 512, Brick)).WithUv(new Vector2(4, 2));
-    var tile = Materials.New("tile").WithPbr(0f, 0.7f).WithMaps(Pattern("up_tile", 512, Tile)).WithUv(new Vector2(12, 12));
+    var brick = Materials.New("brick").WithPbr(0f,
+        0.9f).WithMaps(Pattern("up_brick", 512, Brick)).WithUv(new Vector2(4, 2));
+    var tile = Materials.New("tile").WithPbr(0f,
+        0.7f).WithMaps(Pattern("up_tile", 512, Tile)).WithUv(new Vector2(12, 12));
     var metal = Materials.New("wire").WithColor(new Vector3(0.12f, 0.12f, 0.13f)).WithPbr(0.4f, 0.5f);
-    var ball = Materials.New("ball").WithPbr(0f, 0.6f).WithMaps(Pattern("up_ball", 512, Tile)).WithUv(new Vector2(3, 2));
-    var leaf = Materials.New("leaf").WithPbr(0f, 0.8f).WithMaps(Pattern("up_leaf", 256, Leaf)).WithBlend(BlendMode.Cutout);
+    var ball = Materials.New("ball").WithPbr(0f,
+        0.6f).WithMaps(Pattern("up_ball", 512, Tile)).WithUv(new Vector2(3, 2));
+    var leaf = Materials.New("leaf").WithPbr(0f,
+        0.8f).WithMaps(Pattern("up_leaf", 256, Leaf)).WithBlend(BlendMode.Cutout);
     leaf.AlphaCutoff = 0.5f;
     leaf.DoubleSided = true;
     w.Add(Primitives.Plane(40).Mesh, tile);
@@ -170,7 +176,8 @@ void BuildScene(World w)
         float angle = random.NextSingle() * MathF.Tau;
         float radius = MathF.Sqrt(random.NextSingle()) * 1.1f;
         w.Add(card, leaf)
-            .At(-4.6f + MathF.Cos(angle) * radius, 2.2f + (random.NextSingle() - 0.5f) * 1.6f, 0.6f + MathF.Sin(angle) * radius)
+            .At(-4.6f + MathF.Cos(angle) * radius, 2.2f + (random.NextSingle() - 0.5f) * 1.6f, 0.6f
+                + MathF.Sin(angle) * radius)
             .RotateEuler(random.NextSingle() * 3f, random.NextSingle() * 6f, random.NextSingle() * 3f);
     }
     w.Add(Geometry.Cylinder(0.1f, 0.16f, 1.8f, 8).ToMesh(), metal).At(-4.6f, 0.9f, 0.6f);
@@ -233,7 +240,8 @@ static Texture Pattern(string name, int size, Func<float, float, Vector4> paint)
     return Texture.Create(name, size, size, pixels, TextureOptions.Color);
 }
 
-static float Grain(float x, float y) => (MathF.Sin(x * 127.1f + y * 311.7f) * 43758.547f) is var v ? v - MathF.Floor(v) : 0f;
+static float Grain(float x, float y)
+    => (MathF.Sin(x * 127.1f + y * 311.7f) * 43758.547f) is var v ? v - MathF.Floor(v) : 0f;
 
 static Vector4 Brick(float u, float v)
 {

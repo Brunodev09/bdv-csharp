@@ -55,7 +55,7 @@ public sealed class RenderPipelineSettings
     /// <summary>[wyrdmark-post] Froxel volumetric fog (docs/native/postfx2.md): filled after the shadow passes, applied by every
     /// surface shader's fog.</summary>
     public VolumetricFogSettings VolumetricFog { get; } = new();
-    /// <summary>[bounce] Lit surfaces light the ones around them (docs/native/postfx2.md §7; WebGPU).</summary>
+    /// <summary>[bounce] Lit surfaces light the ones around them (docs/native/postfx2.md §9; WebGPU).</summary>
     public BouncedLightSettings BouncedLight { get; } = new();
 
     public CameraPass AddPass(CameraPass pass)
@@ -231,7 +231,8 @@ internal sealed class FramePipeline : IDisposable
             _world.DrawMotion(taa.VP, taa.PrevVP, taa.VP * jitter);
     }
 
-    /// <summary>[upscale] This frame's sub-pixel offset for the camera passes too (null: they are drawn unjittered).</summary>
+    /// <summary>[upscale] This frame's sub-pixel offset for the camera passes too (null: they are drawn
+    /// unjittered).</summary>
     private Matrix4x4? _viewJitter;
 
     public FramePipeline()
@@ -322,11 +323,11 @@ internal sealed class FramePipeline : IDisposable
         bool viewsRead = false;
         int views = 0;
         foreach (var p in s.Passes)
-        if (p.Enabled)
-        {
-            views++;
-            viewsRead |= p.ReadsScene;
-        }
+            if (p.Enabled)
+            {
+                views++;
+                viewsRead |= p.ReadsScene;
+            }
         _grab = viewsRead || _post.NeedsDepth;
         // [wyrdmark-post] effects inside the world pass after the opaque lanes (GTAO) read the opaque grab
         _afterOpaqueFx.Clear();
@@ -647,8 +648,8 @@ internal sealed class FramePipeline : IDisposable
     private bool AnyViewPass()
     {
         foreach (var p in _s.Passes)
-        if (p.Enabled)
-            return true;
+            if (p.Enabled)
+                return true;
         return false;
     }
 
@@ -1073,8 +1074,8 @@ void main() {
     {
         _active.Clear();
         foreach (var e in chain.Effects)
-        if (e.Enabled && e.Phase == EffectPhase.Post)
-            _active.Add(e);   // [wyrdmark-post] AfterOpaque effects run in the world pass
+            if (e.Enabled && e.Phase == EffectPhase.Post)
+                _active.Add(e);   // [wyrdmark-post] AfterOpaque effects run in the world pass
         if (_active.Count == 0)
         {
             var pf = env.PostFx;
@@ -1189,7 +1190,8 @@ void main() {
         _pctx.OutputHeight = fbH;
         _depthProj = SceneTextures.DepthProj;
         var input = scene;
-        int inputW = w, inputH = h;   // the chain's current size: the rendered one, the window's from a temporal upscale on
+        // the chain's current size: the rendered one, the window's from a temporal upscale on
+        int inputW = w, inputH = h;
         for (int i = 0; i < _steps.Count; i++)
         {
             var s = _steps[i];
@@ -1274,8 +1276,8 @@ void main() {
         if (s.Program.NeedsOverlay && s.Overlay.IsValid)
             b.Read(s.Overlay);   // [overlay]
         foreach (var e in s.Effects)
-        if (e.IsProducer)
-            e.DeclareReads(b);
+            if (e.IsProducer)
+                e.DeclareReads(b);
         if (s.WriteBackbuffer)
             b.Write(s.Output);
         else

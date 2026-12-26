@@ -15,6 +15,7 @@ public static class Icons
     public const string Right = "\u25B8", Down = "\u25BE", Arrow = "\u2192", Back = "\u2190", Code = "\u2318", Flag = "\u2691";
     public const string Bone = "\u2194", Box = "\u25A1", Camera = "\u2316", Home = "\u2302", Copy = "\u2398", Script = "\u2261";
     public const string Signal = "\u21AF", Group = "\u25A3", Scene = "\u25F0", Instance = "\u29C9", Folder = "\u25B8", File = "\u25A1";
+    public const string Rewind = "\u25C0";
 }
 
 /// <summary>The editor's look: a dark theme, crisp fonts at the display's pixel ratio, and the palette panels use.</summary>

@@ -8,16 +8,16 @@ namespace BdvEngine;
 // ───────────────────────────────────────────────────────────────────────────────
 // [upscale] Temporal upscaling (docs/native/postfx2.md §6b), the resolve behind TaaEffect.Upscale. The world renders at
 // RenderPipelineSettings.RenderScale with a sub-pixel jitter; the history lives at the WINDOW's resolution, and every
-// frame adds its samples to the window pixels they landed next to. A window pixel therefore collects, over a few frames,
-// samples from many sub-pixel positions: more detail than one low-resolution frame holds.
-//   - the frame's 3×3 samples around a window pixel are weighted by their distance to it (a wide kernel where there is no
-//     history yet, a narrow one once there is);
-//   - the history's alpha counts how much evidence a pixel has: a new sample weighs `cover / (count + cover)`, so a sample
-//     right on the pixel counts more than one half a pixel away, and a disoccluded pixel starts over at once;
+// frame adds its samples to the window pixels they landed next to. A window pixel therefore collects, over a few
+// frames, samples from many sub-pixel positions: more detail than one low-resolution frame holds.
+//   - the frame's 3×3 samples around a window pixel are weighted by their distance to it (a wide kernel where there is
+//     no history yet, a narrow one once there is);
+//   - the history's alpha counts how much evidence a pixel has: a new sample weighs `cover / (count + cover)`, so a
+//     sample right on the pixel counts more than one half a pixel away, and a disoccluded pixel starts over at once;
 //   - a pixel something nearer covered last frame starts over (last frame's distances are kept), so a passing creature
 //     leaves no trail;
-//   - reprojection follows the camera, and moving objects through the motion they wrote (MeshRenderer.Motion.cs); variance
-//     clipping and the reactive mask are TaaEffect's own.
+//   - reprojection follows the camera, and moving objects through the motion they wrote (MeshRenderer.Motion.cs);
+//     variance clipping and the reactive mask are TaaEffect's own.
 // The input size may change every frame (dynamic resolution): the history does not depend on it and is kept.
 // WebGPU: one compute dispatch; OpenGL 4.1: the same GLSL in a fragment pass.
 // ───────────────────────────────────────────────────────────────────────────────
@@ -48,7 +48,8 @@ internal sealed class TemporalUpscaler : IDisposable
         "mat4 tInvVP; mat4 tPrevVP; vec4 tIn; vec4 tOut; vec4 tJit; vec4 tMisc; vec4 tMisc2; vec4 tDepth;";
 
     private const string Resolve = @"
-vec3 upYCoCg(vec3 c) { return vec3(dot(c, vec3(0.25, 0.5, 0.25)), dot(c, vec3(0.5, 0.0, -0.5)), dot(c, vec3(-0.25, 0.5, -0.25))); }
+vec3 upYCoCg(vec3 c) { return vec3(dot(c, vec3(0.25, 0.5, 0.25)), dot(c, vec3(0.5, 0.0, -0.5)),
+    dot(c, vec3(-0.25, 0.5, -0.25))); }
 vec3 upRgb(vec3 y) { return vec3(y.x + y.y - y.z, y.x + y.z, y.x - y.y - y.z); }
 vec3 upTonemap(vec3 c) { return c / (1.0 + dot(c, vec3(0.2126, 0.7152, 0.0722))); }
 vec3 upUntonemap(vec3 c) { return c / max(1.0 - dot(c, vec3(0.2126, 0.7152, 0.0722)), 1e-3); }
@@ -103,8 +104,8 @@ vec4 upResolve(ivec2 op) {
     ivec2 c0 = ivec2(floor(at + tJit.xy));          // rendered pixel i sampled the scene at i + 0.5 - jitter
     vec2 zoom = tOut.xy * tIn.zw;                   // window pixels per rendered pixel
 
-    // where this pixel was last frame: the camera's motion through the nearest depth of the 3x3, or what a moving object
-    // wrote there (a first-person layer moves with the camera: it stays where it was)
+    // where this pixel was last frame: the camera's motion through the nearest depth of the 3x3, or what a moving
+    // object wrote there (a first-person layer moves with the camera: it stays where it was)
     float dmin = 1.0;
     bool held = false;
     ivec2 front = clamp(c0, ivec2(0), mx);
@@ -185,7 +186,8 @@ vec4 upResolve(ivec2 op) {
         outc = (cur * wc + hc * wh) / (wc + wh);
     }
     vec3 rgb = upUntonemap(clamp(upRgb(outc), 0.0, 0.995));
-    if (tMisc.w > 0.5) rgb = tMisc.w < 1.5 ? vec3(react) : (known ? vec3(kept / max(tJit.z, 1.0)) : vec3(1.0, 0.0, 0.0));
+    if (tMisc.w > 0.5) rgb = tMisc.w < 1.5 ? vec3(react)
+        : (known ? vec3(kept / max(tJit.z, 1.0)) : vec3(1.0, 0.0, 0.0));
     return vec4(rgb, min(kept + cover, tJit.z));
 }";
 
@@ -217,7 +219,8 @@ void main() {
     imageStore(outDistance, op, vec4(standing));
 }";
 
-    private static string FragmentSource(string result) => "uniform " + Members.TrimEnd(';').Replace("; ", "; uniform ") + @";
+    private static string FragmentSource(string result)
+        => "uniform " + Members.TrimEnd(';').Replace("; ", "; uniform ") + @";
 uniform sampler2D u_cur, u_hist, u_depth, u_opaque, u_overlay, u_motion, u_last;
 out vec4 fragColor;
 #define CUR(c) texelFetch(u_cur, c, 0)
@@ -306,17 +309,20 @@ out vec4 fragColor;
     }
 
     /// <summary>Adds a frame to the history. Returns true when compute did it.</summary>
-    public bool Run(RgContext context, RgTexture scene, RgTexture motion, uint opaque, uint overlay, in Params parameters)
+    public bool Run(RgContext context, RgTexture scene, RgTexture motion, uint opaque, uint overlay,
+        in Params parameters)
     {
         _flip = !_flip;
-        bool computed = ComputeProgram.Supported && _planeA != null && RunCompute(context, scene, motion, opaque, overlay, parameters);
+        bool computed = ComputeProgram.Supported && _planeA != null
+            && RunCompute(context, scene, motion, opaque, overlay, parameters);
         if (!computed && _targetA != null)
             RunFragment(context, scene, motion, opaque, overlay, parameters);
         Valid = true;
         return computed;
     }
 
-    private bool RunCompute(RgContext context, RgTexture scene, RgTexture motion, uint opaque, uint overlay, in Params parameters)
+    private bool RunCompute(RgContext context, RgTexture scene, RgTexture motion, uint opaque, uint overlay,
+        in Params parameters)
     {
         var rhi = Gfx.Rhi!;
         _program ??= new ComputeProgram("upscale", ComputeSource(),
@@ -380,7 +386,8 @@ out vec4 fragColor;
         return true;
     }
 
-    private void RunFragment(RgContext context, RgTexture scene, RgTexture motion, uint opaque, uint overlay, in Params parameters)
+    private void RunFragment(RgContext context, RgTexture scene, RgTexture motion, uint opaque, uint overlay,
+        in Params parameters)
     {
         var gl = Gfx.Ctx;
         _fragment ??= new FullscreenShader("temporal_upscale", FragmentSource("color"));

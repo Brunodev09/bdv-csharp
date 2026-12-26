@@ -12,8 +12,8 @@ namespace BdvEngine;
 /// });
 /// </code>
 /// The usual command-line flags still apply on top: <c>--size WxH</c>, <c>--title</c>, <c>--shot PATH</c> with
-/// <c>--frames N</c>, <c>--nostats</c>, <c>--fixed-dt S</c>, <c>--exit-after N</c>, <c>--editor</c>, <c>--gl</c>
-/// (a value also as <c>--size=WxH</c>).
+/// <c>--frames N</c>, <c>--nostats</c>, <c>--fixed-dt S</c>, <c>--exit-after N</c>, <c>--editor</c>, <c>--gl</c>,
+/// <c>--start-scene CombatScene</c> (a value also as <c>--size=WxH</c>).
 /// </summary>
 public sealed class GameConfig
 {

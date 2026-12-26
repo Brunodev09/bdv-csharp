@@ -1377,6 +1377,24 @@ declare module 'bdv' {
     constructor();
   }
 
+  /** C# `BdvEngine.BouncedLightSettings` (class). */
+  export class BouncedLightSettings {
+    constructor();
+    AmbientFromSky: float;
+    Bytes: number;
+    Center: Vector3 | null;
+    Enabled: boolean;
+    Intensity: float;
+    MaxRadiance: float;
+    Memory: float;
+    Range: float;
+    Rays: int;
+    Resolution: int;
+    Response: float;
+    Running: boolean;
+    Turns: int;
+  }
+
   /** C# `BdvEngine.BoundingSphere` (struct). */
   export class BoundingSphere {
     constructor();
@@ -2888,6 +2906,8 @@ declare module 'bdv' {
     static OpenAsync(title?: string, extensions?: readonly string[] | null, startDir?: string | null): Promise<string>;
     static Override: ((a: string, b: readonly string[]) => string) | null;
     static readonly Pictures: readonly string[];
+    static SaveAsync(title: string, suggestedName: string, startDir?: string | null): Promise<string>;
+    static SaveOverride: ((a: string, b: string) => string) | null;
   }
 
   /** C# `BdvEngine.FilterType` (enum). */
@@ -6992,6 +7012,8 @@ declare module 'bdv' {
     constructor();
     readonly Compute: boolean;
     Height: int;
+    OutputHeight: int;
+    OutputWidth: int;
     readonly RenderGraph: RenderGraph;
     Width: int;
   }
@@ -7406,6 +7428,7 @@ declare module 'bdv' {
   export class RenderPipelineSettings {
     constructor();
     AddPass(pass: CameraPass): CameraPass;
+    readonly BouncedLight: BouncedLightSettings;
     ClearColor: Vector4 | null;
     Enabled: boolean;
     static readonly MaxMsaa: int;
@@ -9615,12 +9638,16 @@ declare module 'bdv' {
     Debug: int;
     Feedback: float;
     readonly IsProducer: boolean;
+    ObjectMotion: boolean;
     Phases: int;
     Reactive: float;
     readonly ReadsScene: boolean;
     Reset(): void;
     Sharpness: float;
     readonly Stage: EffectStage;
+    Upscale: boolean;
+    readonly UpscaledHeight: int;
+    readonly UpscaledWidth: int;
     UsedCompute: boolean;
   }
 

@@ -6,7 +6,7 @@
 import { createRequire } from 'module';
 import fs from 'fs';
 import path from 'path';
-const require = createRequire('/Users/brunogiannotti/dev/bdv-eng3/threejs-ref/');
+const require = createRequire(`${process.env.HOME}/dev/bdv-eng3/threejs-ref/`);
 const { chromium } = require('playwright-core');
 const here = path.dirname(new URL(import.meta.url).pathname);
 const scripts = ['scenarios.js', 'waapi.js'].filter(f => fs.existsSync(path.join(here, f))).map(f => fs.readFileSync(path.join(here, f), 'utf8'));

@@ -1,6 +1,6 @@
 // usage: node probe_scrollbars.mjs page.html [out.png] — probe.mjs with visible scrollbars (headless Chrome hides them by default)
 import { createRequire } from 'module';
-const require = createRequire('/Users/brunogiannotti/dev/bdv-eng3/threejs-ref/');
+const require = createRequire(`${process.env.HOME}/dev/bdv-eng3/threejs-ref/`);
 const { chromium } = require('playwright-core');
 import fs from 'fs';
 const [,, file, out, wh] = process.argv;

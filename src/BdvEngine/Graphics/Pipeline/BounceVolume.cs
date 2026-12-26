@@ -5,12 +5,13 @@ using BdvEngine.Rhi;
 namespace BdvEngine;
 
 // [bounce] The world around the camera as voxels that hold the light each surface sends out, and a grid of probes that
-// gather it (docs/native/postfx2.md §7). Every frame, after the opaque world is drawn:
+// gather it (docs/native/postfx2.md §9). Every frame, after the opaque world is drawn:
 //   1. see     a subset of the screen's pixels adds its colour to the voxel its surface is in;
-//   2. keep    each voxel takes the mean of what was seen; one not seen fades slowly, one the camera looks through is emptied;
+//   2. keep    each voxel takes the mean of what was seen; one not seen fades slowly, one the camera looks through is
+//              emptied;
 //   3. gather  a quarter of the probes march rays through the voxels and blend what they hit into their stored light.
-// The next frame's surfaces read the probes. They are lit by bounced light themselves when they are seen again, so light
-// travels on, bounce after bounce.
+// The next frame's surfaces read the probes. They are lit by bounced light themselves when they are seen again, so
+// light travels on, bounce after bounce.
 // Voxels live at (world voxel mod grid size) and carry the voxel they belong to: moving the camera copies nothing.
 
 /// <summary>[bounce] Runs <see cref="BouncedLightSettings"/> for one pipeline (WebGPU compute).</summary>
@@ -72,8 +73,8 @@ internal sealed class BounceVolume : IDisposable
 
     internal static bool Supported => ComputeProgram.Supported;
 
-    /// <summary>After the opaque world: <see cref="SceneTextures"/> holds its colour and depth. The result is what the next
-    /// frame's surfaces read.</summary>
+    /// <summary>After the opaque world: <see cref="SceneTextures"/> holds its colour and depth. The result is what the
+    /// next frame's surfaces read.</summary>
     internal bool Run(BouncedLightSettings settings, Camera camera, in Matrix4x4 viewProjection, int width, int height,
         float seconds)
     {
@@ -81,7 +82,8 @@ internal sealed class BounceVolume : IDisposable
         float voxelSize = MathF.Max(settings.Range, 1f) / across;
         if (!Matrix4x4.Invert(viewProjection, out var inverse) || !Prepare(across, voxelSize))
             return false;
-        settings.Bytes = (long)_across * High * _across * (16 + WordsPerSample * 4) + 2L * ProbesAcross * ProbesHigh * 4 * ProbesAcross * 8;
+        settings.Bytes = (long)_across * High * _across * (16 + WordsPerSample * 4)
+            + 2L * ProbesAcross * ProbesHigh * 4 * ProbesAcross * 8;
 
         float spacing = voxelSize * VoxelsPerProbe;
         var centre = (settings.Center ?? camera.Position) / spacing;
@@ -100,11 +102,13 @@ internal sealed class BounceVolume : IDisposable
             ViewProjection = viewProjection,
             DepthTerms = SceneTextures.DepthProj,
             Grid = new Vector4(voxelSize, _across, High, seconds / MathF.Max(settings.Memory, 0.1f)),
-            First = new Int4(firstProbe.X * VoxelsPerProbe, firstProbe.Y * VoxelsPerProbe, firstProbe.Z * VoxelsPerProbe, step),
+            First = new Int4(firstProbe.X * VoxelsPerProbe, firstProbe.Y * VoxelsPerProbe,
+                firstProbe.Z * VoxelsPerProbe, step),
             FirstProbe = firstProbe,
             Moved = new Int4(firstProbe.X - _lastFirstProbe.X, firstProbe.Y - _lastFirstProbe.Y,
                 firstProbe.Z - _lastFirstProbe.Z, _probesValid ? 1 : 0),
-            Turn = new Int4(_frame % turns, turns, (int)(Fraction(_frame * 0.7549) * step), (int)(Fraction(_frame * 0.5698) * step)),
+            Turn = new Int4(_frame % turns, turns, (int)(Fraction(_frame * 0.7549) * step),
+                (int)(Fraction(_frame * 0.5698) * step)),
             Screen = new Vector4(width, height, settings.MaxRadiance, settings.Response),
             Pattern = new Vector4((float)Fraction(round * 0.7549), (float)Fraction(round * 0.5698), 0, 0),
         };
@@ -116,7 +120,8 @@ internal sealed class BounceVolume : IDisposable
         _frame++;
 
         // a probe stands in the middle of the first voxel of its block
-        var origin = (new Vector3(firstProbe.X, firstProbe.Y, firstProbe.Z) * VoxelsPerProbe + new Vector3(0.5f)) * voxelSize;
+        var origin = (new Vector3(firstProbe.X, firstProbe.Y, firstProbe.Z) * VoxelsPerProbe
+            + new Vector3(0.5f)) * voxelSize;
         BouncedLight.Use(Probes,
             new Vector4(1, settings.Intensity, spacing * 0.6f, settings.AmbientFromSky),
             new Vector4(origin, 1f / spacing),
@@ -132,7 +137,8 @@ internal sealed class BounceVolume : IDisposable
             return false;
         _see ??= new ComputeProgram("bounce.see", Head + SeeGlsl,
             PostTex.Ubo(0), PostTex.Ssbo(1, readOnly: false),
-            PostTex.Tex2D(2, TextureSampleType.UnfilterableFloat), PostTex.Tex2D(3, TextureSampleType.UnfilterableFloat),
+            PostTex.Tex2D(2, TextureSampleType.UnfilterableFloat),
+                PostTex.Tex2D(3, TextureSampleType.UnfilterableFloat),
             PostTex.Samp(4, filtering: false));
         _keep ??= new ComputeProgram("bounce.keep", Head + KeepGlsl,
             PostTex.Ubo(0), PostTex.Ssbo(1, readOnly: false), PostTex.Ssbo(2, readOnly: false),
@@ -150,8 +156,10 @@ internal sealed class BounceVolume : IDisposable
         _voxelSize = voxelSize;
         ulong count = (ulong)(_across * High * _across);
         var device = Gfx.Rhi!.Device;
-        _voxels = device.CreateBuffer(new BufferDesc(count * 16, BufferUsage.Storage | BufferUsage.CopyDst, "bounce.voxels"));
-        _samples = device.CreateBuffer(new BufferDesc(count * WordsPerSample * 4, BufferUsage.Storage | BufferUsage.CopyDst,
+        _voxels = device.CreateBuffer(new BufferDesc(count * 16, BufferUsage.Storage | BufferUsage.CopyDst,
+            "bounce.voxels"));
+        _samples = device.CreateBuffer(new BufferDesc(count * WordsPerSample * 4,
+            BufferUsage.Storage | BufferUsage.CopyDst,
             "bounce.samples"));
         _probesA = PostTex.Volume("bounce.probes.a", ProbesAcross, ProbesHigh * 4, ProbesAcross);
         _probesB = PostTex.Volume("bounce.probes.b", ProbesAcross, ProbesHigh * 4, ProbesAcross);
@@ -282,7 +290,8 @@ layout(std430, set = 0, binding = 1) buffer Samples { uint samples[]; };
 layout(set = 0, binding = 2) uniform texture2D colorTex;
 layout(set = 0, binding = 3) uniform texture2D depthTex;
 layout(set = 0, binding = 4) uniform sampler pointClamp;
-float depthAt(ivec2 pixel) { return texelFetch(sampler2D(depthTex, pointClamp), clamp(pixel, ivec2(0), ivec2(screen.xy) - 1), 0).r; }
+float depthAt(ivec2 pixel) { return texelFetch(sampler2D(depthTex, pointClamp),
+    clamp(pixel, ivec2(0), ivec2(screen.xy) - 1), 0).r; }
 vec3 placeOf(ivec2 pixel, float depth) {
     vec4 p = inverseVP * vec4((vec2(pixel) + 0.5) / screen.xy * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
     return p.xyz / p.w;
@@ -296,8 +305,10 @@ void main() {
     // the surface's direction, from the nearer neighbour on each side
     float left = depthAt(pixel - ivec2(1, 0)), right = depthAt(pixel + ivec2(1, 0));
     float down = depthAt(pixel - ivec2(0, 1)), up = depthAt(pixel + ivec2(0, 1));
-    vec3 alongX = abs(right - depth) < abs(left - depth) ? placeOf(pixel + ivec2(1, 0), right) - place : place - placeOf(pixel - ivec2(1, 0), left);
-    vec3 alongY = abs(up - depth) < abs(down - depth) ? placeOf(pixel + ivec2(0, 1), up) - place : place - placeOf(pixel - ivec2(0, 1), down);
+    vec3 alongX = abs(right - depth) < abs(left - depth) ? placeOf(pixel + ivec2(1, 0), right) - place
+        : place - placeOf(pixel - ivec2(1, 0), left);
+    vec3 alongY = abs(up - depth) < abs(down - depth) ? placeOf(pixel + ivec2(0, 1), up) - place
+        : place - placeOf(pixel - ivec2(0, 1), down);
     vec3 normal = cross(alongX, alongY);
     float size = length(normal);
     if (!(size > 0.0)) return;
@@ -358,7 +369,8 @@ void main() {
         }
     }
     if (memory <= 0.0) voxels[slot] = uvec4(0u);
-    else voxels[slot] = uvec4(packHalf2x16(light.rg), packHalf2x16(vec2(light.b, memory)), packSnorm4x8(vec4(normal, 0.0)), name);
+    else voxels[slot] = uvec4(packHalf2x16(light.rg), packHalf2x16(vec2(light.b, memory)),
+        packSnorm4x8(vec4(normal, 0.0)), name);
 }";
 
     private const string GatherGlsl = @"
@@ -460,7 +472,8 @@ void main() {
         }
         float weight = 1.0;
         if (mean.a > 0.5 && newMean.a > 0.5) {
-            // measurements scatter around the truth; several in a row on the same side of it mean that the light changed
+            // measurements scatter around the truth; several in a row on the same side of it mean that
+            // the light changed
             float was = dot(mean.rgb, vec3(0.333)), now = dot(newMean.rgb, vec3(0.333));
             float trend = mix(alongY.a, (now - was) / max(max(now, was), 1e-5), 0.3);
             weight = mix(screen.w, max(screen.w, 0.6), smoothstep(0.12, 0.6, abs(trend)));

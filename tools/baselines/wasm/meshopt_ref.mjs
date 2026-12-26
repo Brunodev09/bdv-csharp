@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 const here = path.dirname(new URL(import.meta.url).pathname);
-const pkg = process.argv[2] || '/Users/brunogiannotti/Desktop/Work/bdv-architect/malleus/node_modules/meshoptimizer';
+const pkg = process.argv[2] || `${process.env.HOME}/Desktop/Work/bdv-architect/malleus/node_modules/meshoptimizer`;
 const { MeshoptSimplifier: S } = await import(path.join(pkg, 'meshopt_simplifier.js'));
 await S.ready;
 

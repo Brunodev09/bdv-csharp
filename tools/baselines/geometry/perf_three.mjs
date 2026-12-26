@@ -4,7 +4,7 @@
 // (Raycaster.intersectObject: all hits, sorted); MeshSurfaceSampler build + 100,000 samples; one 0.5 m DecalGeometry.
 import fs from 'node:fs';
 import path from 'node:path';
-const MODULES = process.env.THREE_REF_MODULES || '/Users/brunogiannotti/Desktop/Work/bdv-architect/malleus/node_modules';
+const MODULES = process.env.THREE_REF_MODULES || `${process.env.HOME}/Desktop/Work/bdv-architect/malleus/node_modules`;
 const THREE = await import(MODULES + '/three/build/three.module.js');
 const { MeshSurfaceSampler } = await import(MODULES + '/three/examples/jsm/math/MeshSurfaceSampler.js');
 const { DecalGeometry } = await import(MODULES + '/three/examples/jsm/geometries/DecalGeometry.js');

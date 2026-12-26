@@ -17,7 +17,7 @@ import zlib from 'zlib';
 import { fileURLToPath } from 'url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const require = createRequire(process.env.PLAYWRIGHT_FROM || '/Users/brunogiannotti/Desktop/Work/bdv-architect/malleus/package.json');
+const require = createRequire(process.env.PLAYWRIGHT_FROM || `${process.env.HOME}/Desktop/Work/bdv-architect/malleus/package.json`);
 const { chromium } = require('playwright-core');
 const MAX_SECONDS = 2.5, MAX_SECONDS_RESAMPLED = 1.0;
 

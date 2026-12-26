@@ -5,7 +5,7 @@
 // <out>/<id>_<size>.png + <out>/<id>.json (Fonts.LoadAtlas's multi-size coverage format). Re-encode the PNGs with
 // PIL optimize=True afterwards (lossless, ~20 % smaller). Delete the temporary font_export.html pages when done.
 //   node assets/ui_fonts/export/export_fonts.mjs assets/ui_fonts [id ...]
-const { chromium } = await import('/Users/brunogiannotti/Desktop/Work/bdv-architect/netherreign/node_modules/playwright-core/index.mjs');
+const { chromium } = await import(`${process.env.HOME}/Desktop/Work/bdv-architect/netherreign/node_modules/playwright-core/index.mjs`);
 import { mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
 const CL = 'http://localhost:5225/shots/tsnet/font_export.html', DD = 'http://localhost:5230/shots/tsnet/font_export.html';

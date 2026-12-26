@@ -35,6 +35,7 @@ internal static partial class FrameworkSelfTest
         Check("live: an object added later is live at once", Live.LateBoxLoaded);
         Check("live: the HUD scene drew its UI pass", Live.HudFrames > 0, $"hud={Live.HudFrames}");
         Check("live: the 2D pass reached the scenes", Live.Render2DFrames > 0, $"render2d={Live.Render2DFrames}");
+        Check("live: a material's name outlives its last user", Live.NameKept, Live.NameKeptDetail);
         Check("live: the fade finished", Live.FadeDone);
         Check("live: an injected P opened the pause overlay", Live.PauseOpened);
         Check("live: the overlay paused the world", Live.PausedFrames > 0 && Live.WorldUpdatesWhilePaused == 0,
@@ -67,9 +68,13 @@ internal static partial class FrameworkSelfTest
         public static int WorldUpdatesWhilePaused;
         public static int UpdatesAfterResume;
         public static int HudSawP;
+        public static bool NameKept;
+        public static string NameKeptDetail = "";
 
         public static void Reset()
         {
+            NameKept = false;
+            NameKeptDetail = "";
             HudRenders = 0;
             PauseUp = false;
             PauseOpened = false;
@@ -98,6 +103,8 @@ internal static partial class FrameworkSelfTest
         private SimObject? _lateBox;
         private Vector3 _cameraBeforeShake;
         private bool _shakeStarted;
+        private string _green = "";
+        private SimObject _firstGreen = null!;
 
         public override void Create()
         {
@@ -112,7 +119,27 @@ internal static partial class FrameworkSelfTest
                 _lateBox = Add.Box(0.5f, 0.5f, 0.5f, "selftest_red", "late").At(-1.5f, 0.25f, 0.5f);
                 Live.LateBoxLoaded = _lateBox.IsLoaded;
             });
+            _green = Materials.Standard("selftest_green", new Color(80, 170, 90));
+            _firstGreen = Add.Box(0.2f, 0.2f, 0.2f, _green, "first").At(2.4f, 0.1f, 1.6f);
             Scenes.Launch<LiveHudScene>();
+        }
+
+        // what happens in a restarted scene: the old objects go after Create asked for the material, and the last one
+        // takes it along before anything new uses it
+        private void CheckMaterialName()
+        {
+            _firstGreen.Free();
+            bool letGo = !MaterialManager.TryPeek(_green, out _);
+            try
+            {
+                var second = Add.Box(0.2f, 0.2f, 0.2f, _green, "second").At(2.4f, 0.1f, 1.6f);
+                Live.NameKept = letGo && second.IsLoaded && MaterialManager.TryPeek(_green, out _);
+                Live.NameKeptDetail = $"let go {letGo}";
+            }
+            catch (InvalidOperationException problem)
+            {
+                Live.NameKeptDetail = problem.Message;
+            }
         }
 
         public override void Update(float dt)
@@ -125,7 +152,10 @@ internal static partial class FrameworkSelfTest
             if (Input.WasPressed(Key.P))
                 Scenes.Launch<LivePauseScene>();
             if (Live.Updates == 2)
+            {
                 Live.FirstBoxLoaded = _box.IsLoaded;
+                CheckMaterialName();
+            }
             if (Live.Updates == 5)
             {
                 _cameraBeforeShake = Cameras.Main.Camera.Position;

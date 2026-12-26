@@ -921,8 +921,8 @@ internal sealed class TranslationJob
             _p.Layout.SharedSamplers.Add(si);
         }
         foreach (var e in _p.Layout.Textures)
-        if (e.SharedSampler is { } sn)
-            e.SamplerBinding = shared[sn].Binding;
+            if (e.SharedSampler is { } sn)
+                e.SamplerBinding = shared[sn].Binding;
         // [phase B] blocks: one bind group per frequency (ProgramLayout); bindings count up within each group, and the
         // material group's textures follow its blocks
         int[] next = new int[3];
@@ -977,11 +977,11 @@ internal sealed class TranslationJob
         var fsIn = _fsIn.ToDictionary(v => v.Name);
         var pairs = new List<(IoVar? Vs, IoVar Fs)>();
         foreach (var v in _vsOut)
-        if (fsIn.TryGetValue(v.Name, out var f))
-            pairs.Add((v, f));
+            if (fsIn.TryGetValue(v.Name, out var f))
+                pairs.Add((v, f));
         foreach (var f in _fsIn)
-        if (!vsOut.ContainsKey(f.Name))
-            pairs.Add((null, f));
+            if (!vsOut.ContainsKey(f.Name))
+                pairs.Add((null, f));
         foreach (var v in _vsOut.Where(v => !fsIn.ContainsKey(v.Name)))
         {
             if (_o.DropUnusedVaryings)
@@ -1070,8 +1070,8 @@ internal sealed class TranslationJob
     private static void Mark(bool[] used, IoVar v)
     {
         for (int i = 0; i < v.Locations; i++)
-        if (v.Location + i < used.Length && v.Location + i >= 0)
-            used[v.Location + i] = true;
+            if (v.Location + i < used.Length && v.Location + i >= 0)
+                used[v.Location + i] = true;
     }
     private static int Free(bool[] used, int n)
     {
@@ -1194,8 +1194,8 @@ internal sealed class TranslationJob
             {
                 bool used = false;
                 foreach (var gs in st.Samplers.Values)
-                foreach (var e in gs.Elements)
-                    used |= e.SharedSampler == si.Name;
+                    foreach (var e in gs.Elements)
+                        used |= e.SharedSampler == si.Name;
                 if (used)
                     sb.Append($"layout(set = {ProgramLayout.TextureGroup}, binding = {si.Binding}) uniform sampler {si.Name};\n");
             }
@@ -1206,8 +1206,9 @@ internal sealed class TranslationJob
                 foreach (var a in _addedVsOut)
                 {
                     if (a.Complex)
-                    foreach (var (slot, _) in a.Slots(a.Name))
-                        sb.Append($"layout(location = {a.Location + slot}) {Q(a.FinalQuals)}out {a.SlotType} {a.Name}_bdvV{slot};\n");
+                        foreach (var (slot, _) in a.Slots(a.Name))
+                            sb.Append($"layout(location = {a.Location + slot}) {Q(a.FinalQuals)}out ")
+                                .Append($"{a.SlotType} {a.Name}_bdvV{slot};\n");
                     else
                         sb.Append($"layout(location = {a.Location}) {Q(a.FinalQuals)}out {a.Type} {a.Name};\n");
                 }
@@ -1220,8 +1221,8 @@ internal sealed class TranslationJob
             foreach (var a in _addedVsOut)
             {
                 if (a.Complex)
-                foreach (var (slot, _) in a.Slots(a.Name))
-                    sb.Append($"    {a.Name}_bdvV{slot} = {a.SlotType}(0);\n");
+                    foreach (var (slot, _) in a.Slots(a.Name))
+                        sb.Append($"    {a.Name}_bdvV{slot} = {a.SlotType}(0);\n");
                 else
                     sb.Append($"    {a.Name} = {a.Type}(0);\n");
             }
@@ -1564,8 +1565,8 @@ internal sealed class TranslationJob
     private static int ItemEnd(GlslStageData st, GlslFuncDef f)
     {
         foreach (var it in st.Items)
-        if (it.F == f)
-            return it.End;
+            if (it.F == f)
+                return it.End;
         return f.ParenClose + 1;
     }
 
@@ -1953,8 +1954,8 @@ internal sealed class TranslationJob
         var f = cands[0];
         var set = new HashSet<int>();
         for (int k = 0; k < f.Params.Count; k++)
-        if (IsSplitParam(f.Params[k]))
-            set.Add(k);
+            if (IsSplitParam(f.Params[k]))
+                set.Add(k);
         return set;
     }
 

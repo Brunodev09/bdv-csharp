@@ -25,7 +25,8 @@ using GateKit;
 bool quick = args.Contains("--quick");
 bool onlyStability = args.Contains("--stability");   // part 3 alone
 string? onlyCase = args.SkipWhile(a => a != "--only").Skip(1).FirstOrDefault();   // part 1, the cases whose label contains this
-string shots = "/Users/brunogiannotti/Desktop/Work/bdv-architect/malleus/shots/native/shadows";
+string shots = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
+    + "/Desktop/Work/bdv-architect/malleus/shots/native/shadows";
 Directory.CreateDirectory(shots);
 string refDir = Path.Combine(Gate.Root, "tools/baselines/three");
 string be = Gate.Backend;

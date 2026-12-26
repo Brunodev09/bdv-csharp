@@ -114,6 +114,8 @@ internal sealed partial class CodeWorkspace
             var model = t.Comp.GetSemanticModel(t.Tree);
             var root = t.Tree.GetRoot();
             var holders = fi == 0 ? CreationsOnLine(root, model, lineSpan, q.Owner) : CallsOnLine(root, model, lineSpan, q.Frames[fi - 1].Method, q.Owner);
+            if (holders.Count == 0 && fi == 0) holders = CreationsInStatement(root, model, lineSpan, q.Owner);
+            if (holders.Count == 0 && fi == 0) holders = FactoriesOnLine(root, model, lineSpan, q);
             if (holders.Count == 0)
             {
                 why = fi == 0 ? $"no {q.Owner} is made on {Rel(f.File)}:{f.Line}" : $"{Rel(f.File)}:{f.Line} does not call {q.Frames[fi - 1].Method} where the object comes back";
@@ -137,6 +139,11 @@ internal sealed partial class CodeWorkspace
             {
                 q.Steps.Add($"{Rel(f.File)}:{f.Line} ({f.Method}) makes it without setting {string.Join('.', q.Parts)}");
                 if (returned) continue;   // handed back to the caller: maybe the caller sets it
+                if (holders.Count == 1 && AddPlacement(holders[0], q) is { } added)
+                {
+                    q.Steps.Add($"{added.How} at {Rel(f.File)}:{f.Line}");
+                    return added;
+                }
                 why = $"{string.Join('.', q.Parts)} is not set where the {q.Owner} is made ({Rel(f.File)}:{f.Line}): it keeps its default or is set elsewhere at run time";
                 return null;
             }
@@ -222,6 +229,7 @@ internal sealed partial class CodeWorkspace
         ExpressionSyntax cur = h;
         while (cur.Parent is MemberAccessExpressionSyntax ma && ma.Expression == cur && ma.Parent is InvocationExpressionSyntax inv)
         {
+            if (IsPlacement(inv, model, q)) best = (inv, $"fluent .{PlacementName(q)}(…)");
             if (model.GetSymbolInfo(inv).Symbol is IMethodSymbol m && IsOwner(m.ReturnType, q.Owner) && single)
             {
                 var mn = m.Name;
@@ -280,6 +288,13 @@ internal sealed partial class CodeWorkspace
                             value = invocation.ArgumentList.Arguments[0].Expression;
                             how = $"{memberAccess}(…)";
                         }
+                    }
+                    else if (node is InvocationExpressionSyntax placing
+                        && IsPlacement(placing, model, q)
+                        && Chain(ChainStart(placing, model), model, holder, receiver) is { Count: 0 })
+                    {
+                        value = placing;
+                        how = $"{Short(placing.Expression)}(…)";
                     }
                     else if (node is ReturnStatementSyntax returnStmt
                         && returnStmt.Expression != null
@@ -428,6 +443,14 @@ internal sealed partial class CodeWorkspace
         {
             var x = Strip(e);
             if (!seen.Add(x)) break;
+            if (x is InvocationExpressionSyntax placed && IsPlacement(placed, model, q))
+            {
+                bool oneVector = placed.ArgumentList.Arguments.Count == 1
+                    && model.GetTypeInfo(placed.ArgumentList.Arguments[0].Expression).Type?.Name == "Vector3";
+                if (!oneVector) return EncodePlacement(placed, model, q, out why);
+                e = placed.ArgumentList.Arguments[0].Expression;
+                continue;
+            }
             if (Encode(x, model, q, out var newText, out var how, out var mismatch))
                 return new Edit(x.SyntaxTree, x.Span, newText!, how!);
             if (mismatch != null) { why = mismatch; return null; }
@@ -601,7 +624,7 @@ internal sealed partial class CodeWorkspace
     }
 
     /// <summary><paramref name="v"/> written like <paramref name="like"/>: its suffix, hex or decimal, integral when it was.</summary>
-    private static string FormatLike(double v, LiteralExpressionSyntax? like, bool isFloat)
+    private static string FormatLike(double v, LiteralExpressionSyntax? like, bool isFloat, bool isDouble = false)
     {
         var t = like?.Token.Text ?? (isFloat ? "0f" : "0");
         string suffix = "";
@@ -616,7 +639,10 @@ internal sealed partial class CodeWorkspace
         else if (suffix is "f" or "F" || (isFloat && suffix == "")) body = ((float)v).ToString("R", CultureInfo.InvariantCulture);
         else body = v.ToString("R", CultureInfo.InvariantCulture);
         if (body.Contains('E') && !t.Contains('E') && !t.Contains('e')) body = ((decimal)v).ToString(CultureInfo.InvariantCulture);
-        if (floatLike && suffix == "" && isFloat && !body.Contains('.') && !t.Contains('.')) { }
+        // a whole number where a float goes (new Vector3(0, 1, 0)) becomes 2.25f: 2.25 is a double, and would not
+        // compile
+        bool wasWhole = suffix == "" && !t.Contains('.') && !t.Contains('e') && !t.Contains('E');
+        if (isFloat && !isDouble && wasWhole && body.Contains('.')) suffix = "f";
         return body + suffix;
     }
 
@@ -633,9 +659,10 @@ internal sealed partial class CodeWorkspace
                 if (!NumLit(x, out var v, out var lit)) return false;
                 double old = Num(q.Old) ?? double.NaN, nv = Num(q.New) ?? double.NaN;
                 if (!Close(v, old, 1e-4)) { mismatch = $"{x} at {Where(x)} is {v.ToString(CultureInfo.InvariantCulture)}, but the game had {old.ToString(CultureInfo.InvariantCulture)}: something changes it on the way"; return false; }
-                newText = FormatLike(nv, lit, kind is "float" or "double");
+                newText = FormatLike(nv, lit, kind is "float" or "double", kind == "double");
                 if (x is PrefixUnaryExpressionSyntax && nv >= 0) { }
-                else if (x is PrefixUnaryExpressionSyntax pu && pu.IsKind(SyntaxKind.UnaryMinusExpression)) newText = FormatLike(nv, lit, kind is "float" or "double");
+                else if (x is PrefixUnaryExpressionSyntax pu && pu.IsKind(SyntaxKind.UnaryMinusExpression))
+                    newText = FormatLike(nv, lit, kind is "float" or "double", kind == "double");
                 how = $"{x} → {newText}";
                 return true;
             }

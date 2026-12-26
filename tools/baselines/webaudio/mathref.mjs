@@ -45,7 +45,7 @@ if (mode === 'eval') {
   const funcs = evaluate(spec);
   fs.writeFileSync(outFile, JSON.stringify({ engine: `node ${process.version} / V8 ${process.versions.v8}`, funcs }));
 } else if (mode === 'chrome') {
-  const require = createRequire(process.env.PLAYWRIGHT_FROM || '/Users/brunogiannotti/dev/bdv-eng3/threejs-ref/package.json');
+  const require = createRequire(process.env.PLAYWRIGHT_FROM || `${process.env.HOME}/dev/bdv-eng3/threejs-ref/package.json`);
   const { chromium } = require('playwright-core');
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   const page = await browser.newPage();

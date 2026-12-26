@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const PW = process.env.PLAYWRIGHT_CORE || '/Users/brunogiannotti/Desktop/Work/bdv-architect/netherreign/node_modules/playwright-core/index.mjs';
+const PW = process.env.PLAYWRIGHT_CORE || `${process.env.HOME}/Desktop/Work/bdv-architect/netherreign/node_modules/playwright-core/index.mjs`;
 const { chromium } = await import(PW);
 const opt = {};
 const argv = process.argv.slice(2);

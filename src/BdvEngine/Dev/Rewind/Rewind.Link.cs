@@ -48,7 +48,10 @@ public static partial class Rewind
         while (true)
         {
             TcpClient c;
-            try { c = _listener!.AcceptTcpClient(); }
+            try
+            {
+                c = _listener!.AcceptTcpClient();
+            }
             catch { return; }
             try
             {
@@ -62,10 +65,16 @@ public static partial class Rewind
                 _in.Enqueue(new JsonObject { ["cmd"] = "hello" });
                 var r = new StreamReader(stream, Encoding.UTF8);
                 string? line;
+                bool first = true;
                 while ((line = r.ReadLine()) != null)
                 {
-                    try { if (JsonNode.Parse(line) is JsonObject o) _in.Enqueue(o); }
-                    catch { /* a bad line: skip it */ }
+                    var command = Command(line);
+                    // a web page can post to this port, with a command in its text: what it sends starts as HTTP does
+                    if (first && command == null)
+                        break;
+                    first = false;
+                    if (command != null)
+                        _in.Enqueue(command);
                 }
             }
             catch { /* the app went away */ }
@@ -74,7 +83,24 @@ public static partial class Rewind
                 _out?.Dispose();
                 _out = null;
             }
-            try { c.Dispose(); } catch { }
+            try
+            {
+                c.Dispose();
+            }
+            catch { }
+        }
+    }
+
+    /// <summary>One line of the link, or null when it is no JSON object.</summary>
+    private static JsonObject? Command(string line)
+    {
+        try
+        {
+            return JsonNode.Parse(line) as JsonObject;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
         }
     }
 
@@ -84,7 +110,10 @@ public static partial class Rewind
         string s = o.ToJsonString();
         lock (_outLock)
         {
-            try { _out?.WriteLine(s); }
+            try
+            {
+                _out?.WriteLine(s);
+            }
             catch { _out = null; }
         }
     }
@@ -99,14 +128,32 @@ public static partial class Rewind
                 case "status":
                     Send(new JsonObject
                     {
-                        ["ev"] = (string?)o["cmd"] == "hello" ? "hello" : "status", ["game"] = G.Name, ["ready"] = G.Ready, ["restore"] = Game != null,
-                        ["session"] = Session, ["dir"] = SessionDir, ["paused"] = Paused, ["capture"] = Paused ? CaptureId : null,
-                        ["pid"] = Environment.ProcessId, ["secs"] = Secs, ["fps"] = Fps, ["replay"] = _replayDir,
+                        ["ev"] = (string?)o["cmd"] == "hello" ? "hello" : "status",
+                        ["game"] = G.Name,
+                        ["ready"] = G.Ready,
+                        ["restore"] = Game != null,
+                        ["session"] = Session,
+                        ["dir"] = SessionDir,
+                        ["paused"] = Paused,
+                        ["capture"] = Paused ? CaptureId : null,
+                        ["pid"] = Environment.ProcessId,
+                        ["secs"] = Secs,
+                        ["fps"] = Fps,
+                        ["replay"] = _replayDir,
                     });
                     break;
-                case "pause": Pause("app"); break;
-                case "resume": Resume(); break;
-                case "toggle": if (Paused) Resume(); else Pause((string?)o["why"] ?? "app"); break;
+                case "pause":
+                    Pause("app");
+                    break;
+                case "resume":
+                    Resume();
+                    break;
+                case "toggle":
+                    if (Paused)
+                        Resume();
+                    else
+                        Pause((string?)o["why"] ?? "app");
+                    break;
                 case "pickAt":
                     // window points (a click in the game) or 0–1 of the window (a click on the paused frame in the app)
                     if (Paused && o["nx"] is not null)
@@ -114,7 +161,9 @@ public static partial class Rewind
                     else if (Paused)
                         PickAt((float)(double)o["x"]!, (float)(double)o["y"]!);
                     break;
-                case "pickmode": PickMode = (bool?)o["on"] ?? true; break;
+                case "pickmode":
+                    PickMode = (bool?)o["on"] ?? true;
+                    break;
                 case "shot":
                     // the window as the player sees it now (the overlay too) → a JPEG; "shot" event when written
                     _shotTo = (string?)o["path"] ?? Path.Combine(SessionDir, $"shot-{DateTime.Now:HHmmss-fff}.jpg");
@@ -181,7 +230,11 @@ public static partial class Rewind
         dl.AddText(at + new Vector2(6, 0), ink, banner);
         Matrix4x4 vp = default;
         bool cam = false;
-        try { cam = G.ViewProj(out vp, out _, out _); } catch { }
+        try
+        {
+            cam = G.ViewProj(out vp, out _, out _);
+        }
+        catch { }
         Vector2? At(Vector3? world, Vector2? screen) =>
             world is { } w && cam ? Project(vp, w) : screen is { } s ? new Vector2(s.X * _winW, s.Y * _winH) : null;
         foreach (var p in _pins)

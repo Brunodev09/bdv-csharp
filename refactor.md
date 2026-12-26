@@ -388,14 +388,14 @@ Port in order, running each game's `--selftest` + `--shot` after each:
 
 ### Phase 5 — Lock In Docs, Solution & AI Guardrails
 
-- [ ] Rewrite [NOTES.md](file:///Users/brunogiannotti/dev/bdv-csharp/NOTES.md) to document the real 4-project architecture (`Core` → `BdvEngine` → `WebCompat` / `Editor`) and the Phaser-style `GameScene` framework.
-- [ ] Update [CLAUDE.md](file:///Users/brunogiannotti/dev/bdv-csharp/CLAUDE.md) with hard **Architectural Guardrails**:
+- [ ] Rewrite [NOTES.md](NOTES.md) to document the real 4-project architecture (`Core` → `BdvEngine` → `WebCompat` / `Editor`) and the Phaser-style `GameScene` framework.
+- [ ] Update [CLAUDE.md](CLAUDE.md) with hard **Architectural Guardrails**:
   1. All new games **must** use `BdvGame.Run` + `GameScene` + `Add.*` + `SimObject` / `IComponent` / `IBehavior`.
   2. Never add a new scene graph, UI framework, audio stack, or runtime to core `BdvEngine.csproj`.
   3. Never import `Silk.NET.*` anywhere under `src/Examples/`.
   4. Keep pure game rules in `*.Sim` libraries (referencing at most `BdvEngine.Core`) for large games; drive visuals through `GameScene` + `SimObject`.
   5. Deprecate/retire old APIs cleanly rather than leaving parallel competing registries.
-- [ ] Update [BdvEngine.slnx](file:///Users/brunogiannotti/dev/bdv-csharp/BdvEngine.slnx) to register `BdvEngine.Core`, `BdvEngine`, `BdvEngine.WebCompat`, `BdvEngine.Editor`, and active games cleanly.
+- [ ] Update [BdvEngine.slnx](BdvEngine.slnx) to register `BdvEngine.Core`, `BdvEngine`, `BdvEngine.WebCompat`, `BdvEngine.Editor`, and active games cleanly.
 - [ ] Mark dead/superseded legacy registries (`ComponentManager`, `BehaviorManager`, legacy `AssetManager` direct calls) as `[Obsolete]` with clear pointers to `GameScene` / `ObjectFactory` / `AssetLoader` (without breaking compilation of old 2D examples).
 
 ---

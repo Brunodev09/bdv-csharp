@@ -239,6 +239,13 @@ public abstract class GameScene
             cleanups[i]();
     }
 
+    /// <summary>What the last start gave <see cref="Init"/>: a restart from a tool passes it again.</summary>
+    internal object? StartData;
+
+    /// <summary>How often this scene has started: a line of <see cref="Create"/> has made its object that many
+    /// times.</summary>
+    internal int Starts;
+
     // What a pause or sleep changed on Root, put back when the scene runs again.
     internal ProcessMode ProcessModeBeforeFreeze;
     internal bool VisibleBeforeSleep;

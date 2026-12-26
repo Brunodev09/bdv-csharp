@@ -73,8 +73,9 @@ void Advance(World world)
         frame = 0;
         if (++index >= steps.Count)
         {
-            Console.WriteLine(FormattableString.Invariant(
-                $"[gpu] frame ms without {gpuOff / Math.Max(framesOff, 1):F3} with {gpuOn / Math.Max(framesOn, 1):F3}"));
+            double without = gpuOff / Math.Max(framesOff, 1);
+            double with = gpuOn / Math.Max(framesOn, 1);
+            Console.WriteLine(FormattableString.Invariant($"[gpu] frame ms without {without:F3} with {with:F3}"));
             Console.WriteLine("[batch] done");
             Environment.Exit(0);
         }
@@ -156,7 +157,8 @@ void Box(World world, Material material, Vector3 from, Vector3 to)
     shown.Add(world.Add(mesh, material).At((from + to) * 0.5f));
 }
 
-void Shell(World world, Material material, Vector3 from, Vector3 to, Material? left = null, Material? right = null, bool roof = true)
+void Shell(World world, Material material, Vector3 from, Vector3 to, Material? left = null, Material? right = null,
+    bool roof = true)
 {
     const float Thick = 0.6f;
     var low = from - new Vector3(Thick);
@@ -174,7 +176,8 @@ void Furnace(World world, Step step)
 {
     var glow = Materials.New("glow" + step.Name).WithColor(new Vector3(0.6f)).AsUnlit();
     Shell(world, glow, new Vector3(-3f, 0f, -3f), new Vector3(3f, 3f, 3f));
-    shown.Add(world.Add(Primitives.Sphere(48, 32).Mesh, Paint(step, "ball", new Vector3(0.5f))).At(0f, 1.4f, -1f).Scale(1.4f));
+    shown.Add(world.Add(Primitives.Sphere(48, 32).Mesh, Paint(step, "ball", new Vector3(0.5f))).At(0f, 1.4f,
+        -1f).Scale(1.4f));
 }
 
 void Rooms(World world, Step step)
@@ -182,7 +185,8 @@ void Rooms(World world, Step step)
     var white = Paint(step, "white", new Vector3(0.8f));
     var red = Paint(step, "red", new Vector3(0.75f, 0.08f, 0.06f));
     var green = Paint(step, "green", new Vector3(0.08f, 0.55f, 0.1f));
-    Shell(world, white, new Vector3(-3f, 0f, -3f), new Vector3(3f, 3f, 4f), red, step.Room == "leak" ? white : green, roof: false);
+    Shell(world, white, new Vector3(-3f, 0f, -3f), new Vector3(3f, 3f, 4f), red, step.Room == "leak" ? white
+        : green, roof: false);
     // a roof with a gap along the left
     Box(world, white, new Vector3(-1.4f, 3f, -3.6f), new Vector3(3.6f, 3.6f, 4.6f));
     Box(world, white, new Vector3(-3.6f, 3f, -3.6f), new Vector3(-2.6f, 3.6f, 4.6f));

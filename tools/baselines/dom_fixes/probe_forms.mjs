@@ -3,7 +3,7 @@
 //   node tools/baselines/dom_fixes/probe_forms.mjs > tools/baselines/dom_fixes/forms.out
 import { createRequire } from 'module';
 import fs from 'fs'; import path from 'path';
-const PW = process.env.PW_DIR ?? '/Users/brunogiannotti/Desktop/Work/bdv-architect/mothlight/';
+const PW = process.env.PW_DIR ?? `${process.env.HOME}/Desktop/Work/bdv-architect/mothlight/`;
 const { chromium } = createRequire(PW)('playwright-core');
 const dir = path.dirname(new URL(import.meta.url).pathname);
 const html = fs.readFileSync(path.join(dir, 'forms.html'), 'utf8');

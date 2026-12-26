@@ -38,6 +38,9 @@ public sealed class SceneTimers
     /// <summary>How many timers are waiting.</summary>
     public int Count => _timers.Count + _startedWhileAdvancing.Count;
 
+    /// <summary>The waiting timers, in the order they were started (what the editor lists).</summary>
+    internal IEnumerable<SceneTimer> Waiting => _timers.Concat(_startedWhileAdvancing).Where(timer => timer.IsActive);
+
     /// <summary>Call <paramref name="callback"/> once, <paramref name="seconds"/> from now.</summary>
     public SceneTimer After(float seconds, Action callback)
         => Add(new SceneTimer { Remaining = seconds, Interval = seconds, CallsLeft = 1, Callback = callback });

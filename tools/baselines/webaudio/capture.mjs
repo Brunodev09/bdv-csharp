@@ -14,7 +14,7 @@ import path from 'path';
 import zlib from 'zlib';
 import { fileURLToPath } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url));
-const require = createRequire(process.env.PLAYWRIGHT_FROM || '/Users/brunogiannotti/dev/bdv-eng3/threejs-ref/package.json');
+const require = createRequire(process.env.PLAYWRIGHT_FROM || `${process.env.HOME}/dev/bdv-eng3/threejs-ref/package.json`);
 const { chromium } = require('playwright-core');
 
 const args = process.argv.slice(2);

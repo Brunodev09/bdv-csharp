@@ -8,7 +8,7 @@
 import { createRequire } from 'module';
 import fs from 'fs';
 import path from 'path';
-const require = createRequire('/Users/brunogiannotti/Desktop/Work/bdv-architect/mothlight/');
+const require = createRequire(`${process.env.HOME}/Desktop/Work/bdv-architect/mothlight/`);
 const { chromium } = require('playwright-core');
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..');
 const [,, file, dprArg, framesArg, headed] = process.argv;

@@ -38,6 +38,8 @@
   <ItemGroup>
     <!-- a TypeScript project's C# API for its scripts (module 'bdv:csharp'), shared with TsnetRunner -->
     <Compile Include="../tsnet/runner/ProjectApi.cs" Link="ProjectApi.cs" />
+    <!-- who may use the control port: the host's own copy (it must not load the engine to ask) -->
+    <Compile Include="../../src/BdvEngine/Dev/LocalOnly.cs" Link="LocalOnly.cs" />
   </ItemGroup>
 
   <ItemGroup>

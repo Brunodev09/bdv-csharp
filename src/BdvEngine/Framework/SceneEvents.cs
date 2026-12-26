@@ -80,6 +80,11 @@ public sealed class SceneEvents
     /// <summary>How many listeners this scene has.</summary>
     public int Count => _listeners.Count;
 
+    /// <summary>What this scene listens to: the event, the code it calls and whether that is only for the next one
+    /// (what the editor lists).</summary>
+    internal IEnumerable<(string Name, Delegate Handler, bool Once)> Listeners
+        => _listeners.Select(listener => (listener.Name, listener.Handler, listener.Once));
+
     /// <summary>The scene stopped: all its listeners go.</summary>
     internal void RemoveAll()
     {
@@ -130,7 +135,6 @@ public sealed class SceneEvents
     private sealed class Listener : IMessageHandler
     {
         private readonly SceneEvents _owner;
-        private readonly bool _once;
         private readonly Func<object?, bool> _accepts;
         private readonly Action<object?> _invoke;
 
@@ -140,7 +144,7 @@ public sealed class SceneEvents
             _owner = owner;
             Name = name;
             Handler = handler;
-            _once = once;
+            Once = once;
             _accepts = accepts;
             _invoke = invoke;
         }
@@ -155,13 +159,18 @@ public sealed class SceneEvents
             get;
         }
 
+        public bool Once
+        {
+            get;
+        }
+
         public bool Alive { get; set; } = true;
 
         public void OnMessage(Message message)
         {
             if (!Alive || !_accepts(message.Context))
                 return;
-            if (_once)
+            if (Once)
                 _owner.Finish(this);
             var scene = _owner._scene;
             var previous = scene.Manager.EnterCallback(scene);

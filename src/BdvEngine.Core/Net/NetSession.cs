@@ -41,7 +41,7 @@ namespace BdvEngine.Net;
 /// <para><b>Time.</b> <see cref="HostTime"/> is the host's session clock (seconds since StartHost); a client estimates it from
 /// ping / pong (the lowest-RTT of the last 16 samples, smoothed). <see cref="HostTick"/> = floor(HostTime × TickRate).</para>
 /// </summary>
-public sealed class NetSession : IDisposable
+public sealed partial class NetSession : IDisposable
 {
     internal const int SystemIdCount = 16;
     internal const byte SysHello = 0, SysWelcome = 1, SysJoined = 2, SysLeft = 3, SysPing = 4, SysPong = 5, SysReject = 6, SysDisconnect = 7;
@@ -49,7 +49,7 @@ public sealed class NetSession : IDisposable
     /// <summary>The engine's wire version (packet layout, handshake). Part of the protocol hash.</summary>
     public const byte EngineNetVersion = 2;   // (2: the Welcome says whether the host is a dedicated server)
 
-    private readonly ITransport? _dgram;
+    private ITransport? _dgram;   // (sealed by SealTransport when it crosses a network)
     private readonly IMessageTransport? _msgT;
     private readonly Dictionary<NetAddress, NetConnection> _byAddr = new();
     private readonly List<NetConnection> _conns = new();
@@ -145,8 +145,8 @@ public sealed class NetSession : IDisposable
         get
         {
             foreach (var p in _players)
-            if (!p.IsServer)
-                yield return p;
+                if (!p.IsServer)
+                    yield return p;
         }
     }
     /// <summary>How many play (a dedicated server's own identity not counted).</summary>
@@ -242,6 +242,7 @@ public sealed class NetSession : IDisposable
         _protocolHash = Messages.ComputeHash(Config);
         _now = Clock();
         _start = _now;
+        SealTransport(role);
         Role = role;
     }
 
@@ -367,6 +368,7 @@ public sealed class NetSession : IDisposable
         foreach (var c in _conns)
             c.Link.Dispose();
         _conns.Clear();
+        _sealed?.ForgetAll();
     }
 
     // ── frame ──
@@ -960,8 +962,8 @@ public sealed class NetSession : IDisposable
         RaiseConnected();
         // the others first (host first), the local player last
         foreach (var p in _players.ToArray())
-        if (!p.IsLocal && !p.IsServer)
-            RaiseJoined(p);
+            if (!p.IsLocal && !p.IsServer)
+                RaiseJoined(p);
         if (LocalPlayer != null)
             RaiseJoined(LocalPlayer);
         DrainEarly(c);
@@ -978,8 +980,8 @@ public sealed class NetSession : IDisposable
             return;
         }
         foreach (var q in _players)
-        if (q.Id == id)
-            return;
+            if (q.Id == id)
+                return;
         var p = new NetPlayer(id, name ?? "", isHost: false, isLocal: false);
         _players.Add(p);
         RaiseJoined(p);
@@ -1048,8 +1050,8 @@ public sealed class NetSession : IDisposable
             _clockCount++;
         int best = 0;
         for (int i = 1; i < _clockCount; i++)
-        if (_clockSamples[i].Rtt < _clockSamples[best].Rtt)
-            best = i;
+            if (_clockSamples[i].Rtt < _clockSamples[best].Rtt)
+                best = i;
         double target = _clockSamples[best].Offset;
         if (!_clockSynced || Math.Abs(target - _clockOffset) > 0.25)
         {
@@ -1306,8 +1308,8 @@ public sealed class NetSession : IDisposable
         name = name.Trim();
         var sb = new StringBuilder(name.Length);
         foreach (char ch in name)
-        if (!char.IsControl(ch))
-            sb.Append(ch);
+            if (!char.IsControl(ch))
+                sb.Append(ch);
         var s = sb.ToString();
         return s.Length == 0 ? "Player " + id : (s.Length > 32 ? s[..32] : s);
     }

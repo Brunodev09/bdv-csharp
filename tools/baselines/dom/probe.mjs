@@ -1,6 +1,6 @@
 // usage: node probe.mjs page.html [out.png] — loads HTML via setContent, prints window.__probe (JSON) and screenshots
 import { createRequire } from 'module';
-const require = createRequire('/Users/brunogiannotti/dev/bdv-eng3/threejs-ref/');
+const require = createRequire(`${process.env.HOME}/dev/bdv-eng3/threejs-ref/`);
 const { chromium } = require('playwright-core');
 import fs from 'fs';
 const [,, file, out, wh] = process.argv;

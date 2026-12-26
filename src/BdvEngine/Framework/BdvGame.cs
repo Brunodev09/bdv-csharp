@@ -113,6 +113,9 @@ internal sealed class SceneHostGame : Game
     /// <summary>The game's own assembly (the start scene's): where the editor looks for the game's providers.</summary>
     public System.Reflection.Assembly? UserAssembly => _config.StartScene?.Assembly;
 
+    /// <summary>The scene the game starts with.</summary>
+    public Type? StartScene => _config.StartScene;
+
     public override System.Reflection.Assembly GameAssembly => UserAssembly ?? base.GameAssembly;
 
     public override void Init()
@@ -126,7 +129,10 @@ internal sealed class SceneHostGame : Game
         World.Scene.Tree.AddPhysicsStepper(_fixedStep);
         foreach (var sceneType in _config.Scenes)
             Scenes.Register(sceneType);
-        Scenes.Start(_config.StartScene!, _config.StartData);
+        if (SceneStartOverride.Find(UserAssembly) is { } instead)
+            Scenes.Start(instead);
+        else
+            Scenes.Start(_config.StartScene!, _config.StartData);
     }
 
     public override void Update(double deltaTime)
